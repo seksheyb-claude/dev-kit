@@ -84,6 +84,14 @@ Output of a correlation pass: a candidate root-cause service + edge, a reconstru
 
 Persistent, append-only record of resolved debug sessions at `docs/state/debug/knowledge-base.md`. It lets future sessions skip straight to high-probability hypotheses when symptoms match a known pattern.
 
+**Check the vault too, and check it before forming a first hypothesis.** Per references/vault-recall.md, query for types 2 (post-mortem) and 3 (constraint + how it was learned) against the symptom. One query; skip silently if the project has no vault.
+
+The two records do not overlap, and the difference is the whole reason to run both. The knowledge base above lives under `docs/state/`, which `close:milestone` archives — so it answers well within a milestone and goes quiet across them. The vault is what survives that archive, which makes it the only place a bug recurring in milestone 3 can be matched against its milestone 1 diagnosis. Type 2 is specifically the *diagnosis*, not the fix: the fix is in git and always will be, but why the obvious cause was wrong, and which hypotheses were eliminated and on what evidence, exists nowhere else. That is the expensive half of an investigation, and re-deriving it is the single largest avoidable cost in debugging.
+
+Type 3 earns the same query because a constraint's incident is usually a past bug. A symptom that matches the incident behind a constraint is often that constraint being violated somewhere new — which converts an open investigation into a known pattern in one step.
+
+Order matters: run this before the investigation loop opens. A prior diagnosis read *after* you have committed to a hypothesis gets weighed as a competing theory rather than used as a starting point, and confirmation bias does the rest. Recall first, then form hypotheses — and if a note names a cause you then eliminate, record that elimination in Evidence, since the note is now known to be milestone-specific.
+
 **Entry format** (appended at the end of archive_session, after user confirmation):
 
 ```markdown

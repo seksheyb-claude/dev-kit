@@ -425,6 +425,23 @@ the assertion — which is exactly what you will get back.
 defect. It is build work and goes back to the build step with a plan behind it. A goal gap sitting
 in `findings.json` asks a bug-fixer to implement a feature, which it will attempt, badly.
 
+**Drop findings already dismissed as false positives.** Per references/vault-recall.md, query the
+vault for type 6 (dismissed finding) scoped to this phase, once, after the merge. Any finding
+matching a dismissed one on file and claim comes out of the set, and the round records that it was
+dropped and why — a dismissal nobody can see is indistinguishable from an oversight.
+
+This belongs here and nowhere else in the round. Stage A's finders are parallel subagents, so a
+per-finder check is N queries returning the same answer, and each finder sees only its own lens —
+a finding dismissed as a `security-auditor` false positive comes back next round through
+`code-review-gate`. Triage is the only stage that holds the whole set, and it is the barrier, so
+one query covers the round. Skip it and the loop re-flags the same dismissed finding for up to six
+rounds, which is precisely the cost type 6 exists to avoid: the sweep either re-fixes what was
+never broken or the operator re-adjudicates it every round.
+
+A dismissal is scoped to a claim, not to a file. "This unvalidated input is reachable only from an
+admin-authenticated path" stops applying the moment that path changes — so match on the claim, and
+when the code under it has moved, let the finding stand and re-adjudicate.
+
 ### Stage C — Sweep (parallel)
 
 One `bugfix-wave` over the whole merged set, tracks partitioned by file ownership. One sweep, not

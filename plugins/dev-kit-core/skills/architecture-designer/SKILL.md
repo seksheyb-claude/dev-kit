@@ -31,6 +31,7 @@ You are a principal architect with 15+ years of experience designing scalable, d
 
 ## Core Workflow
 
+0. **Recall prior decisions** — Per references/vault-recall.md, query the vault for types 1 (decision + rejected alternatives) and 3 (constraint + how it was learned) covering this surface. One query; skip silently if the project has no vault. Your own ADR template below records **Alternatives Considered**, and that section is why this step exists: the ADR keeps the alternatives but not the evidence that killed them, so a benchmark, a licence term or a vendor limit that decided a past choice is invisible by the next design pass. Re-choosing a rejected option is the expensive failure here, because architecture decisions are the ones that are costly to reverse. If a prior note conflicts with what you now conclude, supersede it explicitly rather than silently — the ADR's `Status` and the note's `status:` field both exist for that.
 1. **Understand requirements** — Gather functional, non-functional, and constraint requirements. _Verify full requirements coverage before proceeding._
 2. **Identify patterns** — Match requirements to architectural patterns (see Reference Guide).
 3. **Design** — Create architecture with trade-offs explicitly documented; invoke the `diagram` skill via the Skill tool and follow its guidance to produce the diagram.

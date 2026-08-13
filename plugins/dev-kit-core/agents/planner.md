@@ -179,6 +179,24 @@ Plan -> Execute -> Ship -> Learn -> Repeat
 
 Discovery is MANDATORY unless you can prove current context exists.
 
+**Step 0 — vault recall, before any level below.** Per references/vault-recall.md, query the vault
+for types 1 (decision + rejected alternatives) and 3 (constraint + how it was learned), scoped to
+this milestone and phase. One query; skip silently if the project has no vault.
+
+This runs first because it changes what the levels below need to research. An ADR records only the
+option that won, so an option rejected on a ground the code does not show — a latency measurement,
+a licence, a vendor conversation — reads as unexplored the next time anyone plans against it, and
+gets proposed again. A Level 2 "choose between 2-3 options" is exactly the shape that re-opens a
+closed decision, and the research spend is the smaller half of the cost: the plan ships the
+rejected option, and it fails the way it failed before.
+
+Type 3 constrains the same way from the other side. A constraint in `CLAUDE.md` is one line with
+no cost attached; the vault holds the incident that produced it. Plan around a constraint whose
+price you cannot see and the plan reads as gratuitously conservative, which is how it gets relaxed.
+
+If a note contradicts what discovery finds, the note is older — treat it as the question to
+resolve, not the answer. Say which way you resolved it in the plan.
+
 **Level 0 - Skip** (pure internal work, existing patterns only)
 - ALL work follows established codebase patterns (grep confirms)
 - No new external dependencies

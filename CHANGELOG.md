@@ -14,12 +14,12 @@ no executables of their own and route through whatever `dk` has installed, so **
 plugin whose version can gate another's behavior.** Keep it at or above the newest
 `dev-kit-core` you have installed.
 
-## 2026-08-13 — `dk` 2.1.0
+## 2026-08-13 — `dk` 2.1.0, `dev-kit-core` 2.1.0
 
 | Plugin | Version | |
 |---|---|---|
 | `dk` | **2.1.0** | was 2.0.0 |
-| `dev-kit-core` | 2.0.0 | unchanged — not republished |
+| `dev-kit-core` | **2.1.0** | was 2.0.0 |
 | the seven lanes | 1.0.0 | unchanged — not republished |
 
 **The vault is now read, not only written.** Every wiki hook was a producer: the queue hook
@@ -60,9 +60,40 @@ pages, silently, exit 0. `docs/state/wiki-tools/` is the one location that satis
 and it sits with `docs/state/graphs/` where the other derived, gitignored index already lives.
 It is entirely regenerable and entirely gitignored.
 
-**Mixed versions.** `dev-kit-core` 2.0.0 with `dk` 2.1.0 — works, and is the expected pairing.
-Nothing in core or the lanes references the new hook, the new helpers, or the provisioner. `dk`
-2.0.0 with `dev-kit-core` 2.0.0 also still works; you simply keep a write-only vault.
+### `dev-kit-core` 2.1.0 — the recall becomes procedural, not advisory
+
+The `dk` hooks above make the vault *visible*. They cannot make it *read*: hook invariant 2 forbids
+blocking, so both are advisory `additionalContext` injections the model may ignore, and `dk_once`
+keys on `session_id` alone — so across a parallel fan-out of subagents, at most one receives the
+hint. Advisory cover is the right mechanism for the long tail of steps. It is the wrong one for the
+three that carry the payoff.
+
+- **New `references/vault-recall.md`** — one shared contract for how to read the vault: feature-detect
+  the query path, skip silently with no vault, scope by type and milestone, one query not a research
+  session, and treat a note as evidence rather than instruction (checking `status:` for supersession
+  before relying on it).
+- **`code-review-protocol` Stage B** — a fourth triage rule drops findings already dismissed as false
+  positives (type 6). Placed at the triage barrier deliberately: Stage A's finders are parallel
+  subagents, so a per-finder check is N queries for one answer, and each finder sees only its own
+  lens — a finding dismissed under `security-auditor` returns next round through `code-review-gate`.
+  Triage is the only stage holding the whole set.
+- **`planner`** — Mandatory Discovery Protocol gains a step 0 for types 1 and 3, ahead of the levels,
+  because a rejected option reads as unexplored to the next planner and Level 2's "choose between
+  2-3 options" is exactly the shape that re-opens a closed decision.
+- **`debugger`** — recall types 2 and 3 before forming a first hypothesis. The existing knowledge
+  base lives under `docs/state/`, which `close:milestone` archives; the vault is what survives it, so
+  it is the only place a milestone-3 bug meets its milestone-1 diagnosis. Order matters: a prior
+  diagnosis read after committing to a hypothesis is weighed as a rival theory rather than used.
+- **`architecture-designer`** — a step 0 before requirements. Its own ADR template keeps
+  **Alternatives Considered** but not the evidence that killed them, and architecture decisions are
+  the expensive ones to reverse.
+
+**Mixed versions.** `dev-kit-core` 2.1.0 needs `dk` 2.1.0 for the *provisioned* query path only —
+`references/vault-recall.md` names `docs/state/wiki-tools/scripts/retrieve.py`, which `dk` 2.1.0's
+provisioner creates. With `dk` 2.0.0 the feature detection simply never matches and every recall
+runs through `claude-obsidian:wiki-query`, which is correct and page-level. The reverse pairing,
+`dk` 2.1.0 with `dev-kit-core` 2.0.0, also works: the hooks surface the vault and no asset acts on
+it, which is where this release started.
 
 ## 2026-07-31 — `dk` 2.0.0, `dev-kit-core` 2.0.0
 

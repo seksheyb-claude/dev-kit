@@ -14,6 +14,56 @@ no executables of their own and route through whatever `dk` has installed, so **
 plugin whose version can gate another's behavior.** Keep it at or above the newest
 `dev-kit-core` you have installed.
 
+## 2026-08-13 — `dk` 2.1.0
+
+| Plugin | Version | |
+|---|---|---|
+| `dk` | **2.1.0** | was 2.0.0 |
+| `dev-kit-core` | 2.0.0 | unchanged — not republished |
+| the seven lanes | 1.0.0 | unchanged — not republished |
+
+**The vault is now read, not only written.** Every wiki hook was a producer: the queue hook
+recorded artifacts, the drain captured the reasoning behind them, the orient hook backstopped what
+slipped. Nothing read any of it back. `dk-session-start-orient.sh` §b looked like the reader —
+it consulted the "Step → types needed" table and named the note types the next step could use —
+but it dispatched `claude-obsidian:wiki-ingest`, a writer. So the pipeline maintained a
+six-type taxonomy under `hooks/CONTRACTS.md`, filled it every session, and never consulted it.
+
+Minor, not major: nothing that worked before behaves differently. The write path, the queue
+format, the six types and the volume budget are untouched, and a project with no vault sees
+exactly what it saw at 2.0.0 — silence.
+
+- **New hook `dk-pre-search-wiki-hint.sh`** (PreToolUse `Glob|Grep`), the wiki counterpart to
+  `dk-pre-search-graph-hint.sh` and there for the same reason: §b's sentence dies with its turn,
+  while searches run for hours afterward on the far side of a `/clear`. Fires once per session,
+  honors `wiki: off`.
+- **§b now dispatches a reader.** `claude-obsidian:wiki-query`, or `retrieve.py` where retrieval
+  is provisioned.
+- **Both readers feature-detect and name exactly one path.** An agent pointed at `retrieve.py`
+  without a chunk index gets exit `10` and a wasted turn; an agent given both has to guess.
+- **A stale index is named rather than silently trusted.** Notes newer than the index mean it
+  answers confidently from a subset and never mentions the rest — worse than an unprovisioned
+  vault the reader knows to treat as page-level.
+- **Neither reader fires without a vault that has notes in it.** `dk_vault` folds "has at least
+  one page" into its own test; a directory with no notes is not a vault worth a turn.
+- **New `bin/dk-wiki-retrieve-setup.sh`**, wired into `/dk:bootstrap:baseline` beside graphify.
+  Provisions claude-obsidian's chunk-level retrieval at `docs/state/wiki-tools/`, always on-machine
+  (tier-3 synthetic prefixes — the other tiers send page bodies off-machine and prompt for a
+  consent no pipeline step can answer). Idempotent; `--check` is read-only.
+
+**Why `docs/state/wiki-tools/` and not somewhere more obvious.** claude-obsidian's scripts derive
+their vault from their own location (`Path(__file__).parent.parent`, no `--vault` flag), so they
+must sit inside the vault they serve. Vault root must contain `wiki/` — which is the repo root —
+so copying them there collides with the project's own `scripts/`. And `collect_pages` filters any
+page whose *absolute* path contains a dot-directory, so a sidecar under `.claude/` indexes zero
+pages, silently, exit 0. `docs/state/wiki-tools/` is the one location that satisfies all three,
+and it sits with `docs/state/graphs/` where the other derived, gitignored index already lives.
+It is entirely regenerable and entirely gitignored.
+
+**Mixed versions.** `dev-kit-core` 2.0.0 with `dk` 2.1.0 — works, and is the expected pairing.
+Nothing in core or the lanes references the new hook, the new helpers, or the provisioner. `dk`
+2.0.0 with `dev-kit-core` 2.0.0 also still works; you simply keep a write-only vault.
+
 ## 2026-07-31 — `dk` 2.0.0, `dev-kit-core` 2.0.0
 
 | Plugin | Version | |

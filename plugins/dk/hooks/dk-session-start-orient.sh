@@ -98,7 +98,10 @@ if ! dk_flag_off wiki; then
   TYPES=""
   [ -n "$STEP" ] && TYPES="$(dk_types_for_step "$STEP")"
 
-  if [ -n "$TYPES" ]; then
+  # A step that could use the vault, and a vault with something in it, are two conditions and
+  # both are required: naming note types to a project that has no notes spends the operator's
+  # first turn on a query that returns nothing.
+  if [ -n "$TYPES" ] && [ -n "$(dk_vault)" ]; then
     NAMES=""
     for t in $TYPES; do
       NAMES="${NAMES:+$NAMES, }\"$(dk_type_name "$t")\""
@@ -109,12 +112,29 @@ if ! dk_flag_off wiki; then
     [ -n "$PHASE" ]     && SCOPE="${SCOPE:+$SCOPE / }phase $PHASE"
     [ -z "$SCOPE" ]     && SCOPE="the current milestone"
 
-    # Nudge, never ingest. At SessionStart there is no user prompt yet, so any vault query this
+    # Nudge, never query. At SessionStart there is no user prompt yet, so any vault query this
     # hook ran would be unscoped against an unknown task — the most expensive possible read for
     # the least possible relevance. Emit one sentence and let the model decide against the
     # operator's actual first message, which arrives moments from now.
+    #
+    # This nudge READS. The "Step → types needed" table it consults is a retrieval spec — a step
+    # cannot be told which types to *write*, only which it would benefit from having *read*, and
+    # nothing in the table's steps produces notes anyway (the drain does, at Stop). Dispatching
+    # `wiki-ingest` here, as this hook did until the read path existed, sent a writer to do a
+    # reader's job and left the vault write-only: filled by the drain every session, consulted by
+    # nothing. Ingest belongs to section c below, which acts on the queue and knows what is
+    # actually pending.
+    if dk_retrieve_ready; then
+      HOWQ="run \`python3 docs/state/wiki-tools/scripts/retrieve.py \"<question>\" --top 5\`"
+      # Said here as well as in the search hint, and deliberately not factored out: a stale index
+      # answers confidently from a subset, so whichever reader fires first has to carry the caveat.
+      dk_retrieve_stale && HOWQ="$HOWQ (rebuild it first with \`dk-wiki-retrieve-setup.sh\` — notes
+have landed since it was built)"
+    else
+      HOWQ="dispatch \`claude-obsidian:wiki-query\`"
+    fi
     NUDGE="Vault: the next step ($STEP) is one the wiki can inform. Relevant note types: $NAMES."
-    NUDGE="$NUDGE If the operator's first message takes up that work, dispatch \`claude-obsidian:wiki-ingest\`"
+    NUDGE="$NUDGE If the operator's first message takes up that work, $HOWQ"
     NUDGE="$NUDGE scoped to those note types and to $SCOPE — scoped, not a whole-vault pull. If the"
     NUDGE="$NUDGE conversation goes elsewhere, skip it."
   fi

@@ -141,6 +141,64 @@ steps that open a new line of reasoning benefit. Parse the command name out of `
 | `close:retro`, `close:milestone` | 1, 2, 3, 4, 5, 6 |
 | anything else | *(none — stay silent)* |
 
+## The read path
+
+The queue above is the vault's **write** end. This is the read end, and it is the half that makes
+the other half worth paying for: a vault that is only ever written to is a cost with no return.
+
+Two hooks read, and they cover different moments on purpose:
+
+| Hook | Moment | Why there |
+|---|---|---|
+| `dk-session-start-orient.sh` §b | SessionStart | The next step is known and the window is empty, so a scoped pointer is cheapest here |
+| `dk-pre-search-wiki-hint.sh` | first `Glob`/`Grep` of a session | §b's sentence dies with its turn; searches run for hours afterward, on the far side of a `/clear` |
+
+**§b reads, it does not ingest.** The "Step → types needed" table above is a *retrieval* spec — a
+step cannot be told which types to write, only which it would benefit from having read, and none
+of the steps in that table produce notes anyway (the drain does, at `Stop`). Dispatching
+`wiki-ingest` there — which §b did before this path existed — sent a writer to do a reader's job
+and left the vault write-only. Ingest belongs to §c, which acts on the queue and knows what is
+actually pending.
+
+**Both readers feature-detect; neither requires provisioning.** `dk_retrieve_ready` is true when
+`docs/state/wiki-tools/.vault-meta/bm25/index.json` is non-empty:
+
+| State | What the hooks name |
+|---|---|
+| Provisioned | `python3 docs/state/wiki-tools/scripts/retrieve.py "<question>" --top 5` — chunk-level |
+| Not provisioned | the `claude-obsidian:wiki-query` skill — page-level |
+
+Name **one**, never both: an agent pointed at `retrieve.py` without a chunk index gets exit `10`
+and a wasted turn, and an agent given both has to guess.
+
+**A stale index is named, not silently trusted.** `dk_retrieve_stale` is true when any note is
+newer than the index. Drift is the normal state — the drain writes notes every session, the index
+rebuilds on demand — and it matters because the failure is silent: a stale index answers
+confidently from the subset it knows and never mentions the rest, which is worse than an
+unprovisioned vault the reader knows to treat as page-level. Both readers carry the caveat rather
+than factoring it out; whichever fires first has to be the one that says it.
+
+**No vault, or a vault with no notes yet, is silence** — invariant 4. `dk_vault` folds "has at
+least one page" into its own test because every caller is on the read path and none can do
+anything with an empty vault. Both states are ordinary: a project that never ran
+`setup-vault.sh`, and a project in early milestone 1 whose drain has not yet produced a note.
+
+### Why retrieval is provisioned at `docs/state/wiki-tools/`
+
+`claude-obsidian`'s retrieval scripts derive their vault from their own location —
+`VAULT_ROOT = Path(__file__).resolve().parent.parent`, with no `--vault` flag — so they only
+work from inside the vault they serve. Two constraints follow, and both are load-bearing:
+
+1. **Not the repo root.** Vault root must contain `wiki/`, which for a dev-kit project means the
+   repo root — so the scripts would land in `<repo>/scripts/`, colliding with the project's own.
+2. **No dot-directory anywhere in the absolute path.** `contextual-prefix.py`'s `collect_pages`
+   filters out any page with a dotted path part, testing the *absolute* path. A sidecar under
+   `.claude/` therefore indexes **zero pages**, silently and with exit 0.
+
+`docs/state/wiki-tools/` satisfies both, and sits with `docs/state/graphs/` where the other
+derived, regenerable, gitignored index already lives. It holds `scripts/` (copied) and `wiki`
+(a symlink to the real `wiki/`), so the pages have exactly one home.
+
 ## Note frontmatter the save nudge must request
 
 ```yaml

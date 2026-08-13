@@ -19,6 +19,11 @@
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}\"/hooks/dk-pre-search-graph-hint.sh",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}\"/hooks/dk-pre-search-wiki-hint.sh",
+            "timeout": 5
           }
         ]
       }

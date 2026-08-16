@@ -32,6 +32,15 @@ lacks() { printf '%s' "$OUT" | grep -q "$1" && echo 1 || echo 0; }
 # fixture <name> — a fresh repo dir; prints its path.
 fixture() { local d="$TMP/$1"; mkdir -p "$d/.claude"; printf '%s' "$d"; }
 
+# with_vault <dir> — give a fixture a readable vault. The query nudge requires one, so a fixture
+# that asserts the nudge must have notes in it; `dk_vault` treats "directory but no pages" as no
+# vault at all, which case 9 covers.
+with_vault() {
+  mkdir -p "$1/wiki"
+  printf -- '---\ntype: 1\nscope: v2/phase-03\nstatus: active\n---\n\nRedis over LISTEN/NOTIFY.\n' \
+    > "$1/wiki/session-store.md"
+}
+
 # run_hook <cwd> <source> — sets OUT and RC. Deliberately not a command substitution: RC has to
 # survive, and a subshell would swallow it.
 run_hook() {
@@ -74,8 +83,9 @@ run_hook "$D" fork
 ok "3a. fork emits nothing despite full state and a populated queue" "$([ -z "$OUT" ]; yes_no $?)"
 ok "3b. fork exits 0" "$([ "$RC" -eq 0 ]; yes_no $?)"
 
-# --- 4. clear + a next: naming plan:gate → head plus a scoped ingest nudge ---------------------
+# --- 4. clear + a next: naming plan:gate → head plus a scoped query nudge ----------------------
 D="$(fixture clear-plan-gate)"
+with_vault "$D"
 cat > "$D/.dk-state" <<'STATE'
 stage: 7
 mode: manual
@@ -94,15 +104,18 @@ ok "4e. state head carries the last verdict" "$(has 'last verdict: passed')"
 ok "4f. round is omitted when it reads '-'" "$(lacks ', round ')"
 ok "4g. next: is reproduced verbatim, journal pointer intact" \
    "$(has 'Next: run /dk:plan:gate 03 — see journal/03-checkout.md §round-2')"
-ok "4h. ingest nudge names note type 1 by name" "$(has 'Decision + rejected alternatives')"
-ok "4i. ingest nudge names note type 3 by name" "$(has 'Constraint + how it was learned')"
-ok "4j. ingest nudge dispatches wiki-ingest" "$(has 'claude-obsidian:wiki-ingest')"
-ok "4k. ingest nudge is scoped to the current milestone/phase" \
+ok "4h. query nudge names note type 1 by name" "$(has 'Decision + rejected alternatives')"
+ok "4i. query nudge names note type 3 by name" "$(has 'Constraint + how it was learned')"
+ok "4j. query nudge dispatches wiki-query, the READER" "$(has 'claude-obsidian:wiki-query')"
+ok "4j2. query nudge never dispatches the writer — the read path is not an ingest" \
+   "$(lacks 'wiki-ingest')"
+ok "4k. query nudge is scoped to the current milestone/phase" \
    "$(has 'scoped to those note types and to milestone v2 / phase 03')"
 ok "4l. no queue backstop when the queue is absent" "$(lacks 'claude-obsidian:save')"
 
 # --- 5. startup + a step with no entry in the step→types table → head only ---------------------
 D="$(fixture startup-ship-pr)"
+with_vault "$D"
 cat > "$D/.dk-state" <<'STATE'
 stage: 14
 mode: manual
@@ -116,11 +129,12 @@ run_hook "$D" startup
 ok "5a. exits 0" "$([ "$RC" -eq 0 ]; yes_no $?)"
 ok "5b. state head still present" "$(has 'stage 14')"
 ok "5c. next: still reproduced verbatim" "$(has 'Next: run /dk:ship:pr for milestone v2')"
-ok "5d. unmatched step emits no ingest nudge" "$(lacks 'wiki-ingest')"
+ok "5d. unmatched step emits no query nudge" "$(lacks 'wiki-query')"
 ok "5e. unmatched step names no note types" "$(lacks 'Decision + rejected alternatives')"
 
 # --- 6. wiki: off → invariant 3, the kill switch silences b and c but not the head -------------
 D="$(fixture wiki-off)"
+with_vault "$D"
 cat > "$D/.dk-state" <<'STATE'
 stage: 7
 milestone: v2
@@ -134,7 +148,7 @@ printf '2026-07-28T14:02:11Z\t1\tdocs/global/architecture/adr/0004-session-store
 run_hook "$D" clear
 ok "6a. exits 0" "$([ "$RC" -eq 0 ]; yes_no $?)"
 ok "6b. state head still present under wiki: off" "$(has 'milestone v2')"
-ok "6c. wiki: off suppresses the ingest nudge" "$(lacks 'wiki-ingest')"
+ok "6c. wiki: off suppresses the query nudge" "$(lacks 'wiki-query')"
 ok "6d. wiki: off suppresses the queue backstop" "$(lacks 'claude-obsidian:save')"
 
 # --- 7. Populated queue → backstop lists artifacts by type name, queue untouched ---------------
@@ -184,6 +198,49 @@ STATE
 run_hook "$D" clear
 ok "8a. empty state and empty queue emit nothing" "$([ -z "$OUT" ]; yes_no $?)"
 ok "8b. exits 0" "$([ "$RC" -eq 0 ]; yes_no $?)"
+
+# --- 9. A step the table matches, but no readable vault → head only ----------------------------
+# Two sub-cases, because they are different states that must both stay silent: no wiki/ at all,
+# and a wiki/ that exists but holds no notes yet (ordinary in early milestone 1).
+D="$(fixture no-vault)"
+cat > "$D/.dk-state" <<'STATE'
+stage: 7
+milestone: v2
+phase: 03
+verdict: passed
+next: "run /dk:plan:gate 03"
+STATE
+run_hook "$D" clear
+ok "9a. exits 0" "$([ "$RC" -eq 0 ]; yes_no $?)"
+ok "9b. state head still present with no vault" "$(has 'milestone v2')"
+ok "9c. no vault directory emits no query nudge" "$(lacks 'wiki-query')"
+ok "9d. no vault directory names no note types" "$(lacks 'Decision + rejected alternatives')"
+
+mkdir -p "$D/wiki"
+run_hook "$D" clear
+ok "9e. an empty vault directory still emits no query nudge" "$(lacks 'wiki-query')"
+
+# --- 10. Retrieval provisioned → the nudge names retrieve.py, not the skill --------------------
+# Feature detection, per CONTRACTS.md "The read path": an agent told to run retrieve.py against a
+# vault with no chunk index gets exit 10 and a wasted turn, so the nudge must name only the path
+# that is actually built here.
+D="$(fixture retrieve-ready)"
+with_vault "$D"
+cat > "$D/.dk-state" <<'STATE'
+stage: 7
+milestone: v2
+phase: 03
+verdict: passed
+next: "run /dk:plan:gate 03"
+STATE
+run_hook "$D" clear
+ok "10a. unprovisioned vault falls back to the wiki-query skill" "$(has 'claude-obsidian:wiki-query')"
+
+mkdir -p "$D/docs/state/wiki-tools/.vault-meta/bm25"
+printf '{"docs":1}' > "$D/docs/state/wiki-tools/.vault-meta/bm25/index.json"
+run_hook "$D" clear
+ok "10b. provisioned vault names retrieve.py" "$(has 'retrieve\.py')"
+ok "10c. provisioned vault drops the skill fallback" "$(lacks 'claude-obsidian:wiki-query')"
 
 echo
 if [ "$fail" -eq 0 ]; then echo "All assertions passed."; else echo "Assertions FAILED."; fi

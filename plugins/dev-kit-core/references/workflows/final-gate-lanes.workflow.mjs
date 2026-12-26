@@ -372,7 +372,7 @@ const DESIGN_REVIEW_SCHEMA = {
   },
 };
 
-// skills/devex-review/SKILL.md: the DX Scorecard's nine dimension rows plus TTHW and Overall
+// skills/devex-review/SKILL.md and references/dx-scorecard.md: the nine dimension rows plus TTHW and Overall
 // DX, and the Gate Verdict block (completeness score, BLOCKER/MAJOR/MINOR severity mapping,
 // the APPROVE / APPROVE-WITH-CHANGES / REVISE verdict, and the gate threshold). A row whose
 // Method is COULD NOT DETERMINE OMITS `score` — its scorecard cell is `N/A`. That is the
@@ -426,7 +426,7 @@ const DEVEX_SCHEMA = {
     tthwTier: {
       type: "string",
       description:
-        "The TTHW benchmark tier for the measured time — champion / competitive / needs work / red flag. Deliberately NOT an enum: the skill's benchmark table title-cases these and its Step 1 output template asks for them lowercase, and a casing mismatch on an optional field must not null the whole lane. Red flag (>10 min) is a BLOCKER condition.",
+        "The TTHW benchmark tier for the measured time — champion / competitive / needs work / red flag. Not an enum on purpose: a difference in case on an optional field must not null the whole lane. Red flag (>10 min) is a BLOCKER condition.",
     },
     overallScore: {
       type: "number",

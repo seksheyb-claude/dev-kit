@@ -33,7 +33,7 @@
  *     by the CALLER (`/dk:close:operate`'s already-completed performance-engineer step). This
  *     script never reads or re-derives the report; it only passes the reference through.
  *   - WHETHER each SLO is calibrated or loose, and whether the burn rate survives the next
- *     milestone's expected load — decided INSIDE each member, per its own skill's Core Workflow
+ *     milestone's expected load — decided INSIDE each member, by its own skill
  *     (SLO/SLI review for sre-engineer, RED/USE dashboard and alerting review for
  *     monitoring-expert).
  *   - WHAT to do about a miscalibrated SLO or a dropped member — decided by the CALLER, from the

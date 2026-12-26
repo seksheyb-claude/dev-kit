@@ -1,18 +1,8 @@
 # Complexity Signals — Canonical Vocabulary
 
-> The signal names, model axis, and effort axis that every plan-producing skill/agent
-> emits and every gate/executor consumes. **Planners emit signals; gates and executors
-> consume them.** Before this doc existed, `gate-plan-review.md`'s Signal Honesty check
-> and `bugfix-wave`'s model/effort tables each carried their own inline enums with
-> nothing upstream producing matching output — this is the shared contract that closes
-> that gap. Referenced by `agents/planner.md`, `skills/writing-plans/SKILL.md`,
-> `skills/sprint-execution/SKILL.md`, `skills/bugfix-wave/SKILL.md`, and
-> `agents/gate-plan-review.md`.
->
-> This document defines the CODING profile vocabulary; `references/model-routing.md` defines
-> the abstract router contract above it (profiles for research/review/writing/ops, the descriptor,
-> surfaces, expressibility) and is the canonical routing procedure for dispatch sites. Planners
-> keep emitting exactly the signal blocks defined here.
+> How build tracks, in a plan or in `bugfix-wave`, declare their size, and how that becomes a model and
+> effort. Planners write these signals; `complexity-score.mjs` and `gate-plan-review` check them. All
+> other agents use the defaults in `references/model-routing.md`.
 
 ## Signal Block
 
@@ -70,15 +60,3 @@ When multiple tasks are grouped into a track (sprint-execution, bugfix-wave), th
 track's declared model/effort is the **highest** of any task/bug in it — one `opus`/`high`
 item pulls the whole track up. Track-level `files` is the deduplicated union of every
 task's `files` list.
-
-## Consumers
-
-- **`gate-plan-review.md`** — step 0 sanity-checks declared `Model`/`Effort` against
-  these signals (deterministic scorer if installed, manual fallback otherwise); the
-  Signal Honesty review check flags implausible or incomplete signal blocks as HIGH.
-- **`sprint-execution` §3** — a plan's declared signals/model/effort are authoritative;
-  the "least powerful model that can handle the role" heuristic is the fallback only
-  when a plan doesn't declare signals.
-- **`bugfix-wave` §1.2** — uses these exact axes to classify each bug/finding; a
-  `findings.json` input that already carries signals is authoritative over re-deriving
-  them from the bug description.

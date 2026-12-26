@@ -91,7 +91,7 @@ requiring this exact JSON return shape: `{ assumptions: [{ assumption, importanc
 evidence: "H"|"M"|"L", source }] }` — single-letter H/M/L scores under these exact key names,
 never "High"/"Medium"/"Low" or a different nesting:
 
-**Model routing (mandatory, before dispatch).** Per references/model-routing.md § The routing step: build **one** descriptor for the single agent role this fan-out uses — `assumption-extractor` — surface "workflow", profile `research`, signals declared per that doc's profile tables. One descriptor per ROLE, not per instance: the four VUBF categories below are four instances of the same extraction role (they differ only in which prompt they receive), so they share one descriptor and one routing entry, keyed `assumption-extractor` — the same key `assumption-map.workflow.mjs` looks up. Write it keyed by role to a temp JSON; run `model-route.mjs --caller assumption-mapping --batch <file>`; forward the output verbatim as `args.routing` on the Workflow call. "inherit" is a router decision — never skip the step to get it.
+Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 
 ```js
 Workflow({ scriptPath: "<dev-kit-core>/references/workflows/assumption-map.workflow.mjs", args: {

@@ -24,10 +24,9 @@
  *                                  `PHASE/reviews/<plan>.<lens>-review.md`.
  *   agentType  string    optional  Subagent type to dispatch. Default "plan-reviewer".
  *                                  See AGENT RESOLUTION below.
- *   routing    object    optional  { "plan-reviewer": {model?, effort?} }, decided
- *                                  caller-side by model-route.mjs --batch and forwarded
- *                                  verbatim. An absent key (or an absent `routing`
- *                                  altogether) means "inherit", never a guessed default.
+ *   routing    object    optional  { "plan-reviewer": {model?, effort?} }, only when it
+ *                                  differs from the agent file's defaults
+ *                                  (references/model-routing.md).
  *
  * AGENT RESOLUTION — UNVERIFIED, read this before running. Dispatch goes through
  * `opts.agentType` so that `agents/plan-reviewer.md` stays the single source of truth for
@@ -38,10 +37,6 @@
  * Workflow script in the corpus, so there is no precedent to copy. If the bare
  * "plan-reviewer" type does not resolve in a given install, pass the plugin-qualified
  * form: `agentType: "dev-kit-core:plan-reviewer"`.
- *
- * Model/effort routing is decided caller-side by `model-route.mjs` and arrives as
- * `args.routing` data — this script performs no judgment of its own about which model or
- * effort a lens dispatch should run at.
  *
  * NO WORKTREE. `isolation:'worktree'` is deliberately not used. Each reviewer reads the
  * plan and the codebase read-only and writes exactly one report file at a lens-unique

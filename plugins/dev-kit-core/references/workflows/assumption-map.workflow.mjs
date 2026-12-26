@@ -48,9 +48,8 @@
  * pass — the category prompt itself is skill-rendered, self-contained instruction (see
  * README §2 "orchestrator-pre-rendered"), not a pointer to a named agent's documented
  * procedure. `agentType` is therefore omitted on every dispatch below, on purpose: every
- * extractor simply inherits the session's default agent type, exactly as `backlog-groom`'s
- * per-story refiners do for the same reason. `model` and `effort` are likewise omitted —
- * an absent value means inherit the session's, never a default this script guesses.
+ * extractor runs as the default workflow agent, exactly as `backlog-groom`'s per-story
+ * refiners do for the same reason.
  *
  * ISOLATION: NONE. All four extractors are read-only passes over the same spec — none of
  * them writes a file or makes a git commit, so there is no concurrent-write race to isolate
@@ -62,12 +61,9 @@
  * named in `missingCategories`, never represented as an empty/placeholder entry, because an
  * empty VUBF quadrant silently ranked as "nothing risky here" is worse than an explicit gap.
  *
- * MODEL/EFFORT ROUTING (Surface B). model/effort routing is decided caller-side by
- * `model-route.mjs` and arrives as `args.routing` data — this script never
- * picks a model or effort itself. `args.routing?.['assumption-extractor']` (optional
- * `{model, effort}`) is spread into every extractor's opts; an absent `routing` or an absent
- * `assumption-extractor` entry leaves both keys absent, which means inherit — never a
- * guessed default.
+ * MODEL AND EFFORT. The extractor has no agent file, so this script holds its default, sonnet / medium.
+ * `args.routing?.['assumption-extractor']` (optional `{model?, effort?}`) overrides it
+ * (references/model-routing.md).
  */
 
 export const meta = {
@@ -157,10 +153,10 @@ if (missingKeys.length > 0) {
 
 function buildOpts(key) {
   // agentType is omitted, on purpose — see AGENT RESOLUTION above: no named agent owns
-  // per-category extraction. model/effort are decided caller-side by model-route.mjs and
-  // arrive as args.routing?.['assumption-extractor'] — spread before the always-set keys so
-  // an absent routing entry still means inherit, never a default this script picks.
+  // per-category extraction.
   return {
+    model: "sonnet",
+    effort: "medium",
     ...(args.routing?.["assumption-extractor"] ?? {}),
     label: `extract:${key}`,
     phase: PHASE_TITLE,

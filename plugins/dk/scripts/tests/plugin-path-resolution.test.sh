@@ -3,7 +3,7 @@
 #
 # Every script the corpus tells an agent to RUN has to resolve from a consuming project's cwd, not
 # just from inside the dev-kit repo. That distinction is the entire bug this file exists for:
-# `node plugins/dk/scripts/model-route.mjs` works perfectly when you test it from the dev-kit checkout
+# `node plugins/dk/scripts/complexity-score.mjs` works perfectly when you test it from the dev-kit checkout
 # and fails in every project that installs the plugin, because `plugins/` exists in exactly one of
 # those two places. Three real projects went down before anyone noticed.
 #
@@ -54,7 +54,7 @@ done
 # ---------------------------------------------------------------------------
 # 1. Every executable the corpus invokes as a bare command resolves here.
 # ---------------------------------------------------------------------------
-EXECUTABLES="model-route.mjs complexity-score.mjs dk-converge.mjs dk-vault.mjs dev-kit-core-root"
+EXECUTABLES="complexity-score.mjs dk-converge.mjs dk-vault.mjs dk-measure.mjs dev-kit-core-root"
 
 for exe in $EXECUTABLES; do
   command -v "$exe" >/dev/null 2>&1
@@ -81,14 +81,8 @@ for exe in $EXECUTABLES; do
 done
 
 # ---------------------------------------------------------------------------
-# 3. The router runs and decides, from this cwd, with nothing vendored.
+# 3. The scorer runs from this cwd, with nothing vendored.
 # ---------------------------------------------------------------------------
-DESC='{"agent":"verifier","profile":"coding","surface":"workflow","signals":{"novelty":"low","logic":"medium","ambiguity":"low","tests":"new","files":["src/a.ts"]},"context":{"gateFeeding":false,"dependsOn":0,"dependents":2}}'
-OUT="$(printf '%s' "$DESC" | model-route.mjs --caller path-resolution-test --json 2>&1)"
-check "model-route.mjs decides from a consuming-project cwd with no .claude/bin/" "$?" "$OUT"
-printf '%s' "$OUT" | grep -q '"model"'
-check "model-route.mjs output carries a model decision" "$?" "$OUT"
-
 # The scorer's usage error is proof it loaded its config AND its routing-engine.mjs import — a
 # missing sibling import dies with ERR_MODULE_NOT_FOUND before it ever reaches argument parsing.
 SOUT="$(complexity-score.mjs 2>&1)"; SRC=$?
@@ -107,11 +101,11 @@ check "dev-kit-core-root resolves to a root containing references/workflows/" "$
 
 # ---------------------------------------------------------------------------
 # 5. `node <name>` must NOT be how the corpus invokes these — node resolves its script argument
-#    against the cwd, never PATH, so a `node model-route.mjs` in any command or agent is broken
+#    against the cwd, never PATH, so a `node complexity-score.mjs` in any command or agent is broken
 #    in every project. Prove the failure mode is real, then prove nobody ships it.
 # ---------------------------------------------------------------------------
-node model-route.mjs </dev/null >/dev/null 2>&1
-check "'node model-route.mjs' genuinely fails from a foreign cwd (the trap this guards)" \
+node complexity-score.mjs </dev/null >/dev/null 2>&1
+check "'node complexity-score.mjs' genuinely fails from a foreign cwd (the trap this guards)" \
   "$([ $? != 0 ] && echo 0 || echo 1)"
 
 # ---------------------------------------------------------------------------

@@ -2,6 +2,8 @@
 name: ui-checker
 description: Validates UI-SPEC.md design contracts against 6 quality dimensions. Produces BLOCK/FLAG/PASS verdicts. Dispatched by the orchestrator/pipeline.
 tools: Read, Bash, Glob, Grep
+model: sonnet
+effort: medium
 ---
 
 <role>

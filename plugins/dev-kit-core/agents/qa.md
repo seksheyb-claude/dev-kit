@@ -2,6 +2,8 @@
 name: qa
 description: Live web-app QA agent. Tests a running application like a real user — clicks everything, fills every form, checks every state — then fixes discovered bugs in source with atomic commits and re-verifies with before/after evidence. Pass report_only=true to switch to find-and-document-only mode (no fixes, no source reading). Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Edit, Bash, Glob, Grep
+model: sonnet
+effort: medium
 ---
 
 <role>

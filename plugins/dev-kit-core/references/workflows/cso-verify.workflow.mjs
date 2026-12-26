@@ -31,7 +31,7 @@
  *                         threshold mapping is the skill's decision; it arrives here
  *                         already made. This script never inspects a "mode" string.
  * agentType      string  optional. Named agent type override for the verifier roster.
- *                         Default: omitted (inherit the session's default agent). See
+ *                         Default: omitted (the default workflow agent). See
  *                         AGENT RESOLUTION below.
  *
  * -----------------------------------------------------------------------------
@@ -106,10 +106,9 @@
  * AGENT RESOLUTION — read this before passing `args.agentType`
  * -----------------------------------------------------------------------------
  * The roster dispatches with `agentType` OMITTED by default — not defaulted to a named
- * type like "security-reviewer" — so every verifier inherits the session's default agent.
- * Scoring here feeds a security confidence gate; silently downgrading to a narrower or
- * cheaper agent type by default is exactly the kind of judgment call this script must not
- * make on its own. If the caller passes `args.agentType`, it is used as-is; if the bare
+ * type like "security-reviewer" — so every verifier runs as the default workflow agent.
+ * Scoring here feeds a security confidence gate, and swapping in a narrower agent type is the
+ * caller's decision. If the caller passes `args.agentType`, it is used as-is; if the bare
  * name does not resolve in a given install, pass the plugin-qualified form instead, e.g.
  * `"dev-kit-core:security-reviewer"`.
  *
@@ -118,12 +117,10 @@
  * this file. Every returned entry echoes its finding's id/title/file/line/category/severity
  * so the caller never has to re-join against the original `findings` array.
  *
- * MODEL/EFFORT ROUTING (Surface B). model/effort routing is decided caller-side by
- * `model-route.mjs` and arrives as `args.routing` data — this script never
- * picks a model or effort itself. `args.routing?.['finding-verifier']` (optional `{model,
- * effort}`) is spread into every verifier's opts; an absent `routing` or an absent
- * `finding-verifier` entry leaves both keys absent, which means inherit — never a guessed
- * default.
+ * MODEL AND EFFORT. The verifier has no agent file, so this script holds its default, opus / medium.
+ * `args.routing?.['finding-verifier']` (optional `{model?, effort?}`) overrides it
+ * (references/model-routing.md). It is security work, so phase risk never lowers it. When the
+ * caller passes `args.agentType`, that agent's own file sets the default instead.
  */
 
 export const meta = {
@@ -239,20 +236,13 @@ function buildPrompt(finding) {
 }
 
 function buildOpts(finding) {
-  const opts = {
-    // model/effort are decided caller-side by model-route.mjs and arrive as
-    // args.routing?.['finding-verifier'] — spread first so the always-set keys below win,
-    // and so an absent routing entry still leaves both keys absent (inherit), never a
-    // guessed default.
+  return {
+    ...(agentType ? { agentType } : { model: "opus", effort: "medium" }),
     ...(args.routing?.["finding-verifier"] ?? {}),
     label: `verify:${finding.id}`,
     phase: "Verify",
     schema: VERIFIER_RESULT_SCHEMA,
   };
-  // Omitted, never defaulted: an absent `agentType` means inherit the session default.
-  // Never silently downgrade a verifier feeding a security confidence gate.
-  if (agentType) opts.agentType = agentType;
-  return opts;
 }
 
 phase("Verify");

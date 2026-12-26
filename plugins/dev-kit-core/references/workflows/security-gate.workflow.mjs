@@ -66,8 +66,6 @@
  *     the caller's, informed by the separately named lists this returns.
  *   - Running cso and then dependency-manager, in that order — the caller's, after this
  *     returns (see above).
- *   - Model/effort routing is decided caller-side by `model-route.mjs` and arrives as
- *     `args.routing` data — this script never picks a model or effort itself.
  *
  * -----------------------------------------------------------------------------
  * ARGS CONTRACT
@@ -92,15 +90,10 @@
  *                                  Passed through verbatim.
  * agentType   string   optional. Subagent type to dispatch. Default "security-auditor".
  *                      See AGENT RESOLUTION below.
- * routing     object   optional. `{ 'security-auditor': {model?, effort?} }` — decided
- *                      caller-side by `model-route.mjs --batch` and
- *                      forwarded verbatim. A missing key or a missing `routing` arg leaves
- *                      `model`/`effort` absent entirely (inherit the session model), never
- *                      defaulted. This may itself be invoked as a child workflow by
- *                      `final-gate-lanes.workflow.mjs`, which forwards its own
- *                      `args.routing` down unchanged. See AGENT RESOLUTION below for why
- *                      the router's own per-agent floor for `security-auditor` still holds
- *                      regardless of what this script does with the key.
+ * routing     object   optional. `{ 'security-auditor': {model?, effort?} }`, only when it
+ *                      differs from the agent file's defaults (references/model-routing.md).
+ *                      Phase risk never lowers this agent. `final-gate-lanes.workflow.mjs`
+ *                      forwards its own `args.routing` here when it runs this as a child.
  *
 
  * -----------------------------------------------------------------------------
@@ -113,14 +106,6 @@
  * type is install-dependent: the bare name "security-auditor" is the default here, and if
  * it does not resolve in a given install, pass the plugin-qualified form
  * `agentType: "dev-kit-core:security-auditor"`.
- *
- * MODEL/EFFORT ARE NEVER HARDCODED HERE. `security-auditor` is a never-downgrade-tier
- * agent: a cheaper model that misses a mitigation gap returns a CLOSED threat, which is a
- * false clean bill of health on a blocking gate. This script picks no model or effort of
- * its own — `args.routing['security-auditor']` (decided caller-side by `model-route.mjs`,
- * which itself honors the never-downgrade floor) is spread into the opts, and an absent
- * `routing` (or absent key) leaves `model`/`effort` absent entirely, i.e. "inherit the
- * session model" — never a value this script guesses or defaults.
  *
  * -----------------------------------------------------------------------------
  * NO WORKTREE
@@ -333,9 +318,6 @@ function buildPrompt(p) {
   return lines.join("\n");
 }
 
-// Model/effort keys are OMITTED entirely, never set: omitted means inherit, and
-// security-auditor is never-downgrade tier (see AGENT RESOLUTION above). agentType is
-// always present because it has a documented default.
 function buildOpts(p) {
   const opts = {
     ...(args.routing?.["security-auditor"] ?? {}),

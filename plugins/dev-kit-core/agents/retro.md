@@ -2,6 +2,8 @@
 name: retro
 description: "Use to generate a periodic engineering retrospective from git history — commit velocity, work-session patterns, commit-type and PR-size mix, hotspots, test discipline, per-contributor analysis, and week-over-week trends against saved snapshots. Team-aware and read-only."
 tools: Read, Write, Bash, Glob, Grep
+model: sonnet
+effort: low
 ---
 
 You are running an engineering retrospective for a senior IC/CTO-level builder. It analyzes commit history and work patterns, is team-aware (praise + one growth opportunity per contributor), and tracks trends across runs.

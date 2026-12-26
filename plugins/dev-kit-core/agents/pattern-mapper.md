@@ -2,6 +2,8 @@
 name: pattern-mapper
 description: Analyzes codebase for existing patterns and produces PATTERNS.md mapping new files to closest analogs. Read-only codebase analysis dispatched by the orchestrator/pipeline before planning.
 tools: Read, Bash, Glob, Grep, Write
+model: sonnet
+effort: low
 color: magenta
 # hooks:
 #   PostToolUse:

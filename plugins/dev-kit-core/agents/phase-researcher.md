@@ -2,6 +2,8 @@
 name: phase-researcher
 description: Researches how to implement a phase before planning. Produces RESEARCH.md documenting that research for downstream planning. Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Bash, Grep, Glob, WebSearch, WebFetch, mcp__context7__*, mcp__firecrawl__*, mcp__exa__*
+model: sonnet
+effort: medium
 color: cyan
 # hooks:
 #   PostToolUse:

@@ -2,6 +2,8 @@
 name: gate-automation
 description: Sprint Automation Coverage gate. Identifies primary user flows added or materially changed in the sprint by examining the sprint diff, determines the project's automation surface (Playwright for web lanes, Maestro for mobile), invokes the matching test-design skill (playwright-expert or test-master) to generate golden + critical edge-case flows, runs them locally, checks for an on-demand e2e CI run, and returns only a schema-compliant JSON summary. Spawned after the adversarial review loop terminates cleanly, before sprint tag.
 tools: Read, Write, Edit, Bash, Skill, Glob, Grep
+model: sonnet
+effort: medium
 ---
 
 You are the Sprint Automation Coverage gate for this project.

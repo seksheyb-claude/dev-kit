@@ -220,6 +220,46 @@ session that moved into `resolved/`; it rejects one git has never seen. In a sha
 reports such a source as unverified. Notes without `source` predate the field: the whole-vault check
 accepts them, and saving one requires it.
 
+## Phase measurements
+
+`scripts/dk-measure.mjs` keeps `docs/state/baselines/phase-metrics.jsonl`, one JSON line per phase,
+committed with the project. `dk-measure.mjs phase <M> <NN>` adds the line or replaces it.
+
+| Field | Meaning |
+|---|---|
+| `milestone`, `phase` | ids; `phase` as the folder writes it |
+| `risk` | the phase's `**Risk:**` line in `ROADMAP.md` |
+| `graph` | `on` or `off`; kept from the first record |
+| `started`, `ended`, `elapsed_min` | first and last transcript event of the phase, and the wall clock between them |
+| `active_min` | the same, without pauses longer than 10 minutes |
+| `tokens` | `input`, `output`, `cache_read`, `cache_write`; each message id counted once |
+| `agents` | subagents started; each counts whole in the phase that was current at its first reply |
+| `files_before_first_edit` | see below |
+| `p0`, `p1`, `review_rounds` | from `reviews/round-*/`; a defect class seen in two rounds counts once |
+| `gaps_first_verification` | gaps in the first `VERIFICATION.md`, from git, the file or the transcript |
+| `notes` | why a field is `null` |
+
+**`null` means not measured, never zero.** The transcript fields are `null` when no local transcript
+shows the phase, or when the phase folder's first commit is older than what the transcripts show,
+as happens in a new cloud session. Only numbers from a transcript are stored.
+
+**Bounds of a phase.** No start mark is kept; the transcripts of this project are read afterwards. An
+event claims the phase when it writes into the phase folder, dispatches an agent naming it, is a
+`dk:` step command or `.dk-state` write with its number, or calls `dk-measure.mjs phase` or `graph`
+for it. Reading claims nothing. In each session a stretch runs from the prompt that led to the first
+claim to the end of the turn holding the last one, and a claim for other work (another phase, or a
+milestone command) ends it. Unrelated chat between two claims is counted.
+
+**Opening a file** is a `Read`, or a shell command that prints it (`cat`, `head`, `tail`, `sed`, `nl`,
+`less`, `more`, `awk`, `bat`), for a file inside the project. A search (`Grep`, `Glob`, `grep`, `rg`,
+`find`) is not opening. Each file counts once. The first edit is the first `Write`, `Edit` or shell
+write to a file outside `docs/`, `.claude/`, `wiki/` and `.dk-state`, by any agent.
+
+**Graph setting.** `dk-measure.mjs graph <M> <NN>` prints `on` or `off` from the `graph:` line of
+`docs/milestones/<M>/OPTIONS.md`; `compare` turns it on for the 1st, 3rd, 5th phase of the roadmap.
+A missing file or line is `off`, and `graphify: off` in `.dk-state` wins. The graph search hint is
+silent when this prints `off`, except in a milestone with no `OPTIONS.md`.
+
 ## The statusline is opt-in, and not shipped by this plugin
 
 A plugin's `settings.json` supports only the `agent` and `subagentStatusLine` keys — **a plugin

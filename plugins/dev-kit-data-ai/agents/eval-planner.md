@@ -2,6 +2,8 @@
 name: eval-planner
 description: Designs a structured evaluation strategy for an AI phase. Identifies critical failure modes, selects eval dimensions with rubrics, recommends tooling, and specifies the reference dataset. Writes the Evaluation Strategy, Guardrails, and Production Monitoring sections of AI-SPEC.md. Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Edit, Bash, Grep, Glob, AskUserQuestion
+model: opus
+effort: medium
 color: "#F59E0B"
 # hooks:
 #   PostToolUse:

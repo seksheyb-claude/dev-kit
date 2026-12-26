@@ -2,6 +2,8 @@
 name: framework-selector
 description: Presents an interactive decision matrix to surface the right AI/LLM framework for the user's specific use case. Produces a scored recommendation with rationale. Creates AI-SPEC.md with its section skeleton and writes the Framework section. Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch, AskUserQuestion
+model: opus
+effort: medium
 color: "#38BDF8"
 ---
 

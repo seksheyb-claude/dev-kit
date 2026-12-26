@@ -41,11 +41,9 @@
  *                         pointer to the inline route — see above.
  *   agentType: string     optional. Subagent type for BOTH members. Default
  *                         "gate-automation". See AGENT RESOLUTION below.
- *   routing: object       optional. { "gate-automation": {model?, effort?} } — one key
- *                         shared by both surface dispatches, decided caller-side by
- *                         model-route.mjs --batch and forwarded verbatim. An absent key
- *                         (or an absent `routing` altogether) means "inherit" for both
- *                         dispatches, never a guessed default.
+ *   routing: object       optional. { "gate-automation": {model?, effort?} }, shared by both
+ *                         dispatches, only when they differ from the agent file's defaults
+ *                         (references/model-routing.md).
  * }
  *
  * ── ZERO JUDGMENT LIVES HERE ─────────────────────────────────────────────────────────
@@ -61,9 +59,7 @@
  * The merge below is arithmetic on purpose: a boolean AND, two array concats, and a
  * pass-through of every `could_not_determine`. There is no synthesis agent, because there
  * is nothing to synthesize — the two surfaces cover disjoint flows on disjoint files, so
- * no cross-surface reconciliation is even possible, let alone needed. Model/effort routing
- * is likewise decided caller-side by `model-route.mjs` and arrives as `args.routing` data —
- * this script performs no judgment of its own about which model or effort to use.
+ * no cross-surface reconciliation is even possible, let alone needed.
  *
  * ── COULD-NOT-DETERMINE IS NEVER ROUNDED ─────────────────────────────────────────────
  * `gate-automation` draws a hard line between "this check ran and failed" and "this check
@@ -273,10 +269,6 @@ function dispatchPrompt(surface) {
   ].join("\n");
 }
 
-// Spreads args.routing["gate-automation"] first so any model/effort the caller-side
-// router decided wins; omits them entirely when routing carries nothing for this key —
-// absent still means inherit the session model, and this gate must never be silently
-// downgraded — it authors and runs real test code.
 function buildOpts(surface) {
   return {
     ...(routing?.["gate-automation"] ?? {}),

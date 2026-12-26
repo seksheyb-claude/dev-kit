@@ -1,8 +1,8 @@
 # Referencing a plugin's files from a consuming project
 
 Dev-kit ships as nine plugins. Its assets constantly need to reach files that live in a *different*
-plugin than the one being read — `dev-kit-core`'s `gate-plan-review` runs `dk`'s complexity scorer;
-a dozen `dev-kit-core` skills and thirteen `dk` commands run `dk`'s model router. This file is the
+plugin than the one being read — `dev-kit-core`'s `gate-plan-review` runs `dk`'s complexity scorer,
+and `dk`'s commands run `dev-kit-core`'s workflow scripts. This file is the
 one convention for doing that. Every executable and every script path in the corpus resolves through
 one of the three forms below.
 
@@ -10,13 +10,13 @@ one of the three forms below.
 
 | Form | Why it fails |
 |---|---|
-| `node plugins/dk/scripts/model-route.mjs` | Repo-relative. `plugins/` exists in the dev-kit repo and nowhere else. Works when you test from inside dev-kit, which is exactly why it survived. |
+| `node plugins/dk/scripts/complexity-score.mjs` | Repo-relative. `plugins/` exists in the dev-kit repo and nowhere else. Works when you test from inside dev-kit, which is exactly why it survived. |
 | `${CLAUDE_PLUGIN_ROOT}/…` from another plugin | Resolves to the **referencing** plugin's root. A `dev-kit-core` agent cannot name `dk/scripts/` with it. |
 | `~/.claude/plugins/cache/dev-kit/dk/1.0.0/scripts/…` | The install path is version-stamped and replaced on every update. Hardcoding it goes stale silently. |
 | `node .claude/bin/complexity-score.mjs` | A copy vendored into the consuming project. Stale by construction, and the copy overrides the plugin's own — the failure mode that motivated this file. See `dk`'s `bootstrap/converge` command. |
 
 `node <name>` is worth calling out on its own: `node` resolves its script argument against the
-**cwd**, never `PATH`. `node model-route.mjs` fails everywhere the cwd is not the plugin's `scripts/`.
+**cwd**, never `PATH`. `node complexity-score.mjs` fails everywhere the cwd is not the plugin's `scripts/`.
 Drop the `node`.
 
 ## Form 1 — executables: invoke as a bare command
@@ -28,7 +28,6 @@ invokable as bare commands in any Bash tool call, from any cwd, from any plugin'
 command, with no interpolation and nothing vendored into the project.
 
 ```bash
-model-route.mjs --caller <asset> --batch <file>
 complexity-score.mjs "$plan_path" --gate --json
 ```
 
@@ -39,8 +38,8 @@ name — the name *is* the interface. `plugins/dk/scripts/tests/plugin-path-reso
 both for every executable the corpus invokes.
 
 What it requires: the plugin that ships the executable must be **enabled**, and its start-up hook
-must have run in this session. `model-route.mjs` and `complexity-score.mjs` both live in `dk`, so a
-`dev-kit-core` asset that calls them needs `dk` enabled — which every `/dk:*` pipeline step already
+must have run in this session. `complexity-score.mjs` lives in `dk`, so a
+`dev-kit-core` asset that calls it needs `dk` enabled — which every `/dk:*` pipeline step already
 does by construction. A missing command surfaces as exit `127` / an empty `command -v`. The remedy is
 to check that the plugin is enabled and start a new session, never to copy the file into the repo.
 

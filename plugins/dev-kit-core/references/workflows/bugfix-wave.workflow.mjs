@@ -67,7 +67,7 @@
  *                                    untouched; the script writes no prompt text of its
  *                                    own, so anything missing from the rendered template is
  *                                    missing from the dispatch.
- *           agentType: string        optional. Defaults to the session default.
+ *           agentType: string        optional. Defaults to the default workflow agent.
  *         }
  *       ]
  *     }
@@ -78,12 +78,8 @@
  * unmerged[] } — see the bottom of this file. `handovers` feeds Phase 4 aggregation;
  * `unmerged` and `branches` feed Phase 3.
  *
- * MODEL/EFFORT ROUTING — SURFACE C (plan-driven track). Per-track `model`/`effort` above are
- * declared by the Phase 1 classification/plan and are AUTHORITATIVE at dispatch time — there
- * is no second router call here (model-routing.md §7 Surface C). `args.routing?.['bugfix-track']`
- * (optional `{model, effort}`, itself decided caller-side by `model-route.mjs`)
- * is spread in only as the FALLBACK arm, before the track-declared `model`/`effort`, so a track
- * that omits either value inherits the router's computed one instead of this script guessing.
+ * MODEL AND EFFORT come from each track, classified in Phase 1. A track that arrives without one of
+ * them runs at sonnet / medium, or at its `agentType`'s own values when it names one.
  */
 
 export const meta = {
@@ -215,25 +211,18 @@ for (let i = 0; i < waves.length; i++) {
   log(`Wave ${waveNumber}: dispatching ${tracks.length} track(s) — ${tracks.map((t) => t.name).join(', ')}`)
   for (const track of tracks) allBranches.push({ wave: waveNumber, track: track.name, branch: track.branch })
 
-  // Surface C fallback arm only — the track-declared model/effort (from Phase 1's
-  // classification/plan) are authoritative and win whenever present. The routing entry is
-  // spread FIRST, and the track-declared keys are assigned CONDITIONALLY on top: assigning
-  // them unconditionally would write `model: undefined` over a routed value for exactly the
-  // tracks the fallback exists to serve (a track whose upstream finding declared nothing),
-  // which is the opposite of what the header promises. Same conditional rule for `agentType`
-  // — omitted, never defaulted; an absent `model` means inherit the session model.
   const buildOpts = (track) => {
-    const opts = {
-      ...(args.routing?.['bugfix-track'] ?? {}),
+    const fallback = track.agentType ? {} : { model: 'sonnet', effort: 'medium' }
+    return {
+      ...fallback,
+      ...(track.model ? { model: track.model } : {}),
+      ...(track.effort ? { effort: track.effort } : {}),
+      ...(track.agentType ? { agentType: track.agentType } : {}),
       label: track.name,
       phase: title,
       isolation: 'worktree',
       schema: CLOSE_HANDOVER_SCHEMA,
     }
-    if (track.model) opts.model = track.model
-    if (track.effort) opts.effort = track.effort
-    if (track.agentType) opts.agentType = track.agentType
-    return opts
   }
 
   // isolation: 'worktree' because every track commits to its own branch concurrently.

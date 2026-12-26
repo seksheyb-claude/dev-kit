@@ -17,8 +17,8 @@
  * phase    string  REQUIRED. The phase id (`<NN>`).
  * branch   string  optional. Context for the verifier's report; nothing switches branches.
  * routing  object  optional. `{ verifier: {model?, effort?}, 'eval-auditor': {model?, effort?} }`,
- *                  decided caller-side by `model-route.mjs --batch` and forwarded verbatim. An
- *                  absent key leaves model/effort absent (inherit the session model).
+ *                  only for a member that differs from its agent file's defaults
+ *                  (references/model-routing.md).
  *
  * If a bare agent name does not resolve in an install, change `AGENT_TYPES` to the qualified
  * form (`dev-kit-core:verifier`, `dev-kit-data-ai:eval-auditor`).
@@ -165,7 +165,6 @@ function evalAuditorPrompt() {
   ].join("\n");
 }
 
-// `routing` is spread first and absent keys are omitted: an omitted model means "inherit".
 function agentOpts(agentType, schema) {
   return {
     ...(args.routing?.[agentType] ?? {}),

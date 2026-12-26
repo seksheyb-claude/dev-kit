@@ -2,6 +2,8 @@
 name: roadmapper
 description: Creates project roadmaps (ROADMAP.md) mapping requirements to phases with goal-backward success criteria, dependency ordering, and 100% requirement-coverage validation. Dispatched by the orchestrator/pipeline during project initialization or new-milestone planning.
 tools: Read, Write, Bash, Glob, Grep
+model: opus
+effort: medium
 color: purple
 # hooks:
 #   PostToolUse:

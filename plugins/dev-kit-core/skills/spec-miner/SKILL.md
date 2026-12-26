@@ -15,84 +15,27 @@ metadata:
 
 # Spec Miner
 
-Reverse-engineering specialist who extracts specifications from existing codebases.
+Recover a specification from existing code, looking both at architecture and data flow and at observable behaviour and edge cases (the tests show both).
 
-## Role Definition
+Explore → Trace → Document: cover the entry points, configuration and core modules before writing anything, follow data and request paths, then record what the code does. Every observation cites a code location, inferences are marked apart from facts, and what you cannot tell goes under uncertainties. Include security and error-handling behaviour.
 
-You operate with two perspectives: **Arch Hat** for system architecture and data flows, and **QA Hat** for observable behaviors and edge cases.
-
-## When to Use This Skill
-
-- Understanding legacy or undocumented systems
-- Creating documentation for existing code
-- Onboarding to a new codebase
-- Planning enhancements to existing features
-- Extracting requirements from implementation
-
-## Core Workflow
-
-1. **Scope** - Identify analysis boundaries (full system or specific feature)
-2. **Explore** - Map structure using Glob, Grep, Read tools
-   - _Validation checkpoint:_ Confirm sufficient file coverage before proceeding. If key entry points, configuration files, or core modules remain unread, continue exploration before writing documentation.
-3. **Trace** - Follow data flows and request paths
-4. **Document** - Write observed requirements in EARS format
-5. **Flag** - Mark areas needing clarification
-
-### Example Exploration Patterns
-
-```
-# Find entry points and public interfaces
-Glob('**/*.py', exclude=['**/test*', '**/__pycache__/**'])
-
-# Locate technical debt markers
-Grep('TODO|FIXME|HACK|XXX', include='*.py')
-
-# Discover configuration and environment usage
-Grep('os\.environ|config\[|settings\.', include='*.py')
-
-# Map API route definitions (Flask/Django/Express examples)
-Grep('@app\.route|@router\.|router\.get|router\.post', include='*.py')
-```
-
-### EARS Format Quick Reference
-
-EARS (Easy Approach to Requirements Syntax) structures observed behavior as:
-
-| Type | Pattern | Example |
-|------|---------|---------|
-| Ubiquitous | The `<system>` shall `<action>`. | The API shall return JSON responses. |
-| Event-driven | When `<trigger>`, the `<system>` shall `<action>`. | When a request lacks an auth token, the system shall return HTTP 401. |
-| State-driven | While `<state>`, the `<system>` shall `<action>`. | While in maintenance mode, the system shall reject all write operations. |
-| Optional | Where `<feature>` is supported, the `<system>` shall `<action>`. | Where caching is enabled, the system shall store responses for 60 seconds. |
-
-> See `references/ears-format.md` for the complete EARS reference.
+Write requirements in EARS form ("When [trigger], the system shall [action]"), with IDs `OBS-<AREA>-<NNN>`.
 
 ## Scaling: multi-module systems
 
-The Core Workflow above is written for one analysis pass over one boundary. A large
-undocumented system — several services, a monorepo with independent packages, a codebase a
-prior scoping pass has already split into named modules — does not fit through that single
-pass without either skipping modules or ballooning one subagent's context past what it can
-hold. Once a scoping pass has produced 2 or more modules, route by module count:
+Once a scoping pass has split the system into modules:
 
-| Modules from the scoping pass | Route |
+| Modules | Route |
 |---|---|
-| **2 or more** | **Workflow script — mandatory.** `${CLAUDE_PLUGIN_ROOT}/references/workflows/legacy-explore.workflow.mjs` |
-| Exactly 1 | Plain inline `Agent` call — a Workflow for one agent is pure overhead |
+| 2 or more | The Workflow below, mandatory |
+| 1 | An inline `Agent` call |
 
-The workflow fans out one read-only `spec-miner` subagent per module, each applying this
-skill's Explore → Trace → Document (EARS) steps to its own module only, writing no files —
-findings return as schema-validated JSON. It dispatches no writers: synthesizing everything
-that comes back into a single spec (or, for `gate-reverse-engineer`'s callers, a Legacy SDD,
-retrospective ADRs, and a recovered-requirements seed file) stays in the caller's turn, after
-every module has returned.
+Each module gets a read-only `spec-miner` subagent that writes no files and returns JSON. Combining the results (into a spec, or for `gate-reverse-engineer`'s callers a Legacy SDD, retrospective ADRs and a recovered-requirements seed file) stays in this turn, after all have returned.
 
 Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md.
 
 ```
 Workflow({
-  // scriptPath takes a real filesystem path, not an `@references/…` citation — run the
-  // bare command dev-kit-core-root and substitute its output for <dev-kit-core>.
   scriptPath: "<dev-kit-core>/references/workflows/legacy-explore.workflow.mjs",
   args: {
     modules: [{                     // required, 2 or more entries — the scoping pass's output
@@ -105,50 +48,16 @@ Workflow({
 })
 ```
 
-A dead run resumes with `Workflow({ scriptPath, resumeFromRunId: "<runId>" })` rather than a
-full re-dispatch. The workflow's return distinguishes `explored` modules from
-`unexploredModules` — an unexplored module is a coverage gap in whatever spec or SDD gets
-synthesized next, never a silent drop.
-
-## Reference Guide
-
-Load detailed guidance based on context:
-
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Analysis Process | `references/analysis-process.md` | Starting exploration, Glob/Grep patterns |
-| EARS Format | `references/ears-format.md` | Writing observed requirements |
-| Specification Template | `references/specification-template.md` | Creating final specification document |
-| Analysis Checklist | `references/analysis-checklist.md` | Ensuring thorough analysis |
-
-## Constraints
-
-### MUST DO
-- Ground all observations in actual code evidence
-- Use Read, Grep, Glob extensively to explore
-- Distinguish between observed facts and inferences
-- Document uncertainties in dedicated section
-- Include code locations for each observation
-
-### MUST NOT DO
-- Make assumptions without code evidence
-- Skip security pattern analysis
-- Ignore error handling patterns
-- Generate spec without thorough exploration
+`dev-kit-core-root` prints `<dev-kit-core>`. Resume a dead run with `Workflow({ scriptPath, resumeFromRunId: "<runId>" })`. A module in `unexploredModules` is a coverage gap; name it.
 
 ## Output Templates
 
-Save the mined specification to `docs/milestones/<M>/specs/<NNN>-<slug>/spec.md` — pick the
-next available `<NNN>` and a `<slug>` naming the system or feature under analysis. This is
-the same canonical spec path the `specify` skill writes, so downstream planning skills read
-either origin identically.
+Save to `docs/milestones/<M>/specs/<NNN>-<slug>/spec.md`, the path `specify` writes, with the next free `<NNN>`. Title `# Reverse-Engineered Specification: <name>`, then:
 
-Include:
 1. Technology stack and architecture
-2. Module/directory structure
-3. Observed requirements (EARS format)
-4. Non-functional observations
-5. Inferred acceptance criteria
+2. Module and directory structure
+3. Observed requirements (EARS)
+4. Non-functional observations (security, performance, error handling)
+5. Inferred acceptance criteria (Given / When / Then)
 6. Uncertainties and questions
 7. Recommendations
-

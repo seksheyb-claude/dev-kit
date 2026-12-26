@@ -71,7 +71,8 @@ Let `PHASE` be the plan's own directory and `<plan-basename>` be the plan file's
       canonical axes in `@references/complexity-signals.md` (the same vocabulary `bugfix-wave`
       and `planner` use). Flag as implausible anything where the track's task list clearly
       outgrows its declared tier (e.g. multi-file, cross-cutting work logged as `haiku`/`low`,
-      or a track whose file list omits files its own tasks say it creates).
+      or a track whose file list omits files its own tasks say it creates). `xhigh` or `max` is allowed only
+      where the signal block carries a matching `operator-effort:`.
    3. Record `complexity_ok: false` for any track that fails this manual check, phrased the same
       way as the scripted path: `track <name>: declared <x>/<y> looks too low for <reason>`.
    4. This manual pass is a judgment call, not a deterministic recomputation — say so in

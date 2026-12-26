@@ -59,7 +59,7 @@ Two lenses this agent prioritizes that aren't broken out in the general methodol
 
 <step name="load_context">
 Read ALL files from `<required_reading>`. Extract:
-- `<NN>-<MM>-PLAN.md`'s `<threat_model>` block: full threat register with IDs, categories, dispositions, mitigation plans
+- `<NN>-<MM>-PLAN.md`'s `<threat_model>` block: full threat register with IDs, categories, dispositions, mitigation plans. A block may instead state that the plan crosses no trust boundary; confirm that against the diff
 - `<NN>-<MM>-SUMMARY.md`'s `## Threat Flags` section: new attack surface detected by the executor during implementation
 - `<config>` block: `asvs_level` (1/2/3), `block_on` (open / unregistered / none)
 - Implementation files: exports, auth patterns, input handling, data flows

@@ -50,8 +50,8 @@ Read whatever exists of: the plan file(s) (`PHASE/<NN>-<MM>-PLAN.md`); the goal 
 Extract the goal and its requirements. For each requirement, find the covering task(s). Red flags: a requirement with zero tasks; multiple requirements sharing one vague task ("implement auth" for login, logout, and session); a requirement partially covered (login exists, logout doesn't). **Any requirement with no coverage is a BLOCKER.** Cross-check the wider requirements doc too: a requirement is relevant if it is explicitly mapped to this plan or directly implied by the goal — silently dropped relevant requirements are automatic blockers; do not flag requirements that belong to other phases.
 
 ### Dimension 2: Task Completeness
-**Question:** Does every task specify Files + Action + Verification + Done-criteria?
-Red flags: no verification step (can't confirm completion); no done-criteria (no acceptance); vague action ("implement auth" instead of specific steps); no files (what gets created?). Do not trust task names — a well-named task can be empty. Actions must be specific, verifications runnable, done-criteria measurable.
+**Question:** Can a builder act on each task and know when it is done?
+Each task names its files, its goal, its scope with what not to touch, its evidence, a check that can be run, and a measurable done condition. Do not ask for step-by-step instructions: steps belong only where the order matters or the action is hard to undo, and there a missing step is a finding. Red flags: a goal too broad to check ("implement auth"); no runnable check; no done condition; no files. A well-named task can still be empty.
 
 ### Dimension 3: Dependency Correctness
 **Question:** Are inter-task/inter-plan dependencies valid and acyclic?
@@ -62,14 +62,8 @@ Build the dependency graph. Red flags: reference to a non-existent task/plan; ci
 Identify planned artifacts and check the connections between them are themselves planned. Red flags: component created but never imported; API route created but no component calls it; database model created but the API doesn't query it; form created but the submit handler is a stub. Checks: Component → API (does the action mention the fetch/call?); API → Database (does it mention the query?); Form → Handler (onSubmit implemented?); State → Render (state actually displayed?). Missing wiring on a critical path is a BLOCKER; on a secondary path, a WARNING.
 
 ### Dimension 5: Scope Sanity
-**Question:** Will the plan complete within a sane execution budget without quality degradation?
-
-| Metric | Target | Warning | Blocker |
-|--------|--------|---------|---------|
-| Tasks per plan/unit | 2-3 | 4 | 5+ |
-| Files per plan/unit | 5-8 | 10 | 15+ |
-
-Red flags: 5+ tasks in one unit; 15+ file modifications; a single task touching 10+ files; complex domains (auth, payments) crammed into one unit. Fix hint: split into foundation/integration units.
+**Question:** Is each track one coherent piece of work with a check at its end?
+Size alone is not a defect. Red flags: unrelated goals in one track; one task mixing a risky change (auth, payments, data migration) with routine work; two tracks in the same wave owning the same file (BLOCKER); a long track with nothing to check until the end.
 
 ### Dimension 6: Verification Derivation
 **Question:** Do the plan's success criteria trace back to the goal?

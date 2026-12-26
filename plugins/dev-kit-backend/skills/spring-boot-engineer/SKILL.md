@@ -19,7 +19,7 @@ Spring Boot 3.5 left open-source support in June 2026; 4.0 leaves on 31 December
 Tests:
 
 - `@MockBean` and `@SpyBean` are removed: use `@MockitoBean` and `@MockitoSpyBean`, on test class fields. They do not work in `@Configuration` classes.
-- `@SpringBootTest` no longer sets up MockMvc or `TestRestTemplate`: add `@AutoConfigureMockMvc` or `@AutoConfigureRestTestClient`.
+- `@SpringBootTest` no longer sets up MockMvc or `TestRestTemplate`: add `@AutoConfigureMockMvc`, `@AutoConfigureTestRestTemplate` or `@AutoConfigureRestTestClient`.
 - `@WithMockUser` needs `spring-boot-starter-security-test`.
 
 Application:
@@ -27,7 +27,7 @@ Application:
 - A third-party library alone may no longer be auto-configured. Flyway needs `spring-boot-starter-flyway`, Liquibase `spring-boot-starter-liquibase`; without them migrations do not run.
 - `spring-boot-starter-web` is now `spring-boot-starter-webmvc`. Undertow is removed.
 - Jackson 3 is the default: packages are `tools.jackson` (annotations stay in `com.fasterxml.jackson`), and you define a `JsonMapper` bean, not an `ObjectMapper`.
-- MongoDB connection properties moved from `spring.data.mongodb.*` to `spring.mongodb.*`.
+- Most MongoDB connection properties moved from `spring.data.mongodb.*` to `spring.mongodb.*`.
 
 Spring Security 7 removed `and()`, `authorizeRequests`, `AntPathRequestMatcher` and `MvcRequestMatcher`: use lambdas, `authorizeHttpRequests` and `PathPatternRequestMatcher`. The OAuth2 password grant is gone.
 

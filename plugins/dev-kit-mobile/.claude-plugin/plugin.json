@@ -2,9 +2,9 @@
   "name": "dev-kit-mobile",
   "description": "Mobile knowledge packs: Flutter, React Native, Swift, Kotlin",
   "version": "1.0.0",
-  "author": { "name": "sekshey", "email": "sekshey@gmail.com" },
-  "homepage": "https://github.com/seksheyb/dev-kit",
-  "repository": "https://github.com/seksheyb/dev-kit",
+  "author": { "name": "sekshey" },
+  "homepage": "https://github.com/seksheyb-claude/dev-kit",
+  "repository": "https://github.com/seksheyb-claude/dev-kit",
   "license": "MIT",
   "keywords": ["sdd", "skills", "agents", "dev-kit-mobile"]
 }

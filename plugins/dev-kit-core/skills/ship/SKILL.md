@@ -81,7 +81,7 @@ Changes to docs, the version or the changelog need no review. Code from anywhere
 - **Some code not covered** → run `code-review-gate` once, in single mode, with `diff_base` set to the reviewed commit.
 - **No record, or its commit cannot be established** → run it once with `diff_base` set to the merge base with `<base>`. This is the normal case outside the pipeline.
 
-Before that dispatch, route the `code-review-gate` role per references/model-routing.md § The routing step: surface "agent", profile `review`, `--caller ship`.
+Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 
 An open P0 or P1, in the record or from this run, is a **STOP**: show it and ask. So is a reviewer that failed or did not finish; never count that as clean. List P2 and below in the PR body.
 
@@ -170,7 +170,7 @@ Check for an existing open PR/MR (`gh pr view` / `glab mr view`). If one exists,
 
 If neither `gh` nor `glab` is available: print the branch name and remote URL and tell the user to open the PR via the web UI — the code is pushed and ready.
 
-**Output the PR/MR URL.** Use `/land-and-deploy` next to merge the PR, deploy the changes, and verify production health.
+**Output the PR/MR URL.** Ship never merges. Next: `/docs-update` while the PR is open, then `/land-and-deploy` to merge, deploy and check production.
 
 ## Important Rules
 

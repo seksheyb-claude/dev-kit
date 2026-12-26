@@ -1,14 +1,13 @@
 ---
-description: Manual path — open the PR with finishing-a-development-branch. Do not merge.
+description: Open the milestone's PR with the ship skill, and ask the deploy setup questions first if they were never answered. Does not merge.
 gate: operator
-asks: "Manual or automated ship path? This is manual."
-exclusive-with: ship:auto
+asks: "Push this branch and open its PR? If deploys were never set up here, I also need the platform, the production URL and the health check."
 ---
-**Now open the PR. Pick one path** — manual:
+If `CLAUDE.md` has no `## Deploy Configuration` section, run only the first-run setup of the
+land-and-deploy skill now, and settle GitHub authentication, while I am here to answer. The section goes
+into this PR. If nobody can answer, open the PR anyway and report that the deploy step will stop until
+the setup is done.
 
-First check that the last review covers the branch head. If later commits touched code, run
-`/dev-kit-core:review` once over that range and settle any P0 or P1 before going on.
-
-Then use the finishing-a-development-branch skill for this milestone. Take option 2, "Push and create a
-Pull Request" — not option 1, merge: step 14's document-release needs the diff still open, and it
-aborts outright if run from the base branch. Keep the worktree; step 14 still commits docs from it.
+Then use the ship skill for this milestone. It checks that the review and verification records cover the
+commits it pushes, and runs one review only over code they do not cover. Stop at the open PR. Keep the
+worktree: the docs step commits to this branch.

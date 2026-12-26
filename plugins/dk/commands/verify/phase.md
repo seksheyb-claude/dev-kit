@@ -13,3 +13,5 @@ Model and effort: agent defaults, adjusted for this phase's risk per references/
 `Workflow({ scriptPath: "<dev-kit-core>/references/workflows/verify-phase.workflow.mjs", args: { phase: "<NN>", branch } })`; replace `<dev-kit-core>` with the output of the bare command `dev-kit-core-root`. A dead run resumes with `resumeFromRunId`.
 
 Tell me the verdict, the gaps and any eval BLOCKER. A member that did not return has checked nothing: re-run it.
+
+When the verdict is `passed`, run `dk-measure.mjs phase <M> <NN>`. If it is missing or fails, note that and go on: it never changes the verdict or blocks the phase.

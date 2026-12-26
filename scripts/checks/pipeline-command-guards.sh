@@ -181,8 +181,8 @@ echo "Guard 8: hand-offs"
 g8=0
 need() { grep -qiE "$2" "$CMDS/$1.md" || { bad "commands/$1.md: $3"; g8=1; }; }
 for c in bootstrap/{constitution,intake} requirements/{specify,market,premortem,scope-gate} arch/{design,gate} \
-         roadmap/build design/system discover/phase spec/phase plan/write review/cycle \
-         verify/{phase,human,remediate,e2e} ship/infra close/{operate,product-loop,followups,milestone}; do
+         roadmap/build design/system discover/phase spec/phase plan/{write,review,gate} review/cycle \
+         verify/{phase,human,remediate,e2e} final/gate ship/infra close/{operate,product-loop,followups,milestone}; do
   need "$c" 'commit' "writes documents but does not say to commit them"
 done
 for c in requirements/scope-gate arch/gate plan/gate review/cycle verify/{human,remediate} final/gate; do

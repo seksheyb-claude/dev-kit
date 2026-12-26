@@ -7,4 +7,4 @@ asks: "Is this phase high risk — auth, payments, data migration, secrets, new 
 ---
 Use the level on the phase's `**Risk:**` line in the roadmap. If the line is missing, judge the level from `${CLAUDE_PLUGIN_ROOT}/RUNBOOK.md` § Phase risk, say which in one line, and carry on; a level you judged below `high` ends this step with `skipped: risk <level>` unless lenses were named.
 
-Run `/dev-kit-core:plan-review eng` on phase <NN>'s whole plan set, or the lenses named in the arguments (`eng`, `design`, `devex`, `goal-backward`). Name the lens every time: with none, that command runs all four. Fix what it flags, then go to the plan gate, which is a separate step.
+Run `/dev-kit-core:plan-review eng` on phase <NN>'s whole plan set, or the lenses named in the arguments (`eng`, `design`, `devex`, `goal-backward`). Name the lens every time: with none, that command runs all four. Fix what it flags, commit the review files and the changed plans, then go to the plan gate, which is a separate step.

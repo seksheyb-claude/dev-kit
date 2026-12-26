@@ -8,7 +8,7 @@ blocking: true
 ---
 Use the level on the phase's `**Risk:**` line in the roadmap. If the line is missing, judge the level from `${CLAUDE_PLUGIN_ROOT}/RUNBOOK.md` § Phase risk, say which in one line, and carry on; a level you judged `small` ends this step with `skipped: risk small`, which is a correct result. Run by hand on a phase marked `small`, run the gate.
 
-Two members, gate-plan-review and the analyze pass, always run together through the Workflow script. Wave 1 does not start until it returns `gate_passed: true`; a gate that ran and returned nothing has not passed.
+Two members, gate-plan-review and the analyze pass, always run together through the Workflow script. Wave 1 does not start until it returns `gate_passed: true`; a gate that ran and returned nothing has not passed. Commit the review files, and any plan you fix before running it again.
 
 Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 

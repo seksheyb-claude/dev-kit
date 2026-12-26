@@ -88,3 +88,37 @@ re-resolving the gate from frontmatter.
 session boundary and then continues through it; in `--manual` and `--auto` it writes them and stops.
 
 Driving by hand writes none of them. `/dk:status` reports their absence as normal, not as an error.
+
+**All three files are committed**, by `/dk:run` as the last act of each step, in a commit that holds nothing
+else. So the next step starts on a clean tree, another machine can resume once the
+branch is pushed, and a check that a review covers
+the branch can leave these commits out. The paths are exactly `.dk-state`, `docs/state/STATE.md` and
+`docs/state/journal/`; an agent that needs a clean tree ignores these and nothing more. Two exceptions:
+
+- On the default branch, before the milestone branch exists, they stay uncommitted.
+- `/dk:close:milestone` moves the pointer before its PR opens. `/dk:run` writes and commits the state at that
+  moment, pointing at the next milestone, and writes nothing after the merge.
+
+## `.claude/dk-policy.yml` — answers for `--sleep`
+
+The operator writes and commits it; no command edits it. One key per `gate: operator` command, without the
+`/dk:` prefix. An `auto` command whose precondition cannot be evaluated looks up its answer the same way.
+
+- Values: `run` or `skip`. For `ship:deploy` they are `approve-merge` or `skip`; `run` is not an approval.
+- A step that repeats per phase may hold a map instead: phase numbers in quotes, and an optional `default`.
+- Anything else, a missing key, or a phase with neither its own answer nor a `default` stops the run.
+
+```yaml
+gates:
+  spec:phase:
+    default: skip
+    "03": run
+  build:adhoc: skip
+  review:once: skip
+  verify:e2e: run
+  ship:infra: run
+  ship:pr: run                  # push the branch and open the PR
+  ship:deploy: approve-merge    # merge if the readiness report has no blockers and no warnings
+  close:incident: skip
+  close:routines: skip
+```

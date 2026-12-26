@@ -13,4 +13,4 @@ Model and effort: agent defaults, adjusted for this phase's risk per references/
 Workflow({ scriptPath: "<dev-kit-core>/references/workflows/roadmap-research.workflow.mjs",   // `dev-kit-core-root` prints <dev-kit-core>
   args: { milestone: "<M>", context: "<project context + open questions>", routing } })   // optional: axes, default all four; routing, only for agents that differ from their default
 ```
-Resume a dead run with `Workflow({ scriptPath, resumeFromRunId: "<runId>" })`.
+Resume a dead run with `Workflow({ scriptPath, resumeFromRunId: "<runId>" })`. Commit what this step wrote.

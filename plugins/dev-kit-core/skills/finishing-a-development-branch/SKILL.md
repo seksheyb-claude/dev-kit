@@ -23,7 +23,8 @@ from the open PR, else the remote's default branch, else ask.
 
 ## 2. Ask
 
-If the caller already named the answer, take it and skip the question.
+If the caller already named the answer, take it and skip the question. On `milestone/<M>` or
+`milestone/<M>-close` the answer is always **keep**: the DevKit pipeline ships those branches itself.
 
 ```
 Implementation complete. What would you like to do?
@@ -51,7 +52,7 @@ Run the tests on the merged result. Only if they pass, clean up the worktree, th
 **Pull request.** Use the `ship` skill. It is done when you have the PR's URL, not when the branch is
 pushed. Keep the worktree for review feedback.
 
-**Keep.** Report the branch name and the worktree path. Change nothing.
+**Keep.** Report the branch name, and the worktree path if there is one. Change nothing.
 
 **Discard.** Show the branch, its commits and the worktree path, and have the user type `discard`. Then,
 from the main checkout, clean up the worktree and run `git branch -D <feature-branch>`.

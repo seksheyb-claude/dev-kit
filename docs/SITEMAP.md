@@ -15,13 +15,15 @@ top-level directory or a path variant.
 | `<slug>` | Kebab-case name | `auth-foundation` |
 | `<R>` | Review round number | `1`, `2` |
 | `<date>` | ISO date | `2026-07-22` |
+| `<source_hash>` | First 8 hex chars of SHA-256 of the full source file path | `a1b2c3d4` |
 
 Shorthand used below: `PHASE/` = `docs/milestones/<M>/phases/<NN>-<slug>/`.
 
 ## Repo root — ecosystem files only
 
 `README.md` · `CHANGELOG.md` · `CONTRIBUTING.md` · `LICENSE` · `VERSION` · `CLAUDE.md`.
-Tool state stays under `.claude/` (`learnings.jsonl`, `design/screens.json`).
+Tool state stays under `.claude/` (`learnings.jsonl`, `design/screens.json`, `dk-policy.yml`).
+`.dk-state`: the resume marker, written by `/dk:run`.
 `wiki/`: the project vault, written by `vault-save`.
 **Nothing else lives at the root.**
 
@@ -37,7 +39,10 @@ docs/
 │   │   └── quickstart.md
 │   ├── requirements/
 │   │   ├── BACKLOG.md                   # cross-milestone backlog
-│   │   └── TODOS.md                     # deferred work & known limitations
+│   │   ├── TODOS.md                     # deferred work & known limitations
+│   │   └── stories/                     # story bank — project lifetime, spans milestones
+│   │       ├── INDEX.md                 #   US-xxx counter + Theme→Pillar registry
+│   │       └── <theme>/<pillar>.md      #   the stories themselves; never a flat file
 │   ├── architecture/
 │   │   ├── SDD.md                       # internal system design doc
 │   │   ├── ARCHITECTURE.md              # public-facing architecture overview
@@ -50,7 +55,6 @@ docs/
 │   │                                    #   ARCHITECTURE.md, CONVENTIONS.md,
 │   │                                    #   CONCERNS.md, INTEGRATIONS.md, TESTING.md
 │   ├── process/
-│   │   ├── SCHEMAS.md                   # pipeline data contracts
 │   │   └── TESTING.md                   # testing strategy
 │   └── ops/                             # ALL infra-lane output
 │       ├── runbooks/**
@@ -77,7 +81,8 @@ docs/
 │   │   ├── qa/<date>-<domain>.md
 │   │   ├── security/<date>-<HHMMSS>.json
 │   │   ├── design/<date>-<domain>.md    # + screenshots/
-│   │   └── retros/<date>-<n>.json
+│   │   ├── retros/<date>-<n>.json
+│   │   └── final-gate.json              # final gate verdict and the commit it covers
 │   └── phases/<NN>-<slug>/              # phases ALWAYS nest inside their milestone
 │       ├── CONTEXT.md · DISCOVERY.md · RESEARCH.md · PATTERNS.md
 │       ├── UI-SPEC.md
@@ -90,6 +95,7 @@ docs/
 │       │   ├── REVIEW.md                # code-review gate verdict
 │       │   ├── round-<R>/findings.md · round-<R>/findings.json · round-<R>/fixes.json
 │       │   ├── UI-REVIEW.md · EVAL-REVIEW.md
+│       │   ├── screenshots/             # ui-auditor capture dir (git-safe, .gitignore'd)
 │       │   └── SECURITY.md              # per-phase audit; project threat model: global/project/
 │       └── reports/
 │           ├── deploy/<date>-pr<number>.md
@@ -98,12 +104,16 @@ docs/
 └── state/                               # machine state — pipeline-internal
     ├── STATE.md                         # always-open position pointer
     ├── config.json
-    ├── journal/                         # wave, gate and round history — <NN>-<slug>.md, read on demand
     ├── baselines/                       # cross-milestone trend data
     │   ├── design-baseline.json · qa-baseline.json · health-history.jsonl
     │   └── phase-metrics.jsonl          # one line per phase, written by dk-measure.mjs
+    ├── journal/<NN>-<slug>.md           # append-only per-step narrative, one file per phase;
+    │                                    #   written by /dk:run, read only when `next:` points into it
     ├── intel/                           # doc-ingest synthesis (SYNTHESIS.md, decisions.md, …)
-    │                                    #   requirements.md, recovered-requirements.md
+    │   │                                #   requirements.md, constraints.md, context.md,
+    │   │                                #   recovered-requirements.md (legacy-code recovery)
+    │   └── classifications/             # per-document classification records
+    │       └── <slug>-<source_hash>.json  # one file per ingested doc (doc-classifier output)
     ├── graphs/                          # graph.json, GRAPH_REPORT.md
     ├── debug/                           # knowledge-base.md, <slug>.md, resolved/
     ├── sprint/                          # progress.md, task-N-brief.md, task-N-report.md
@@ -140,7 +150,6 @@ docs/
 | `DESIGN.md` | `docs/global/design/DESIGN.md` |
 | `.claude/design/instructions-<name>.md`, `docs/design-handoff.md` | `docs/global/design/handoffs/<name>.md` |
 | `.planning/codebase/*` | `docs/global/codebase/*` |
-| `docs/dev-kit/SCHEMAS.md` | `docs/global/process/SCHEMAS.md` |
 | `TESTING.md` | `docs/global/process/TESTING.md` |
 | `runbooks/**` | `docs/global/ops/runbooks/**` |
 | `docs/{monitoring,performance-testing,capacity-planning}/*` | `docs/global/ops/monitoring/*` |
@@ -165,6 +174,7 @@ docs/
 | `SUMMARY.md`, any `*-SUMMARY.md` variant | `PHASE/<NN>-<MM>-SUMMARY.md` |
 | `VERIFICATION.md`, any `*-VERIFICATION.md` variant | `PHASE/VERIFICATION.md` |
 | `UI-SPEC.md` | `PHASE/UI-SPEC.md` |
+| `PATTERNS.md` | `PHASE/PATTERNS.md` |
 | `SECURITY.md` (phase audit) | `PHASE/reviews/SECURITY.md` |
 | `{phase}-REVIEW.md`, `docs/dev-kit/reviews/<sprint>/round-*/*` | `PHASE/reviews/` (see tree) |
 | `<plan-dir>/reviews/*.<lens>-review.md`, `<plan_path>.review*.{md,json}` | `PHASE/reviews/<plan>.<lens>-review.md` |
@@ -176,6 +186,8 @@ docs/
 | `.planning/config.json` | `docs/state/config.json` |
 | `design-reports/design-baseline.json`, `qa-reports/baseline.json`, `.context/health-history.jsonl` | `docs/state/baselines/` |
 | `.planning/intel/*` | `docs/state/intel/*` |
+| `.planning/intel/classifications/*`, ad-hoc doc-classifier output dirs | `docs/state/intel/classifications/<slug>-<source_hash>.json` |
+| ad-hoc UI screenshot dirs (`.playwright-mcp/*`, `screenshots/*`) for phase UI reviews | `PHASE/reviews/screenshots/` |
 | `.planning/graphs/*`, `graphify-out/*` | `docs/state/graphs/*` |
 | `.planning/debug/*` | `docs/state/debug/*` |
 | `sprint/*` | `docs/state/sprint/*` |

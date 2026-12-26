@@ -5,4 +5,4 @@ precondition: 'case "$(awk "/^premortem:/{print \$2 \$3}" docs/milestones/<M>/OP
 asks: "Is this spec unusually high-stakes — new architecture, a security/payments/auth surface, or a bet-the-company scope call?"
 ---
 Use the the-fool skill in pre-mortem or red-team mode against the spec and the posture that
-spec-review-cpo locked. If it changes the spec, run the scope gate again.
+spec-review-cpo locked. If it changes the spec, commit it and run the scope gate again.

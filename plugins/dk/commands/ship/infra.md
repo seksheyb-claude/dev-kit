@@ -7,4 +7,5 @@ Route the infra lane over this milestone's deploy surface before we ship into it
 never in parallel — each writes config the next depends on: devops-engineer, then
 terraform-engineer with cloud-architect only where the topology itself is open, then whichever of
 kubernetes-specialist / docker-expert matches how this project runs — skip the other rather than
-inventing a use for it — then sre-engineer, then monitoring-expert. Tell me which you ran, and which not.
+inventing a use for it — then sre-engineer, then monitoring-expert. Commit each one's work before the next starts.
+Tell me which you ran, and which not.

@@ -54,8 +54,10 @@ Bring QA-strategy discipline to what you test and how deeply:
 **Check for clean working tree (full mode only):**
 
 ```bash
-git status --porcelain
+git status --porcelain -- . ':(exclude).dk-state' ':(exclude)docs/state/STATE.md' ':(exclude)docs/state/journal'
 ```
+
+Run it from the repo root. The three excluded paths are the pipeline's own state; leave them out of your commits.
 
 If dirty, **STOP** and ask the user/orchestrator: commit the changes, stash them, or abort — each bug fix needs its own atomic commit on a clean tree. (Skip this check entirely in report_only mode — no commits will be made.)
 

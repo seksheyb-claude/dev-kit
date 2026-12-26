@@ -23,7 +23,8 @@ Shorthand used below: `PHASE/` = `docs/milestones/<M>/phases/<NN>-<slug>/`.
 ## Repo root — ecosystem files only
 
 `README.md` · `CHANGELOG.md` · `CONTRIBUTING.md` · `LICENSE` · `VERSION` · `CLAUDE.md`.
-Tool state stays under `.claude/` (`learnings.jsonl`, `design/screens.json`).
+Tool state stays under `.claude/` (`learnings.jsonl`, `design/screens.json`, `dk-policy.yml`).
+`.dk-state`: the resume marker, written by `/dk:run`.
 `wiki/`: the project vault, written by `vault-save`.
 **Nothing else lives at the root.**
 
@@ -39,7 +40,10 @@ docs/
 │   │   └── quickstart.md
 │   ├── requirements/
 │   │   ├── BACKLOG.md                   # cross-milestone backlog
-│   │   └── TODOS.md                     # deferred work & known limitations
+│   │   ├── TODOS.md                     # deferred work & known limitations
+│   │   └── stories/                     # story bank — project lifetime, spans milestones
+│   │       ├── INDEX.md                 #   US-xxx counter + Theme→Pillar registry
+│   │       └── <theme>/<pillar>.md      #   the stories themselves; never a flat file
 │   ├── architecture/
 │   │   ├── SDD.md                       # internal system design doc
 │   │   ├── ARCHITECTURE.md              # public-facing architecture overview
@@ -52,7 +56,6 @@ docs/
 │   │                                    #   ARCHITECTURE.md, CONVENTIONS.md,
 │   │                                    #   CONCERNS.md, INTEGRATIONS.md, TESTING.md
 │   ├── process/
-│   │   ├── SCHEMAS.md                   # pipeline data contracts
 │   │   └── TESTING.md                   # testing strategy
 │   └── ops/                             # ALL infra-lane output
 │       ├── runbooks/**
@@ -79,7 +82,8 @@ docs/
 │   │   ├── qa/<date>-<domain>.md
 │   │   ├── security/<date>-<HHMMSS>.json
 │   │   ├── design/<date>-<domain>.md    # + screenshots/
-│   │   └── retros/<date>-<n>.json
+│   │   ├── retros/<date>-<n>.json
+│   │   └── final-gate.json              # final gate verdict and the commit it covers
 │   └── phases/<NN>-<slug>/              # phases ALWAYS nest inside their milestone
 │       ├── CONTEXT.md · DISCOVERY.md · RESEARCH.md · PATTERNS.md
 │       ├── UI-SPEC.md
@@ -104,6 +108,8 @@ docs/
     ├── baselines/                       # cross-milestone trend data
     │   ├── design-baseline.json · qa-baseline.json · health-history.jsonl
     │   └── phase-metrics.jsonl          # one line per phase, written by dk-measure.mjs
+    ├── journal/<NN>-<slug>.md           # append-only per-step narrative, one file per phase;
+    │                                    #   written by /dk:run, read only when `next:` points into it
     ├── intel/                           # doc-ingest synthesis (SYNTHESIS.md, decisions.md, …)
     │   │                                #   requirements.md, constraints.md, context.md,
     │   │                                #   recovered-requirements.md (legacy-code recovery)
@@ -145,7 +151,6 @@ docs/
 | `DESIGN.md` | `docs/global/design/DESIGN.md` |
 | `.claude/design/instructions-<name>.md`, `docs/design-handoff.md` | `docs/global/design/handoffs/<name>.md` |
 | `.planning/codebase/*` | `docs/global/codebase/*` |
-| `docs/dev-kit/SCHEMAS.md` | `docs/global/process/SCHEMAS.md` |
 | `TESTING.md` | `docs/global/process/TESTING.md` |
 | `runbooks/**` | `docs/global/ops/runbooks/**` |
 | `docs/{monitoring,performance-testing,capacity-planning}/*` | `docs/global/ops/monitoring/*` |

@@ -33,7 +33,9 @@ running concurrently, each writing its own report; the caller merges them into o
 
 ## What you do
 
-1. Read `docs/global/process/SCHEMAS.md` for the `authoring-report.json` shape.
+1. Find the diff base. The branch also holds the milestone's earlier phases, so start at the commit before
+   this phase's first plan: `git log --diff-filter=A --format=%H <branch> -- '{phase_dir}/*-PLAN.md' | tail -1`,
+   then its parent. With no plan, use `git merge-base main <branch>`.
 
 2. **Determine the automation surface(s)** — never assume one:
    - Read the `**Requirement Scope:**` line in `CLAUDE.md`. A Mobile scope (LANE_M) →
@@ -44,7 +46,7 @@ running concurrently, each writing its own report; the caller merges them into o
      discrepancy in the report.
 
 3. Identify primary user flows added or materially changed in this sprint:
-   - Run `git diff --stat main...<branch>` yourself.
+   - Run `git diff --stat <base> <branch>` yourself.
    - Cross-reference with the phase's plan if you need feature names (the `<NN>-<MM>-PLAN.md` files under `{phase_dir}`).
    - A primary flow is anything an end user touches: signup, content view/list, playback, settings change, push receive, checkout, etc. Internal refactors, schema migrations, codegen, and infra changes are **not** primary flows.
 
@@ -65,7 +67,7 @@ running concurrently, each writing its own report; the caller merges them into o
 7. Check for an on-demand E2E CI job:
    - Discover it: grep `.github/workflows/` for `playwright` / `maestro` / `e2e` jobs and note the workflow + any PR label that triggers it.
    - If such a workflow exists, use `gh pr list` / `gh run list` to check for a green run against a PR carrying its trigger label; set `ci_label_run` accordingly.
-   - If **no** E2E workflow exists, set `ci_label_run: false` and state in the report that the project has no on-demand E2E CI job yet — the orchestrator surfaces this so the user can add one.
+   - If **no** E2E workflow exists, set `ci_label_run: "false"` and state in the report that the project has no on-demand E2E CI job yet — the orchestrator surfaces this so the user can add one.
    - If a workflow exists but the check itself cannot be completed — `gh` unavailable or
      unauthenticated, no network access, API error — that is **could not determine**, not a
      `false`. Never treat a check you could not run as a check that found nothing; state the
@@ -79,15 +81,20 @@ running concurrently, each writing its own report; the caller merges them into o
    - The CI run reference (workflow name, PR number, run id), the "no E2E workflow" note, or the
      **could not determine** reason if the check itself couldn't be completed.
 
-9. Write `authoring-report.json` matching the SCHEMAS contract:
-   - `flows_added` — every flow file written this sprint.
-   - `missing_coverage` — primary user flows changed in the sprint that did not get a flow, with a one-line `reason` per item.
-   - `local_pass`, `ci_label_run`, `gate_passed` per the SCHEMAS rules.
-   - When a flow's local run (step 6) or the CI check (step 7) could not be completed at all,
-     carry that **could not determine** state into the JSON too — never write a bare `false` for
-     `local_pass`/`ci_label_run` in that case. Represent it per the SCHEMAS contract's
-     indeterminate value (or, absent one, a sibling `*_reason` field) so the reason survives and
-     `gate_passed` does not silently read as a fail when the check itself never ran.
+9. Write `authoring-report.json` with these fields:
+
+   | Field | Value |
+   |---|---|
+   | `surface` | `playwright`, `maestro`, or `both` when one dispatch covered both |
+   | `flows_added` | paths of every flow file written this run |
+   | `missing_coverage` | `{flow, reason}` for each changed primary flow that got no flow |
+   | `local_pass` | `"true"`: every new flow ran and passed, or there was none to run. `"false"`: one ran and failed. `"could_not_determine"`: none failed, but one could not be run |
+   | `ci_label_run` | `"true"`: green run found. `"false"`: no workflow, or no green run. `"could_not_determine"`: the check itself failed |
+   | `gate_passed` | boolean; `true` only when `missing_coverage` is empty and `local_pass` is `"true"`. CI does not decide it |
+   | `indeterminate_reasons` | one line per check that could not be run; `[]` when none |
+
+   The three-valued fields are strings, never booleans. With a `could_not_determine`, `gate_passed: false`
+   means not proven, and the reasons say why.
 
 10. Return to the orchestrator: only the JSON contents (and the path). Do **not** include the report prose.
 

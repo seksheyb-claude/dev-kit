@@ -16,4 +16,5 @@ A bare command, off this plugin's `scripts/` on the Bash tool's `PATH` — no pa
 
 Show the operator the report verbatim, then act on the exit code per that reference: `0` stop, `1`
 apply when `$ARGUMENTS` says so and otherwise ask, `3` surface and stop, `2` report the stderr line.
-Never write `complexity-calibration.json`, under any exit code or argument.
+Never write `complexity-calibration.json`, under any exit code or argument. Commit what `--apply` changed,
+unless you are on the default branch.

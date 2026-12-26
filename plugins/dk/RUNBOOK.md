@@ -8,6 +8,11 @@ names its asset, gate, mode and scope; the method, templates and paths live in t
 There are two: after step 2, because new lane plugins load in a new session, and at the end of each
 phase. `--manual` and `--auto` stop there; `--sleep` writes state and continues.
 
+**Branches.** Step 0 creates `milestone/<M>`, and all work up to the merge happens there, in the main
+working tree. Only build and fix tracks get worktrees. Each step commits the documents it wrote. The merge
+creates `milestone/<M>-close` for everything after it, which reaches the default branch through one small PR
+in the last step. Where a command takes a branch, it is `milestone/<M>`.
+
 ## Gates
 
 | Frontmatter | Decided by | Manual | Auto | Sleep |
@@ -18,8 +23,8 @@ phase. `--manual` and `--auto` stop there; `--sleep` writes state and continues.
 | `gate: operator` + `asks:` | you | you decide | **stops, asks you** | policy answers, or hard stop |
 
 A precondition exits `0` to run and `1` to skip; anything else means it cannot be evaluated, so it is
-asked, like an operator gate. `blocking: true` means that no
-mode passes a bad verdict.
+asked, like an operator gate. `blocking: true` means that no mode passes a bad or missing verdict. Sleep mode
+takes its answers from `.claude/dk-policy.yml`; the form is in `references/state-contract.md`.
 
 ## Milestone options
 
@@ -51,12 +56,13 @@ architecture and final gates block at every level.
 # Part A — once per milestone
 
 ## 0. Bootstrap
-`/dk:bootstrap:init myProject`, or `--here` to adopt an existing repo. Then start a session in it.
+`/dk:bootstrap:init myProject`, or `--here` to adopt an existing repo. Then start a new session in it, with
+`--here` too, so that the plugins it enabled load.
 
 *(after a `dk` plugin update, in a project already scaffolded)* — `/dk:bootstrap:converge`. Exit `3`
 means a file needs your decision.
 
-`/dk:bootstrap:constitution <M>` — governance, `PROJECT.md` and the milestone options.
+`/dk:bootstrap:constitution <M>` — the milestone branch, governance, `PROJECT.md` and the milestone options.
 
 *(once per repo, only if it has existing code or documents)* — `/dk:bootstrap:intake <M>`
 
@@ -70,7 +76,7 @@ means a file needs your decision.
 *(option `premortem`)* — `/dk:requirements:premortem`
 
 ## 2. Architecture
-`/dk:arch:design` — the SDD and the lane plugins for this stack.
+`/dk:arch:design` — the SDD and the lane plugins this milestone needs.
 
 **The architecture gate** — `/dk:arch:gate`. **Blocking.**
 
@@ -97,14 +103,14 @@ stops at a system-creation prompt, run it again with the id.
 `/dk:spec:phase <M> <NN> <NNN>`
 
 ## 7. Plan
-`/dk:plan:write <NN>`
+`/dk:plan:write <NN> <branch>`
 
 *(only if `high`, or you name a lens)* — `/dk:plan:review <NN>`
 
 *(unless `small`)* — `/dk:plan:gate <NN>`. **Blocking:** wave 1 waits for `gate_passed: true`.
 
 ## 8. Build
-`/dk:build:waves <NN> <MM>` — every track, UI included, with its lane skill. Tests run here; review
+`/dk:build:waves <NN>` — every plan of the phase, every track, UI included, with its lane skill. Tests run here; review
 waits for step 10.
 
 *(only if you have 2+ independent tasks outside this plan)* — `/dk:build:adhoc`
@@ -114,19 +120,20 @@ waits for step 10.
 
 ## 10. Review
 `/dk:review:cycle <NN> <branch>` — review, one fix pass, one re-check. Another round starts only while
-a P0 or P1 is open. The limit is **3 rounds**, counting the first; one still open then stops every mode
-and asks you.
+a P0 or P1 is open. The limit is **3 rounds**, counting the first. **Blocking:** one still open then, or an
+unfinished review, stops every mode and asks you.
 
 *(only for a one-shot look at the diff)* — `/dk:review:once`, never instead of round 1.
 
 ## 11. Verify
-`/dk:verify:phase <NN>` — one read-only pass over the goal, the connections, the tests and the running
-app. When it passes, `dk-measure.mjs phase <M> <NN>` records the phase's metrics.
+`/dk:verify:phase <NN> <branch>` — one read-only pass over the goal, the connections, the tests and the running
+app. Whichever step below ends in `passed` also records the phase's metrics (`dk-measure.mjs phase <M> <NN>`).
 
-*(only on `human_needed`)* — `/dk:verify:human`. **Blocking**; it is never a pass.
+*(only on `human_needed`, from this step or from remediation)* — `/dk:verify:human`, which records your
+answers. **Blocking**; it is never a pass.
 
-*(only on `gaps_found`, an eval BLOCKER, or a failed human item)* — `/dk:verify:remediate`. The same
-gap surviving two cycles comes to you.
+*(only on `gaps_found`, an eval BLOCKER, or a failed human item)* — `/dk:verify:remediate`.
+**Blocking:** the same gap surviving two cycles comes to you.
 
 *(only if primary user flows were added or changed)* — `/dk:verify:e2e <NN> <branch>`
 
@@ -154,7 +161,7 @@ again.
 is wrong it offers a revert; unattended, it stops with the revert commands ready.
 
 ## 15. Operate and close
-`/dk:close:operate`
+`/dk:close:operate` — measures and reports. A fix goes to the backlog.
 
 *(option `product-loop`)* — `/dk:close:product-loop`
 
@@ -166,6 +173,6 @@ is wrong it offers a revert; unattended, it stops with the revert commands ready
 `/dk:close:routines`
 
 Only once nothing is on fire — `/dk:close:milestone <M>`: the retrospective,
-`dk-measure.mjs report <M>`, then the close.
+`dk-measure.mjs report <M>`, the close PR, which merges after your yes, and the tag.
 
 **Milestone 2+ starts at step 0**, not step 1. Step 1 then takes its requirements from the backlog.

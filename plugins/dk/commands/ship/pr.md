@@ -9,5 +9,5 @@ into this PR. If nobody can answer, open the PR anyway and report that the deplo
 the setup is done.
 
 Then use the ship skill for this milestone. It checks that the review and verification records cover the
-commits it pushes, and runs one review only over code they do not cover. Stop at the open PR. Keep the
-worktree: the docs step commits to this branch.
+commits it pushes, and runs one review only over code they do not cover. Stop at the open PR and
+stay on the branch: the docs step commits to it. If the remote has no default branch yet, push that first.

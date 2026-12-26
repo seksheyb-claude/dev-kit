@@ -1,0 +1,198 @@
+# DevKit refresh plan — December 2026
+
+**Status:** draft, waiting for approval. Nothing below is built yet.
+**Goal:** shorter prompts, fewer repeated checks, and a DevKit that works alone, including in the cloud.
+**How it runs:** three `bugfix-wave` runs on one branch. A track owns its files; no two tracks in a wave edit the same file.
+
+## Rules for every track
+
+1. Keep what Claude cannot know: file paths, gate rules, verdict names, schemas, past decisions, known traps.
+2. Remove capitals for emphasis, excuse tables, repeated reminders, "be thorough", and generic engineering advice.
+3. State the outcome and the check. Give steps only where the order matters.
+4. Keep script inputs, JSON fields and verdict words unchanged unless the track says otherwise.
+5. If a guard script pins wording that we remove, update the guard to test the behaviour. Never delete a guard to get a pass.
+6. Done means: all scripts in `scripts/checks/`, `plugins/dk/bin/tests/` and `plugins/dk/hooks/tests/` pass, and `claude plugin validate .` passes.
+
+**Baseline on 2026-12-26:** 15 of 16 test scripts pass (the wiki setup test needs `claude-obsidian`). 20 of 22 guard scripts pass; `prd-retirement-guards.sh` and `orphan-asset-guards.sh` already fail on `main`.
+
+---
+
+## Run 1 — fix and add
+
+### Wave 1
+
+| Track | Work | Files owned | Model / effort |
+|---|---|---|---|
+| 1A hooks | Fire the graph and wiki hints on `Bash` searches (`grep`, `rg`, `find`) as well as `Glob` and `Grep`. Keep once per session. Fix the three retired-PRD lines that fail the guard. | `plugins/dk/hooks/**` | Sonnet / medium |
+| 1B router | Send effort as a real Agent parameter (needs Claude Code 2.1.292+; keep the text fallback for older versions). Default medium. Ceiling high. `xhigh` and `max` only when the operator names them. Remove the blanket high floor on 15 agents; keep high for `security-auditor` and `penetration-tester`. | `plugins/dk/bin/routing-engine.mjs`, `model-route.mjs`, `complexity-score.mjs`, `complexity.config.json`, their tests; `references/model-routing.md`, `agent-model-tiers.md`, `complexity-signals.md` | Sonnet / high |
+| 1C names | Replace the old repo name with `seksheyb-claude/dev-kit`. Pipeline files keep the aliases `opus`, `sonnet`, `haiku`. API code samples need a full model ID, because an alias does not work there: update those six lines. | `README.md`, `docs/guide/getting-started.md`, all `plugin.json`, `templates/settings.json`, `templates/SITEMAP.provenance`, `dev-kit-data-ai` samples | Haiku / low |
+| 1D guard | `orphan-asset-guards.sh` wrongly reports 33 `dk` slash commands as unused files, plus `workflows/CONVERSIONS.md`. Teach it that a command is an entry point, then decide on `CONVERSIONS.md`. | `scripts/checks/orphan-asset-guards.sh`, `references/workflows/CONVERSIONS.md` | Sonnet / low |
+
+### Wave 2 (needs wave 1)
+
+| Track | Work | Files owned | Model / effort |
+|---|---|---|---|
+| 2A vault | Build the vault into DevKit. See "Vault design". | new `dev-kit-core/skills/vault-*`, `references/vault-recall.md`, `plugins/dk/hooks/**`, `bin/dk-wiki-retrieve-setup.sh` and its test, `commands/bootstrap/baseline.md` | Opus / medium |
+| 2B context | Add `PRODUCT.md`, project `SECURITY.md` and the `verify` skill. See "Product, security and verify". | both `SITEMAP.md` copies, `references/doc-sitemap.md`, `templates/CLAUDE.md.template`, `skills/constitution/**`, `skills/cso/**`, `agents/security-auditor.md`, `commands/bootstrap/{init,constitution}.md` | Sonnet / medium |
+| 2C routines | Add routine prompts and a command that sets them up. See "Routines". | new `plugins/dk/routines/*.md`, new `commands/close/routines.md` | Sonnet / medium |
+
+---
+
+## Run 2 — shorten the loop, then trim a sample
+
+### Wave 1
+
+| Track | Work | Files owned | Model / effort |
+|---|---|---|---|
+| 3A plan and build | Add goal-style briefs. Remove the context-percentage tables and the 2–3 task limit. Add the `/batch` pattern for large mechanical changes. | `agents/planner.md`, `skills/writing-plans/**`, `skills/sprint-execution/**`, `references/planning/**`, `sprint-execution.workflow.mjs`, `commands/plan/write.md`, `commands/build/**` | Opus / medium |
+| 3B review and verify | One review, one fix pass, one re-check. More rounds only while P0–P1 bugs remain; hard stop at 3 instead of 6. Join verifier, converge, integration check and Nyquist audit into one verification pass. Scale steps by phase risk. | `RUNBOOK.md`, `commands/run.md`, `commands/{discover,plan/review,plan/gate,review,verify,final}/**`, `skills/{code-review-protocol,converge}/**`, `agents/{code-review-gate,verifier,integration-checker,nyquist-auditor}.md`, their workflows | Opus / medium |
+
+**Risk scaling**
+
+| Phase | Discovery | Plan check | Review |
+|---|---|---|---|
+| Small: few files, no sensitive path | none | none | one review at medium |
+| Normal | one mapper, one researcher | plan gate | one review, one re-check |
+| High: auth, payments, data migration, new architecture | full discovery | plan gate plus engineering lens | review plus security, up to 3 rounds |
+
+The scope, architecture and final security gates stay blocking at every level.
+
+### Wave 2
+
+| Track | Work | Model / effort |
+|---|---|---|
+| 3C sample trim | Trim three files as the pattern: `brainstorming`, `test-driven-development`, `phase-researcher`. | Opus / medium |
+
+**Checkpoint: you review the sample before run 3.**
+
+---
+
+## Run 3 — trim everything else
+
+Scope: every skill and agent over 1,000 words. At baseline that is 47 files over 1,500 words and 22 files from 1,000 to 1,500. Files already rewritten in runs 1 and 2 get a check only.
+
+**Target:** 1,500 words or fewer in the main file. Move rarely used detail to `references/`. A file may stay longer if the track says why.
+
+| Track | Files | Model / effort |
+|---|---|---|
+| 4A research and roadmap | roadmapper, project-researcher, codebase-mapper, pattern-mapper, doc agents, domain-researcher, research-synthesizer, assumption-mapping, backlog-grooming | Sonnet / medium |
+| 4B design and UI | design-consultation, design-reviewer, design-html, ui-auditor, ui-researcher, ui-checker, plan-review-design | Sonnet / medium |
+| 4C gates and specs | gate-plan-review, gate-automation, plan-reviewer, plan-review-eng / devex / goal-backward, spec-review-cpo, sdd-review-cto, specify, analyze, constitution, devex-review | Opus / medium |
+| 4D ship and docs | ship, land-and-deploy, document-release, document-generate, finishing-a-development-branch, code-documenter, diagram | Sonnet / medium |
+| 4E fix and test | debugger, systematic-debugging, qa, security-auditor, cso, bugfix-wave, verification-before-completion, using-git-worktrees, dispatching-parallel-agents | Sonnet / medium |
+| 4F tools and lanes | graphify, writing-skills, architecture-designer, and the lane files over 1,000 words | Sonnet / medium |
+
+Then, in the main thread: one `/code-review medium` of the branch, versions, `CHANGELOG.md`, `known-versions.json` hashes, and `docs/catalog`.
+
+---
+
+## Vault design
+
+**Decision needed (D1).** DevKit calls three things from `claude-obsidian` today: `save`, `wiki-query` and its search scripts.
+
+| Option | For | Against |
+|---|---|---|
+| **A. Small built-in vault (recommended)** | No outside plugin. Fits 10–20 notes per milestone. Runs unattended. | We write and maintain it. |
+| B. Copy the full wiki pipeline in | Already yours. Strong validation. | Made for large document sets. Every batch stops for a human checkpoint. Its extraction step needs Java and Tika. |
+| C. Keep `claude-obsidian` as a requirement | No work. | Not standalone. |
+
+Option A adds four short skills:
+
+| Skill | Job |
+|---|---|
+| `vault-init` | Creates `wiki/` and its contract file |
+| `vault-save` | Writes one note: the decision, what lost and why, and a link to the source file |
+| `vault-query` | Finds notes by type, scope and words. Reads the matching section. Cites the note |
+| `vault-check` | Finds missing fields, broken links and replaced decisions still marked active |
+
+- Keep the current contract: six note types, `type` / `scope` / `status`, and the 10–20 note budget.
+- Borrow from the wiki pipeline: a contract file, section-level reading, cited answers, and a script that validates notes.
+- Notes stay plain Markdown in `wiki/`, so Obsidian and `claude-obsidian` can still open the same vault.
+- Write our own code. Do not copy `claude-obsidian` code; its licence was not checked.
+- Remove the separate search index. The vault is small enough for direct search.
+
+## Product, security and verify
+
+| Boris's file | What DevKit has today | Gap | Change |
+|---|---|---|---|
+| `PRODUCT.md` | `PROJECT.md` (what, why, for whom) and `constitution.md` (principles) | Agents read `PROJECT.md`, but no command clearly creates it. No product-behaviour principles. | Extend `PROJECT.md` with a "Product principles" section and create it at bootstrap. No new file. |
+| `DESIGN.md` | `docs/global/design/DESIGN.md` | None | Keep |
+| `SECURITY.md` | A per-phase audit report and a threat table in each plan | No project-level statement of users, assets, attackers and accepted risks | Add `docs/global/project/SECURITY.md`, one page, four questions. `cso`, `security-auditor` and the planner read it. |
+
+`verify` skill: bootstrap creates `.claude/skills/verify/SKILL.md` in each project. It starts the real app, uses it as a person would, tries to break the change, and reports what it saw. Step 11 and the ship step call it.
+
+## What we take from the built-in tools
+
+| Tool | We add to DevKit |
+|---|---|
+| `/code-review` | An effort level per review. Findings split into important, pre-existing and nit, with the last two hidden by default. Project rules in a root `REVIEW.md`. |
+| `/verify` | Run the real app, not only tests. Save the working launch steps for next time. Run before each commit that changes behaviour. |
+| `/batch` | For one large mechanical change: split into 5–30 units, approve the plan once, then one worktree and one test run per unit. |
+
+The built-in prompts are not published as files. We build from their documentation, in our own words.
+
+## Where DevKit has too much
+
+**Decision needed (D2).** Recommended merges, done in run 3:
+
+| Overlap | Recommendation |
+|---|---|
+| `verifier`, `converge`, `integration-checker`, `nyquist-auditor` | One verification pass (run 2) |
+| `security-reviewer`, `secure-code-guardian`, `cso`, `security-auditor` | Keep `cso` and `security-auditor`; fold in the rest |
+| `test-driven-development`, `test-master` | One testing skill |
+| `design-reviewer`, `ui-auditor` | One live design review |
+| `context-save`, `context-restore`, `learn`, `STATE.md`, the vault | Keep `STATE.md` for position and the vault for lasting knowledge; fold in the rest |
+| `verification-before-completion`, `using-git-worktrees`, `dispatching-parallel-agents` | Claude Code does most of this now. Reduce to a few lines inside the skills that call them |
+| `writing-skills` | Retire; use Anthropic's `skill-creator` |
+| Three copies of `bugfix-wave` (7,280 words here, 2,814 in utility-skills, 1,437 alone) | Make the DevKit copy the only source |
+
+## Goal-style briefs
+
+Today a plan lists each step. A goal-style brief gives the target and lets Claude choose the steps.
+
+```
+Goal: customers can cancel a booking from the site.
+Scope: booking page and API. Do not touch payments.
+Evidence: SPEC.md section 3; the existing refund flow.
+Done when: the cancel tests pass, /verify shows the bed free again, and a double click cancels once.
+Ask me first: any database migration.
+```
+
+Exact steps stay for risky work, such as migrations and deploys.
+
+## Routines
+
+A routine is a saved prompt that runs in the cloud on a schedule, on a fresh copy of the repo, and opens a pull request. Your laptop can be off.
+
+| Routine | When | Result |
+|---|---|---|
+| Sonar check | weekly | Reads quality gate, new issues, duplication and debt. Writes a trend report. Fixes up to 5 clear issues in one PR. |
+| Dead code | monthly | One PR per removal, with proof that it is unused |
+| Flaky tests | weekly | Root-cause fixes from CI history |
+| Docs drift | weekly | Fixes docs that the week's code made wrong |
+
+**Sonar rules:** use Sonar's hosted MCP server for SonarQube Cloud (`https://api.sonarcloud.io/mcp`), which needs no Docker. The project must already be scanned by Sonar. The routine never closes or re-marks an issue in Sonar. To confirm in the build: that the hosted server returns the technical-debt measure, and that a scheduled run can sign in.
+
+Each routine is created in your account only after your yes. Runs count towards your plan.
+
+## Cloud support
+
+| Fact | Effect on DevKit |
+|---|---|
+| Hosted cloud sessions do not add marketplaces listed in a repo's settings | The scaffolded `settings.json` does not turn DevKit on in the cloud. Add DevKit to your claude.ai account under Customize > Plugins. |
+| Plugins on your account load in cloud threads, and a loaded plugin's hooks register automatically | DevKit's plugin hooks should run there. This is from the docs; it still needs one live test. |
+| Project threads skip hooks in the repo's own `.claude/settings.json` | Keep every essential hook in the plugin, not in the project |
+
+**Live test after run 1:** add DevKit to your account, start a new cloud session on a scaffolded project, and check that the session-start message appears.
+
+## Open decisions
+
+| # | Question | Recommended |
+|---|---|---|
+| D1 | Which vault? | A, small built-in vault |
+| D2 | Do the merges in "Where DevKit has too much"? | Yes, all |
+| D3 | SonarQube Cloud, or your own server? | Cloud |
+
+## Sources
+
+Boris Cherny's 23 December 2026 thread, read through howborisusesclaudecode.com and news.sulat.com, not on X. Anthropic docs: Claude Code best practices, tools reference, subagents, projects, cloud environments, plugin components, commands, local code review, scheduled tasks; prompting guides for Opus 5, 5.5 and 5.6. SonarSource docs: Claude Code plugin and MCP server. The risk levels, round limits and merges are our judgment, not Anthropic's instructions.

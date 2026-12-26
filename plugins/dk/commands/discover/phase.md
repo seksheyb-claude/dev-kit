@@ -5,7 +5,7 @@ gate: auto
 precondition: case "$(awk -v p="<NN>" 'BEGIN{sub(/^0+/,"",p)} /^#/{f=0} /^#+ Phase /{n=$3; sub(/:.*/,"",n); sub(/^0+/,"",n); f=(n==p)} f && /^[*][*]Risk/{print tolower($2); exit}' docs/milestones/<M>/ROADMAP.md 2>/dev/null)" in small) false;; esac
 asks: "Is this phase more than a small change — more than a few files, or anything sensitive or hard to undo?"
 ---
-Use the context-restore skill. Take the level from the phase's `**Risk:**` line in the roadmap. If it is missing, judge it from `${CLAUDE_PLUGIN_ROOT}/RUNBOOK.md` § Phase risk, say so in one line and carry on; if you judge it `small`, end with `skipped: risk small`. Run by hand on a `small` phase, treat it as `normal`.
+Take the level from the phase's `**Risk:**` line in the roadmap. If it is missing, judge it from `${CLAUDE_PLUGIN_ROOT}/RUNBOOK.md` § Phase risk, say so in one line and carry on; if you judge it `small`, end with `skipped: risk small`. Run by hand on a `small` phase, treat it as `normal`.
 
 **Graph first.** If the repo has code and `dk-measure.mjs graph <M> <NN>` prints `on`, use the graphify skill, with `--update` if a graph exists. Any other result, or no such script, means off.
 

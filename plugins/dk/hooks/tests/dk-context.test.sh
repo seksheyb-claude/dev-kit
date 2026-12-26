@@ -85,7 +85,7 @@ OUT="$(payload s3 "$PROJ" | node "$HOOK" --monitor 2>&1)"; RC=$?
 check "monitor: bridge at 20% → CRITICAL" \
   "$(echo "$OUT" | grep -q 'CONTEXT CRITICAL' && [ $RC -eq 0 ] && echo 0 || echo 1)" "rc=$RC out=$OUT"
 check "monitor: critical names the recovery path" \
-  "$(echo "$OUT" | grep -q 'context-save' && echo "$OUT" | grep -q '/dk:run' && echo 0 || echo 1)" "out=$OUT"
+  "$(echo "$OUT" | grep -q 'journal' && echo "$OUT" | grep -q '/clear' && echo "$OUT" | grep -q '/dk:run' && echo 0 || echo 1)" "out=$OUT"
 check "monitor: critical is a PostToolUse envelope" \
   "$(echo "$OUT" | grep -q '"hookEventName":"PostToolUse"' && echo 0 || echo 1)" "out=$OUT"
 

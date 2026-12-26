@@ -18,6 +18,10 @@ Use the `dev-kit-core:vault-query` skill, or, without the Skill tool, run the sa
 grep -rlE '^type: *[13]\b' wiki --include='*.md' | xargs -r grep -il '<subject>'
 ```
 
+If the project has a `.claude/learnings.jsonl`, also run `grep -i '<subject>' .claude/learnings.jsonl`. It holds
+lessons from before the vault: one JSON object per line, where the last line for a `key` counts. Nothing
+writes to it any more. Leave the file in place.
+
 - **Scope the query** to the note types your step needs, and to the current milestone or phase plus
   `project`. One query is normally enough.
 - **No `wiki/`, or no match, is an ordinary answer.** Continue without comment.

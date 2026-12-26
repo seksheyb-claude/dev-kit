@@ -15,4 +15,4 @@ refactoring-specialist (existing code), guard in safety mode (prod, shared or de
 If the phase ships UI, use design-html for its screens and then design-handoff, beside wave 1's non-UI
 tracks. UI tracks wait for the handoff and get it in their briefs.
 
-Use the learn skill between waves. At finishing-a-development-branch's menu take **keep**: the branch still has to pass steps 10 to 12.
+Between waves, save lessons that outlast the phase with the vault-save skill. At finishing-a-development-branch's menu take **keep**: the branch still has to pass steps 10 to 12.

@@ -14,4 +14,4 @@ later fixes are reviewed too; for the first phase, it is the merge base with the
 Triage the reports into one set, fix it in one bugfix-wave with <branch> as source, and follow the
 returned `nextStep`. Commit each round's records. If P0 or P1 is still open after round 3, or a review is
 still unfinished, stop and ask me: the verdict is `ask_operator`, otherwise `done`. At the end, list the
-P3, P4 and pre-existing problems you left, and use the learn skill for lessons that outlast this phase.
+P3, P4 and pre-existing problems you left, and save lessons that outlast this phase with the vault-save skill.

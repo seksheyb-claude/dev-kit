@@ -14,6 +14,8 @@ Answer from the notes in `wiki/`, and cite each note you use by path.
      other milestones if those have nothing.
 
    For example: `grep -rlE '^type: *[13]\b' wiki --include='*.md' | xargs -r grep -il 'session'`
+   Older projects may also have `.claude/learnings.jsonl`, one lesson per line; search it the same way. The last
+   line for a `key` counts.
 2. Read the matching section of the few closest notes.
 3. If a note's status is `superseded-by [[other]]`, follow it to the active note. Use the old one only
    as history.

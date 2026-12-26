@@ -45,7 +45,7 @@ documents. An absent file is never an error.
 |---|---|
 | `CLAUDE.md`; project skills per `${CLAUDE_PLUGIN_ROOT}/references/planning/project-skills-discovery.md` | Project rules |
 | `docs/milestones/<M>/ROADMAP.md`, `REQUIREMENTS.md`; the governing `specs/<NNN>-<slug>/spec.md` | Goal, `**Risk:**` line, requirement IDs (REQ or `US-xxx`), success criteria |
-| `docs/state/STATE.md`; the last `RETROSPECTIVE.md`; matching entries in `.claude/learnings.jsonl` | Position, earlier decisions, lessons |
+| `docs/state/STATE.md`; the last `RETROSPECTIVE.md` | Position, earlier decisions, lessons |
 | `PHASE/CONTEXT.md` | The operator's decisions; see the next section |
 | `PHASE/RESEARCH.md`, `PHASE/DISCOVERY.md` | Approach and pitfalls. Settle each `[NEEDS DECISION]` or low-confidence item, or make it a decision checkpoint. Follow its Architectural Responsibility Map for which tier owns what |
 | `PHASE/PATTERNS.md` | Name each file's analog and line range as evidence. It wins over your own reading of the code |

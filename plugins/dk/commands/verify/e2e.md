@@ -13,4 +13,4 @@ Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-c
 
 `Workflow({ scriptPath: "<dev-kit-core>/references/workflows/e2e-split.workflow.mjs", args: { phaseDir, branch, surfaces: ["playwright", "maestro"] } })`; replace `<dev-kit-core>` with the output of the bare command `dev-kit-core-root`. A dead run resumes with `resumeFromRunId`. Commit the flows and the reports.
 
-**Session boundary** — record anything worth keeping with the `learn` skill, and commit it. Then **back to step 5**; when every phase is done, continue to Part C.
+**Session boundary** — save lessons that outlast the phase with the `vault-save` skill, and commit them. Then **back to step 5**; when every phase is done, continue to Part C.

@@ -1,6 +1,6 @@
 ---
 name: vault-save
-description: Save the reasoning behind an artifact as a short note in the project's wiki/ vault. Use when a dk hook lists artifacts without a vault note, or when a decision, bug diagnosis, constraint, research result, retrospective or dismissed review finding should outlast the session.
+description: Save the reasoning behind an artifact as a short note in the project's wiki/ vault. Use when a dk hook lists artifacts without a vault note, or when a decision, lesson, pitfall, bug diagnosis, constraint, research result, retrospective or dismissed review finding should outlast the session.
 ---
 
 # Vault save
@@ -8,6 +8,10 @@ description: Save the reasoning behind an artifact as a short note in the projec
 Write one note per artifact, holding what the artifact does not say: the options that lost and why,
 the diagnosis behind a fix, the incident behind a constraint. Work unattended and ask nothing. If
 `.dk-state` has `wiki: off`, stop.
+
+A lesson that belongs to no artifact gets a note too, if it would save time in a later session: type 3 for a pitfall
+or a quirk of the environment, type 1 for a choice. Its `source` is the code or config file it is about. A rule
+that must hold on every turn, or a preference of the user, belongs in `CLAUDE.md` instead.
 
 1. Run `dk-vault.mjs init`. It creates `wiki/` if the project has none.
 2. Search `wiki/` for the artifact's path and its subject. If a note already covers the same decision,

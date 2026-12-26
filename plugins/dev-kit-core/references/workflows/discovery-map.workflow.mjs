@@ -96,13 +96,8 @@
  * mutation of a shared branch or shared file to isolate, so a worktree would only buy
  * provisioning latency for nothing.
  *
- * AGENT RESOLUTION — UNVERIFIED, read this before running. Dispatch goes through the
- * `AGENT_TYPES` map below (bare names: "codebase-mapper", "assumptions-analyzer",
- * "phase-researcher") so that each agent's own `.md` file stays the single source of truth for
- * its procedure and output contract; the prompts built below carry ONLY each agent's documented
- * *inputs*. If a bare name does not resolve in a given install, edit the corresponding
- * `AGENT_TYPES` entry to the plugin-qualified form, e.g. `"dev-kit-core:codebase-mapper"` — there
- * is no per-run override arg for this, because the agent types are fixed.
+ * AGENTS. Each agent's own `.md` file owns its procedure and output contract; the prompts carry only its
+ * inputs. The shared block below starts them as `dev-kit-core:<name>`.
  *
  * Returns: { phase, risk, mappers, assumptions, research, notDispatched, missingUnits } — see the
  * bottom of this file. A `null` `assumptions` or `research` was either not asked for at this risk
@@ -125,10 +120,44 @@ export const meta = {
   ],
 };
 
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
+
 const PHASE_TITLE = "Discovery fan-out";
 
-// Bare agentType names. Edit here (see AGENT RESOLUTION above) if a bare name does not resolve
-// in a given install — there is deliberately no args-level override for a fixed roster.
+// A fixed roster, so there is no override in `args`.
 const AGENT_TYPES = {
   mapper: "codebase-mapper",
   assumptions: "assumptions-analyzer",
@@ -333,7 +362,7 @@ const units = [
     kind: "mapper",
     label: `mapper:${focus}`,
     focus,
-    dispatch: () => agent(buildMapperPrompt(focus), buildOpts(`mapper:${focus}`, AGENT_TYPES.mapper, MAPPER_SCHEMA)),
+    dispatch: () => startAgent(buildMapperPrompt(focus), buildOpts(`mapper:${focus}`, AGENT_TYPES.mapper, MAPPER_SCHEMA)),
   })),
   ...(risk === "high"
     ? [
@@ -341,7 +370,7 @@ const units = [
           kind: "assumptions",
           label: "assumptions-analyzer",
           dispatch: () =>
-            agent(buildAssumptionsPrompt(), buildOpts("assumptions-analyzer", AGENT_TYPES.assumptions, ASSUMPTIONS_SCHEMA)),
+            startAgent(buildAssumptionsPrompt(), buildOpts("assumptions-analyzer", AGENT_TYPES.assumptions, ASSUMPTIONS_SCHEMA)),
         },
       ]
     : []),
@@ -351,7 +380,7 @@ const units = [
           kind: "research",
           label: "phase-researcher",
           dispatch: () =>
-            agent(
+            startAgent(
               buildResearcherPrompt(roadmapPath, phaseDescription, phaseDir),
               buildOpts("phase-researcher", AGENT_TYPES.research, RESEARCH_SCHEMA),
             ),
@@ -415,7 +444,7 @@ raw.forEach((result, i) => {
 
 if (missingUnits.length === units.length) {
   throw new Error(
-    "discovery-map workflow: every unit failed or were skipped — nothing to fold. Re-run the whole wave.",
+    `discovery-map workflow: no unit returned a result, so there is nothing to fold. ${allErrors()}`,
   );
 }
 
@@ -444,4 +473,6 @@ return {
   notDispatched,
   // Every unit label that returned nothing this run — the caller's re-dispatch worklist.
   missingUnits,
+  // { label, error } for every agent that did not start or returned nothing.
+  notRun,
 };

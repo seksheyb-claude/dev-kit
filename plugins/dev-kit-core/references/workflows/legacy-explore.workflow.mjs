@@ -88,12 +88,7 @@
  * `dev-kit-core:spec-miner` ITSELF (skill self-injection, the same pattern
  * `sprint-execution.workflow.mjs` uses for `track.skillId` — the orchestrator never calls
  * the Skill tool on a subagent's behalf, since that would pull the skill's full
- * instructions into the orchestrator's own context). The plugin-qualified id
- * `dev-kit-core:spec-miner` is used in the dispatch prompt rather than the bare
- * `spec-miner`, because Skill-tool resolution across a plugin boundary is UNVERIFIED in
- * this corpus — see `plan-review.workflow.mjs`'s AGENT RESOLUTION note, which raises the
- * same open question for a named `agentType`. If the plugin-qualified skill id does not
- * resolve in a given install, the bare `spec-miner` is the fallback to try.
+ * instructions into the orchestrator's own context).
  *
  * -----------------------------------------------------------------------------
  * COVERAGE-GAP DISCIPLINE

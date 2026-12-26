@@ -31,7 +31,7 @@ const phases = ['01-a', '02-b'].map((id) => ({ phaseId: id, phaseDir: id, threat
 const gate = async (over = {}) => (await run('final-gate-lanes', {
   milestone: 'v1', phases, lanes: { ui: true, devex: true, compliance: true, pentest: true }, pentestAuthorization: 'ticket',
   securityGateScriptPath: 'x', securityGateArgs: { milestone: 'v1', phases },
-}, async (p, o) => { const lane = o.agentType ?? 'devex'; const x = over[lane]; return { ...clean[lane], ...(typeof x === 'function' ? x(p) : x) }; })).blocking;
+}, async (p, o) => { const lane = o.agentType?.replace(/^dev-kit-core:/, '') ?? 'devex'; const x = over[lane]; if (x instanceof Error) throw x; return { ...clean[lane], ...(typeof x === 'function' ? x(p) : x) }; })).blocking;
 const blocks = async (name, over, list, re) => { const b = await gate(over); check(name, b[list].some((l) => re.test(l)), b); };
 
 const b = await gate();
@@ -48,6 +48,7 @@ await blocks('a severe finding nobody could confirm', pt({ findings: [{ id: 'P2'
 await blocks('a penetration test without confirmed scope', pt({ scopeConfirmed: false }), 'not_run', /scope/);
 await blocks('a penetration test that did not complete', pt({ testsNotCompleted: [{ area: 'api', reason: 'blocked' }] }), 'not_run', /api/);
 await blocks('an auditor that could audit nothing', { 'security-auditor': (p) => (p.includes('01-a') ? { result: 'ESCALATE' } : {}) }, 'not_run', /01-a: not audited/);
+await blocks('a lane that did not start, with the error', { 'design-reviewer': new Error('agent type not found') }, 'not_run', /design-reviewer: agent type not found/);
 process.exit(failed);
 JS
 node "$TMP/harness.mjs" "$C/references/workflows" || fail=1

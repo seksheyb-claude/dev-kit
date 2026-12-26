@@ -75,18 +75,11 @@
  * step this run has no use for.
  *
  * -----------------------------------------------------------------------------
- * AGENT RESOLUTION — UNVERIFIED, read this before running
+ * AGENTS
  * -----------------------------------------------------------------------------
- * Both phases dispatch by bare `agentType` ("doc-classifier", "doc-synthesizer") so that
- * `agents/doc-classifier.md` and `agents/doc-synthesizer.md` stay the single source of
- * truth for classification taxonomy, synthesis precedence rules, and both output
- * contracts — the prompts built below carry ONLY each agent's documented *inputs*
- * (FILEPATH/OUTPUT_DIR/MANIFEST_* for the classifier; CLASSIFICATIONS_DIR/INTEL_DIR/
- * CONFLICTS_PATH/MODE/MILESTONE for the synthesizer), never a restatement of their
- * procedure or output shape. How a plugin-namespaced agent type resolves in a given
- * install is not verified from this repo. If a bare type does not resolve, use the
- * plugin-qualified escape hatch: `"dev-kit-core:doc-classifier"` /
- * `"dev-kit-core:doc-synthesizer"`.
+ * `agents/doc-classifier.md` and `agents/doc-synthesizer.md` own the taxonomy, the precedence rules and
+ * both output contracts; the prompts carry only their inputs. The shared block below starts them as
+ * `dev-kit-core:<name>`.
  *
  * -----------------------------------------------------------------------------
  * CONTROL FLOW
@@ -132,6 +125,41 @@ export const meta = {
     { title: "Synthesize", detail: "one doc-synthesizer barrier over the classifications directory" },
   ],
 };
+
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
 
 // Mirrors `doc-classifier`'s `<step name="return_confirmation">` verbatim: the agent
 // returns exactly one line, `Classified: {filename} → {TYPE} ({confidence}){, LOCKED if
@@ -244,7 +272,7 @@ function classifierPrompt(doc) {
 function classifierOpts(doc, i) {
   return {
     ...(routing?.["doc-classifier"] ?? {}),
-    label: `classify:${doc.path.split("/").pop()}`,
+    label: `classify:${doc.path}`,
     phase: "Classify",
     agentType: "doc-classifier",
     schema: CLASSIFIER_SCHEMA,
@@ -254,7 +282,7 @@ function classifierOpts(doc, i) {
 // Thunk layer — never live promises. parallel() is a barrier and never rejects; a failed
 // thunk yields null.
 const rawClassifications = await parallel(
-  docs.map((doc, i) => () => agent(classifierPrompt(doc), classifierOpts(doc, i))),
+  docs.map((doc, i) => () => startAgent(classifierPrompt(doc), classifierOpts(doc, i))),
 );
 
 const classified = [];
@@ -273,7 +301,7 @@ rawClassifications.forEach((result, i) => {
 
 if (classified.length === 0) {
   throw new Error(
-    "doc-ingest workflow: every classifier failed; nothing exists on disk for the synthesizer to consume.",
+    `doc-ingest workflow: every classifier failed; nothing exists on disk for the synthesizer to consume. ${allErrors()}`,
   );
 }
 
@@ -329,11 +357,11 @@ const synthesisOpts = {
   schema: SYNTHESIZER_SCHEMA,
 };
 
-const synthesis = await agent(synthesizerPrompt(), synthesisOpts);
+const synthesis = await startAgent(synthesizerPrompt(), synthesisOpts);
 
 if (!synthesis) {
   throw new Error(
-    "doc-ingest workflow: doc-synthesizer returned nothing (agent failed, was skipped, or its output failed schema validation). The classification JSON files already written to disk are unaffected — re-run synthesis; there is no need to re-classify anything.",
+    `doc-ingest workflow: doc-synthesizer returned nothing: ${whyNotRun("synthesize")}. The classification JSON files already written to disk are unaffected — re-run synthesis; there is no need to re-classify anything.`,
   );
 }
 
@@ -352,4 +380,6 @@ return {
   // Echoed at the top level so the caller does not have to reach into `synthesis` for the
   // one field (BLOCKED / AWAITING_USER / READY) that decides its next move.
   status: synthesis.status,
+  // { label, error } for every agent that did not start or returned nothing.
+  notRun,
 };

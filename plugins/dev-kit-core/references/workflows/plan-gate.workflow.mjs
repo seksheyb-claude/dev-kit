@@ -74,8 +74,8 @@
  * constitutionPath string  optional. Passed to the analyze member for its constitution
  *                          passes (D). Omit to let the skill use its documented default; a
  *                          missing constitution is explicitly not fatal to that skill.
- * gateAgentType    string  optional. Overrides member 1's subagent type. See AGENT
- *                          RESOLUTION.
+ * gateAgentType    string  optional. Overrides member 1's subagent type, in the bare
+ *                          or the qualified form.
  *
  * All of gate-plan-review's declared inputs are REQUIRED here on purpose. That agent
  * resolves a few further paths itself when the orchestrator is silent (ROADMAP.md,
@@ -84,15 +84,11 @@
  * comes back looking complete.
  *
  * -----------------------------------------------------------------------------
- * AGENT RESOLUTION — read before running
+ * AGENTS
  * -----------------------------------------------------------------------------
- * Member 1 dispatches by `opts.agentType: "gate-plan-review"` so that
- * `agents/gate-plan-review.md` stays the single source of truth for the gate's procedure
- * and output contract; the prompt built below carries ONLY that agent's documented INPUTS
- * and deliberately does not restate its steps. If the bare name does not resolve in a given
- * install, pass the plugin-qualified escape hatch: `gateAgentType:
- * "dev-kit-core:gate-plan-review"`. Member 2 sets no `agentType` at all — it is a general
- * subagent that loads the `dev-kit-core:analyze` skill itself.
+ * `agents/gate-plan-review.md` owns member 1's procedure and output contract; its prompt carries only the
+ * inputs. The shared block below starts it as `dev-kit-core:gate-plan-review`. Member 2 sets no
+ * `agentType`: it is a general subagent that loads the `dev-kit-core:analyze` skill itself.
  *
  * -----------------------------------------------------------------------------
  * NO WORKTREE
@@ -124,6 +120,41 @@ export const meta = {
     { title: "Aggregate", detail: "deterministic AND: gate_passed requires both clear" },
   ],
 };
+
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
 
 const PHASE_PAIR = "Gate pair";
 const PHASE_AGGREGATE = "Aggregate";
@@ -403,8 +434,8 @@ log(
 // Thunks, never live promises: `parallel()` is the barrier and never rejects — a failed
 // thunk yields null, which is handled as a coverage gap below, not as an exception.
 const [gate, analyze] = await parallel([
-  () => agent(gatePrompt(), gateOpts()),
-  () => agent(analyzePrompt(), analyzeOpts()),
+  () => startAgent(gatePrompt(), gateOpts()),
+  () => startAgent(analyzePrompt(), analyzeOpts()),
 ]);
 
 phase(PHASE_AGGREGATE);
@@ -415,19 +446,19 @@ phase(PHASE_AGGREGATE);
 const missingMembers = [];
 if (!gate) {
   const reason =
-    "COVERAGE GAP: gate-plan-review did not return — the gate CANNOT pass on a check that did not run";
+    "COVERAGE GAP: gate-plan-review did not return — the gate CANNOT pass on a check that did not run: " +
+    whyNotRun(`plan-gate:${phaseId}:gate-review`);
   missingMembers.push({ member: "gate-plan-review", reason });
   log(
     `${reason}. NOT covered for phase ${phaseId}: the deterministic complexity-column check, ` +
       "SDD alignment, ADR gaps, structural soundness, vertical-slice " +
-      "compliance and signal honesty. No review summary was written. Re-dispatch this member " +
-      `(try gateAgentType: "dev-kit-core:${gateAgentType.split(":").pop()}" if the bare agent ` +
-      "type failed to resolve) before Wave 1.",
+      "compliance and signal honesty. No review summary was written. Re-dispatch this member before Wave 1.",
   );
 }
 if (!analyze) {
   const reason =
-    "COVERAGE GAP: analyze did not return — the gate CANNOT pass on a check that did not run";
+    "COVERAGE GAP: analyze did not return — the gate CANNOT pass on a check that did not run: " +
+    whyNotRun(`plan-gate:${phaseId}:analyze`);
   missingMembers.push({ member: "analyze", reason });
   log(
     `${reason}. NOT covered for phase ${phaseId}: duplication, ambiguity, underspecification, ` +
@@ -442,7 +473,7 @@ if (!analyze) {
 // return that a caller could act on, so that throws.
 if (!gate && !analyze) {
   throw new Error(
-    `plan-gate: both members failed for phase ${phaseId} — no gate verdict and no analyze findings. Nothing was checked; re-run before Wave 1.`,
+    `plan-gate: both members failed for phase ${phaseId} — no gate verdict and no analyze findings. Nothing was checked; re-run before Wave 1. ${allErrors()}`,
   );
 }
 
@@ -499,4 +530,6 @@ return {
   missingMembers,
   // Mechanically selected above; the caller states it to the user and acts on it.
   next_action,
+  // { label, error } for every agent that did not start or returned nothing.
+  notRun,
 };

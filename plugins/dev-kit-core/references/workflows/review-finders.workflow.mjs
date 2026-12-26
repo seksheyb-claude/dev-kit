@@ -20,7 +20,7 @@
  *                                          array; a plain string is accepted for one plan
  *                         design-reviewer  { uiSpecPath }
  *     scope               "full" | "recheck". Default: full in round 1, recheck afterwards. Use
- *                         "full" after round 1 for a lens in the previous `fullReviewLenses`.
+ *                         "full" after round 1 only for a lens in the previous `fullReviewLenses`.
  *   previousSha  string   REQUIRED when any entry has scope "recheck": the previous round's
  *                         frozenSha, so that previousSha..frozenSha is exactly the fixes.
  *   risk         string   optional, "small" | "normal" | "high". Default "normal".
@@ -29,8 +29,9 @@
  *                         from its agent file's defaults (references/model-routing.md).
  *
  * ROUND 1 ROSTER, checked before dispatch
- *   code-review-gate always; design-reviewer and qa exactly when the phase shipped UI;
- *   security-auditor exactly when risk is high. Later rounds take the previous `activeLenses`.
+ *   code-review-gate always; qa exactly when the phase shipped UI; design-reviewer exactly when it
+ *   shipped UI and risk is normal or high; security-auditor exactly when risk is high. Later rounds
+ *   take the previous `activeLenses`.
  *
  * VERDICT (`nextStep`)
  *   P0/P1 open, round < 3                   fix_and_recheck
@@ -39,7 +40,8 @@
  *   any of the above in round 3             ask_operator
  *   only P2 open                            fix_then_done — fixed, but starts no round
  *   nothing above P3                        done
- * P3, P4 and pre-existing problems are listed and never change the verdict.
+ * P3, P4 and pre-existing problems are listed and never change the verdict. Neither does a check that
+ * needs a real device, a real network or a person: it goes into `humanChecks`, and verification asks for it.
  *
  * ZERO JUDGMENT: risk, roster, inputs, routing and triage are the caller's. The totals are not
  * deduplicated across lenses, so they serve as a stop signal and not as a worklist.
@@ -48,7 +50,7 @@
  * mode they write and commit, which would change the tree the others are reading. No lens needs worktree isolation,
  * because each writes only its own report.
  *
- * Agents resolve by bare lens name. If that fails in an install, use "dev-kit-core:<lens>".
+ * Lenses keep their bare names here and in the records. The shared block below starts `dev-kit-core:<lens>`.
  */
 
 export const meta = {
@@ -58,6 +60,41 @@ export const meta = {
   whenToUse: "Called by the code-review-protocol skill for every round of a phase review.",
   phases: [{ title: "Find", detail: "all rostered reviewers in parallel, read-only, on the frozen commit" }],
 };
+
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
 
 const PHASE_TITLE = "Find";
 const MAX_ROUNDS = 3;
@@ -73,7 +110,8 @@ const SEVERITY_MAPPING = {
   ],
   qa: [
     "Critical -> P0, High -> P1, Medium -> P2, Low -> P3.",
-    "`indeterminate` = flows you could not exercise; at least 1 when you could not run the app or had no browser.",
+    "`humanChecks` = checks that need a real device, a real network or a person, as your agent file defines them. Never count these in `indeterminate`.",
+    "`indeterminate` = other flows you could not exercise; at least 1 when you could not run the app or had no browser.",
   ],
   "design-reviewer": [
     "BLOCKER -> P1, WARNING -> P2, BELOW BAR -> P3.",
@@ -123,6 +161,15 @@ const LENS_SCHEMAS = {
   qa: lensSchema({
     issuesFound: { type: "integer" },
     healthScore: { type: "string", description: "The weighted health score as the agent reports it." },
+    humanChecks: {
+      type: "array",
+      description: "Checks only a person can do, on a real device or a real network. Empty when there are none.",
+      items: {
+        type: "object",
+        required: ["test", "expected", "why_human"],
+        properties: { test: { type: "string" }, expected: { type: "string" }, why_human: { type: "string" } },
+      },
+    },
   }),
   "security-auditor": lensSchema({
     openThreats: { type: "integer" },
@@ -165,7 +212,8 @@ if (roster.some((entry) => entry.scope === "recheck") && !previousSha) {
 }
 if (round === 1) {
   const expected = ["code-review-gate"];
-  if (shippedUi) expected.push("design-reviewer", "qa");
+  if (shippedUi && risk !== "small") expected.push("design-reviewer");
+  if (shippedUi) expected.push("qa");
   if (risk === "high") expected.push("security-auditor");
   const absent = expected.filter((lens) => !names.includes(lens));
   const extra = names.filter((lens) => !expected.includes(lens));
@@ -201,7 +249,7 @@ function buildPrompt(entry) {
   const scope =
     entry.scope === "full"
       ? "Scope: the whole phase."
-      : `Scope: a re-check. The fixes are ${previousSha}..${frozenSha}; the previous round's findings are in ${phaseDir.replace(/\/+$/, "")}/reviews/round-${round - 1}/ and in your own last report. Check that each P0-P2 finding is fixed, then review the fixes and the code they touch. Count only what is open now. Do not review the rest of the phase again.`;
+      : `Scope: a re-check. The fixes are ${previousSha}..${frozenSha}; the previous round's findings are in ${phaseDir.replace(/\/+$/, "")}/reviews/round-${round - 1}/ and in your own last report. Check that each P0-P2 finding is fixed, finish the checks your last report lists as unfinished, then review the fixes and the code they touch. Do not repeat your full pass: no other pages, flows or files. Count only what is open now.`;
   return [
     `You are a reviewer in round ${round} of a phase review. Review the tree at commit ${frozenSha} and nothing else.`,
     "",
@@ -241,7 +289,7 @@ log(
 );
 if (args.risk === undefined) log("`risk` was not given; using normal.");
 
-const raw = await parallel(roster.map((entry) => () => agent(buildPrompt(entry), buildOpts(entry))));
+const raw = await parallel(roster.map((entry) => () => startAgent(buildPrompt(entry), buildOpts(entry))));
 
 // An unreadable count is one unfinished check, never a zero. A native field that shows unfinished
 // work wins over a lower `indeterminate`.
@@ -267,6 +315,7 @@ const missingLenses = [];
 const cleanLenses = [];
 const activeLenses = [];
 const fullReviewLenses = [];
+const humanChecks = [];
 const totals = { blocking: 0, p2: 0, advisory: 0, preExisting: 0, indeterminate: 0 };
 
 roster.forEach(({ lens }, i) => {
@@ -275,18 +324,22 @@ roster.forEach(({ lens }, i) => {
     missingLenses.push(lens);
     activeLenses.push(lens);
     fullReviewLenses.push(lens);
-    log(`COVERAGE GAP: "${lens}" returned nothing in round ${round}. It did not review this commit and is not clean.`);
+    log(`COVERAGE GAP: "${lens}" returned nothing in round ${round}: ${whyNotRun(`r${round}/${lens}`)}. It did not review this commit and is not clean.`);
     return;
   }
   lenses.push({ lens, ...result });
   const rollup = normalize(result);
   Object.keys(totals).forEach((key) => (totals[key] += rollup[key]));
   if (rollup.malformed) log(`MALFORMED COUNTS from "${lens}": treated as an unfinished check, not as clean.`);
-  if (rollup.indeterminate > 0) fullReviewLenses.push(lens);
+  // An incomplete code review covers nothing for the ship step, so it starts over from the same base. Any
+  // other lens only finishes the checks it left open.
+  if (rollup.malformed || (lens === "code-review-gate" && rollup.indeterminate > 0)) fullReviewLenses.push(lens);
+  if (Array.isArray(result.humanChecks)) humanChecks.push(...result.humanChecks.map((check) => ({ lens, ...check })));
   (rollup.blocking + rollup.p2 + rollup.indeterminate > 0 ? activeLenses : cleanLenses).push(lens);
   log(
     `${lens}: P0/P1 ${rollup.blocking}, P2 ${rollup.p2}, P3/P4 ${rollup.advisory}, pre-existing ${rollup.preExisting}, unfinished ${rollup.indeterminate}` +
       (result.needsHumanReview > 0 ? `, ${result.needsHumanReview} left for the milestone design review` : "") +
+      (result.humanChecks?.length > 0 ? `, ${result.humanChecks.length} left for a person at verification` : "") +
       ` | ${result.reportPath}`,
   );
 });
@@ -318,8 +371,13 @@ return {
   cleanLenses,
   // The next round's roster, when there is one.
   activeLenses,
-  // The part of activeLenses that still owes a full review: missing, or with an unfinished check.
+  // The part of activeLenses that still owes a full review: missing, unreadable, or an incomplete code review.
   fullReviewLenses,
+  // { lens, test, expected, why_human }. Not open work for this loop: they go into findings.json as
+  // `human_checks`, and verification asks for each once.
+  humanChecks,
+  // { label, error } for every reviewer that did not start or returned nothing.
+  notRun,
   // P0 + P1.
   blockingOpen: totals.blocking,
   p2Open: totals.p2,

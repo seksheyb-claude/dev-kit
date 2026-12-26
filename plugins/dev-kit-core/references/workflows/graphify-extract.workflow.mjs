@@ -71,11 +71,7 @@
  * therefore always set here.
  *
  * AGENT RESOLUTION — `general-purpose` is a built-in harness agent type, not a plugin
- * agent, so it carries no plugin namespace and there is nothing to qualify. If a future
- * variant of this script dispatches a NAMED dev-kit agent instead, the bare name is the
- * default, and the plugin-qualified `dev-kit-core:<name>` form is the escape hatch when
- * the bare name does not resolve in a given install. Do not apply that form to
- * `general-purpose`; `dev-kit-core:general-purpose` does not exist.
+ * agent, so it carries no plugin namespace and there is nothing to qualify.
  *
  * -----------------------------------------------------------------------------
  * NO ISOLATION

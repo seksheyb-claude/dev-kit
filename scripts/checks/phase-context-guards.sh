@@ -23,7 +23,7 @@ const map = { phase: '01', risk: 'high', calibrationTier: 'standard', roadmapPat
 const research = { phase: '01', grayAreas: [{ name: 'a', description: 'b' }], phaseContext: 'c', projectContext: 'p' };
 for (const [name, args, readers] of [['discovery-map', map, ['phase-researcher', 'assumptions-analyzer']], ['discovery-research', research, ['pattern-mapper']]]) {
   const prompts = {};
-  await run(name, { ...args, phaseDir }, async (p, o) => { prompts[o.agentType] = p; return { grayAreasOpen: [], patternsPath: 'x' }; });
+  await run(name, { ...args, phaseDir }, async (p, o) => { prompts[o.agentType.replace('dev-kit-core:', '')] = p; return { grayAreasOpen: [], patternsPath: 'x' }; });
   for (const r of readers) check(`${name}: ${r} gets this milestone's folder`, prompts[r].includes(phaseDir));
   let dispatched = 0;
   const error = await run(name, args, async () => { dispatched++; return {}; }).then(() => '', (e) => e.message);

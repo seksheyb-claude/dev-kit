@@ -84,8 +84,8 @@
  *   phase.context          string[] optional. Extra paths this phase's auditor should read
  *                                  (SUMMARY.md, changed-file lists, compliance notes).
  *                                  Passed through verbatim.
- * agentType   string   optional. Subagent type to dispatch. Default "security-auditor".
- *                      See AGENT RESOLUTION below.
+ * agentType   string   optional. Subagent type to dispatch. Default "security-auditor"; the
+ *                      bare or the qualified form.
  * routing     object   optional. `{ 'security-auditor': {model?, effort?} }`, only when it
  *                      differs from the agent file's defaults (references/model-routing.md).
  *                      Phase risk never lowers this agent. `final-gate-lanes.workflow.mjs`
@@ -93,15 +93,10 @@
  *
 
  * -----------------------------------------------------------------------------
- * AGENT RESOLUTION — read this before running
+ * AGENTS
  * -----------------------------------------------------------------------------
- * Dispatch goes through `opts.agentType` so that `agents/security-auditor.md` stays the
- * single source of truth for audit methodology; the prompts built below carry ONLY that
- * agent's documented *inputs* and deliberately do not restate its procedure, its
- * disposition table, or its output contract. How a *plugin-namespaced* agent resolves by
- * type is install-dependent: the bare name "security-auditor" is the default here, and if
- * it does not resolve in a given install, pass the plugin-qualified form
- * `agentType: "dev-kit-core:security-auditor"`.
+ * `agents/security-auditor.md` owns the audit method, the disposition table and the output contract; the
+ * prompts carry only its inputs. The shared block below starts it as `dev-kit-core:security-auditor`.
  *
  * -----------------------------------------------------------------------------
  * NO WORKTREE
@@ -154,6 +149,41 @@ export const meta = {
     },
   ],
 };
+
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
 
 const PHASE_TITLE = "Per-phase audit";
 
@@ -341,7 +371,7 @@ log(
 // Thunks, never live promises. `parallel()` is the barrier and never rejects; a failed
 // thunk yields null. That barrier is what makes "once every audit has returned" true for
 // the caller's cso step.
-const raw = await parallel(phases.map((p) => () => agent(buildPrompt(p), buildOpts(p))));
+const raw = await parallel(phases.map((p) => () => startAgent(buildPrompt(p), buildOpts(p))));
 
 const audits = [];
 const unauditedPhases = [];
@@ -362,10 +392,10 @@ raw.forEach((result, i) => {
     threatModelPath: p.threatModelPath,
     reason: unusable
       ? `the auditor returned ${result.result} and named no threat`
-      : "no result returned (agent failed, was skipped, or its output failed schema validation)",
+      : whyNotRun(`security:${p.phaseId}`),
   });
   log(
-    `COVERAGE GAP: phase ${p.phaseId} was NOT audited — ${unusable ? `the security-auditor returned ${result.result} and named no threat` : "the security-auditor returned nothing (agent failed, was skipped, or its output failed schema validation)"}. ` +
+    `COVERAGE GAP: phase ${p.phaseId} was NOT audited — ${unusable ? `the security-auditor returned ${result.result} and named no threat` : `the security-auditor returned nothing: ${whyNotRun(`security:${p.phaseId}`)}`}. ` +
       `No threat in ${pathList(p.threatModelPath).join(", ")} has been verified, and ${securityMdFor(p)} may be absent or partial. ` +
       "The gate CANNOT PASS while a phase is unaudited: this phase's threats are neither closed nor open, they are unknown. " +
       `Re-run the audit for ${p.phaseId} BEFORE merging the register, and before running cso — cso diffs against the whole register and a missing phase makes that diff wrong too.`,
@@ -374,7 +404,7 @@ raw.forEach((result, i) => {
 
 if (audits.length === 0) {
   throw new Error(
-    `security-gate workflow: every one of the ${phases.length} per-phase audits failed; there is no threat-register input to merge and nothing for cso to diff against.`,
+    `security-gate workflow: every one of the ${phases.length} per-phase audits failed; there is no threat-register input to merge and nothing for cso to diff against. ${allErrors()}`,
   );
 }
 
@@ -433,4 +463,6 @@ return {
   // about these phases is known, not even a could-not-verify reason. The gate cannot pass
   // while this is nonempty; re-run these audits before merging the register.
   unauditedPhases,
+  // { label, error } for every agent that did not start or returned nothing.
+  notRun,
 };

@@ -160,7 +160,7 @@ On a problem, it offers a revert.
 
 ### 15. Operate and close
 
-Commands: `/dk:close:operate`, `/dk:close:product-loop` (option), `/dk:close:incident` (only in an incident),
+Commands: `/dk:close:operate` (only after a deployment), `/dk:close:product-loop` (option), `/dk:close:incident` (only in an incident),
 `/dk:close:followups` (option), `/dk:close:routines`, `/dk:close:milestone <M>`.
 
 You get an SLO review, a one-page `RETROSPECTIVE.md` with measurements, a checked vault and a tag. New

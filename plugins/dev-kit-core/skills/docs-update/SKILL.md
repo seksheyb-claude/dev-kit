@@ -21,6 +21,8 @@ the PR body in step 4),
 else the remote's default branch. On the base branch itself, stop: there is no diff to work from. Then
 read `git diff <base>...HEAD`, its commit list, and the pages that describe what changed.
 
+Work from the diff. Open other source only to settle a claim, not to read the project.
+
 Look in the root docs (README, CONTRIBUTING, CLAUDE.md, CHANGELOG), `docs/global/`, any docs site, and
 API specs. Dated records stay as written: ADRs, milestone and phase documents, earlier changelog
 entries.

@@ -1,6 +1,8 @@
 ---
 description: Performance report first, then the two SLO reviewers together against real data.
-gate: always
+gate: auto
+precondition: 'r=$(grep -rhsE "^VERDICT:" docs/milestones/<M>/phases/*/reports/deploy); [ -n "$r" ] || { echo "no deploy verdict for this milestone: ask the operator" >&2; exit 2; }; printf "%s" "$r" | grep -qE "^VERDICT: *DEPLOYED"'
+asks: "Is this milestone live in production, so that there is real data to review?"
 ---
 Work on `milestone/<M>-close`. Dispatch the `dev-kit-core:performance-engineer` agent over what this milestone shipped, to measure
 and report only: no code changes, because the PR has merged. Wait for it — the SLO review needs its data. Put each

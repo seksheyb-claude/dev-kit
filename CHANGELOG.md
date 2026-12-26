@@ -45,7 +45,8 @@ Shorter prompts, fewer repeated checks, and a pipeline sized to risk. Versions a
   - The planner plans the tests that verification checks for, and everyday code is built by `sonnet` at `medium`.
   - When a phase passes, its requirements become `Complete`. `/dk:run` checks its pointer against the project's records.
   - The design system step works without Claude Design. The constitution step asks about CI and the remote.
-  - The ship, merge and docs steps work in cloud sessions, through GitHub's REST API.
+  - The ship, merge and docs steps work in cloud sessions, through GitHub's REST API. There, you push the release tag and delete the merged branches yourself.
+  - `/dk:close:operate` runs only after a production deployment.
 - The seven language and framework packs are over 90% shorter. Each skill now holds current version facts, traps and house rules. The version facts were checked on 26 December 2026, most of them against vendor documentation. Tutorials are gone.
 
 ### Breaking changes

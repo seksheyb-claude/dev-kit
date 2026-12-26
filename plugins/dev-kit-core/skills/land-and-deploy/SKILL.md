@@ -74,7 +74,7 @@ git checkout -b milestone/<M>-close milestone/<M>
 git rebase --onto origin/<base> <head>     # unknown <head>: git fetch origin pull/<number>/head first
 ```
 
-Commit the deploy report and anything else after the merge there. `/dk:close:milestone` merges it and deletes both branches; until then `milestone/<M>` stays, for a fix after a revert.
+Commit the deploy report and anything else after the merge there. `/dk:close:milestone`, the last step of the milestone, merges it and deletes both branches; until then `milestone/<M>` stays, for a fix after a revert.
 
 If another worktree sits on `<base>` with no uncommitted work, offer to remove it (no `--force`, never the current or primary tree).
 
@@ -126,7 +126,9 @@ Deploy:       <PASSED / FAILED / NO WORKFLOW / CI AUTO-DEPLOY / TIMEOUT>
 Staging:      <VERIFIED / SKIPPED / N/A>
 Verification: <HEALTHY / DEGRADED / SKIPPED / REVERTED>  (scope, console, load time)
 
-VERDICT: <DEPLOYED AND VERIFIED / DEPLOYED (UNVERIFIED) / STAGING VERIFIED / REVERTED>
+VERDICT: <DEPLOYED AND VERIFIED / DEPLOYED (UNVERIFIED) / STAGING VERIFIED / REVERTED / MERGED (NOT DEPLOYED)>
 ```
+
+`MERGED (NOT DEPLOYED)` is for a project with no platform, or nothing to deploy.
 
 Save it to `docs/milestones/<M>/phases/<NN>-<slug>/reports/deploy/<date>-pr<number>.md` (per `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`), taking the milestone from the branch name and its last phase; outside a milestone, from the PR body. Commit it, on `milestone/<M>-close` in the DevKit pipeline. If features shipped without doc updates, suggest `/docs-update`.

@@ -1,7 +1,8 @@
 # GitHub over REST
 
 In a Claude Code cloud session (`CLAUDE_CODE_REMOTE` is `true`) `gh pr ...`, `gh repo view` and `gh auth status` are
-refused, because they use GraphQL. `git push`, `gh api repos/...` and `gh run list` work. Use this page there, and
+refused, because they use GraphQL. Pushing a branch, `gh api repos/...` and `gh run list` work. Pushing a tag and
+deleting a remote branch can be refused with a 403: do not look for another way, give the user the commands. Use this page there, and
 wherever `gh pr` is refused for that reason. Elsewhere use `gh pr`. A failing `gh auth status` in a cloud session
 does not mean that you have no access: the first call below is the test.
 
@@ -19,7 +20,7 @@ does not mean that you have no access: the first call below is the test.
 | Commit statuses | `gh api 'repos/{owner}/{repo}/commits/<sha>/status?per_page=100' --jq '.statuses[] \| [.context, .state] \| @tsv'` |
 | Allowed merge methods | `gh api 'repos/{owner}/{repo}' --jq '{allow_merge_commit, allow_squash_merge, allow_rebase_merge}'`. `null` means that the token may not see it, not that it is forbidden |
 | Merge | `gh api -X PUT 'repos/{owner}/{repo}/pulls/<n>/merge' -f sha=<sha> -f merge_method=<merge\|squash\|rebase>` |
-| Delete a branch | `git push origin --delete <branch>` |
+| Delete a branch | `git push origin --delete <branch>`, outside a cloud session |
 
 ## Reading the state
 

@@ -184,7 +184,7 @@ again.
 is wrong it offers a revert; unattended, it stops with the revert commands ready.
 
 ## 15. Operate and close
-`/dk:close:operate` — measures and reports. A fix goes to the backlog.
+*(only after a production deployment)* — `/dk:close:operate`, which measures and reports. A fix goes to the backlog.
 
 *(option `product-loop`)* — `/dk:close:product-loop`
 

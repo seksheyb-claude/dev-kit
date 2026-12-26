@@ -46,7 +46,7 @@ The gate runs on `normal` and `high` phases, `eng` on `high`, the others on requ
 
    | File | Use |
    |---|---|
-   | `PHASE/CONTEXT.md` | Locked decisions (D-XX). Following one is not a finding |
+   | `PHASE/CONTEXT.md` | Locked decisions (D-XX). Following one is not a finding. Format: `${CLAUDE_PLUGIN_ROOT}/references/context-template.md` |
    | `PHASE/RESEARCH.md` | Where the stack and constraints come from |
    | `PHASE/PATTERNS.md` | The existing code each planned file should follow |
    | `PHASE/UI-SPEC.md` | The phase's design contract |

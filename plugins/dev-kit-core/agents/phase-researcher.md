@@ -13,12 +13,12 @@ On a `normal` phase you are dispatched only because something is not known from 
 
 ## Inputs
 
-`PHASE_DIR` = `docs/milestones/<M>/phases/<NN>-<slug>/`. Find it with `Glob` `docs/milestones/*/phases/*<NN>*/`; a path in the prompt overrides it. Read everything in a `<required_reading>` block first. A missing file below means "not written yet", not an error.
+`PHASE_DIR` = `docs/milestones/<M>/phases/<NN>-<slug>/`. Use the path in the prompt; without one, `Glob` `docs/milestones/<M>/phases/<NN>-*/` in the current milestone only, because each milestone numbers its phases from 1. Read everything in a `<required_reading>` block first. A missing file below means "not written yet", not an error.
 
 | Read | Use |
 |---|---|
 | `CLAUDE.md`, and any skill in `.claude/skills/` or `.agents/skills/` that fits the phase | Rules your recommendations must respect |
-| `PHASE_DIR/CONTEXT.md` | `## Decisions` are locked: research how to do them well, not alternatives. `## Claude's Discretion` is yours to settle. Ignore `## Deferred Ideas` |
+| `PHASE_DIR/CONTEXT.md` | `## Decisions` are locked: research how to do them well, not alternatives. `## Claude's Discretion` is yours to settle. Ignore `## Deferred Ideas`. Format: `${CLAUDE_PLUGIN_ROOT}/references/context-template.md` |
 | `docs/milestones/<M>/ROADMAP.md`, `REQUIREMENTS.md` | The goal, and the requirement IDs this phase must meet |
 | `docs/state/graphs/graph.json` | If it exists, search it for the phase's main terms to see which parts of the code it touches. Treat it as approximate if the code has moved on since |
 

@@ -31,7 +31,9 @@
  *                          This is what makes a recommendation "conditional on X" instead
  *                          of generic.
  * phase            string  REQUIRED. The phase identifier (`NN`, e.g. "03"). Used in labels
- *                          and passed to `pattern-mapper`, which derives its own PHASE_DIR.
+ *                          and passed to `pattern-mapper`.
+ * phaseDir         string  REQUIRED. This milestone's folder for the phase. Phase numbers repeat in
+ *                          every milestone, so the number alone can match an older folder.
  * patternMapper    boolean optional, default true. False leaves the pattern-mapper out by
  *                          design; the return then says `patternMapperDispatched: false`
  *                          and no coverage gap is logged.
@@ -194,6 +196,7 @@ const {
   phaseContext,
   projectContext,
   phase: phaseId,
+  phaseDir,
   calibrationTier: rawTier,
   patternMapper: withPatternMapper = true,
 } = args;
@@ -240,7 +243,12 @@ if (!projectContext) {
 }
 if (!phaseId) {
   throw new Error(
-    "discovery-research: `phase` is required (the `NN` phase identifier). The pattern-mapper derives its own PHASE_DIR from it.",
+    "discovery-research: `phase` is required (the `NN` phase identifier).",
+  );
+}
+if (typeof phaseDir !== "string" || phaseDir.trim() === "") {
+  throw new Error(
+    "discovery-research: `phaseDir` is required (docs/milestones/<M>/phases/<NN>-<slug>/). Phase numbers repeat in every milestone, so the caller names the folder.",
   );
 }
 
@@ -283,12 +291,13 @@ function advisorPrompt(area) {
   ].join("\n");
 }
 
-// INPUTS ONLY, same reasoning: `pattern-mapper.md` owns PHASE_DIR derivation, the analog
+// INPUTS ONLY, same reasoning: `pattern-mapper.md` owns the analog
 // search, the early-stopping rule, the PATTERNS.md structure and the refuse-on-empty-input
 // precondition.
 function patternPrompt() {
   return [
     `Map this phase's files-to-be-created onto their closest existing analogs and write PATTERNS.md. Phase: ${phaseId}.`,
+    `Phase directory (PHASE_DIR): ${phaseDir}`,
     "",
     "<phase_context>",
     phaseContext,
@@ -298,7 +307,7 @@ function patternPrompt() {
     projectContext,
     "</project_context>",
     "",
-    "Derive PHASE_DIR, CONTEXT.md and RESEARCH.md yourself as your instructions document, and follow your own execution flow and output contract exactly, at full depth. Advisor-researchers are running alongside you in this same wave; they write nothing, so PATTERNS.md is yours alone. You are non-interactive: never wait for a user.",
+    "CONTEXT.md and RESEARCH.md are in that directory. Follow your own execution flow and output contract exactly, at full depth. Advisor-researchers are running alongside you in this same wave; they write nothing, so PATTERNS.md is yours alone. You are non-interactive: never wait for a user.",
     "",
     "Return JSON matching the required schema: `patternsPath` is the path to the PATTERNS.md you wrote, `analogsFound` is the number of files matched to an analog. If your no-usable-input precondition fires, do NOT write a file — return `patternsPath` as an empty string and `analogsFound` as 0.",
   ].join("\n");

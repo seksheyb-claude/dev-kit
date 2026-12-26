@@ -9,13 +9,17 @@ Take the level from the phase's `**Risk:**` line in the roadmap. If it is missin
 
 **Graph first.** If the repo has code and `dk-measure.mjs graph <M> <NN>` prints `on`, use the graphify skill, with `--update` if a graph exists. Any other result, or no such script, means off.
 
-**`normal`:** the `phase-researcher`, when the phase needs outside knowledge such as a new library or API. `codebase-mapper`s, when the repo is large (roughly 500 source files or more) and the codebase map does not cover this part; pick the focuses it needs. If neither applies, say so and finish. Leave open decisions to me or the planner.
+**Folder.** Find the phase's `<NN>-*` folder in milestone <M>. If there is none, create `<NN>-<slug>`, the slug being the phase name in the roadmap in lowercase with hyphens. Pass its path to every agent as `phaseDir`; other milestones reuse the same numbers.
 
-**`high`:** wave 1 is four `codebase-mapper`s, the `assumptions-analyzer` and the `phase-researcher`. Fold the results into the phase context, then run wave 2: the `pattern-mapper`, and one `advisor-researcher` per open decision. Above 5 decisions, keep the 4 with the highest blast radius and combine the rest into the fifth.
+**`normal`:** the `phase-researcher`, when the phase needs outside knowledge such as a new library or API. `codebase-mapper`s, when the repo is large (roughly 500 source files or more) and the codebase map does not cover this part; pick the focuses it needs. If neither applies, say so and go to the decisions.
+
+**`high`:** wave 1 is four `codebase-mapper`s, the `assumptions-analyzer` and the `phase-researcher`. Write the results to CONTEXT.md, then run wave 2: the `pattern-mapper`, and one `advisor-researcher` per open decision. Above 5 decisions, keep the 4 with the highest blast radius and combine the rest into the fifth.
 
 Two or more agents in a wave go through its Workflow; one is an inline `Agent` call. Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.
 ```js
-Workflow({ scriptPath: "<dev-kit-core>/references/workflows/discovery-map.workflow.mjs", args: { phase: "<NN>", risk, calibrationTier, roadmapPath, phaseDescription, mapperFoci, research, milestone, scopePaths, routing } })   // `dev-kit-core-root` prints <dev-kit-core>; calibrationTier from CLAUDE.md, else "standard"; mapperFoci (tech | arch | quality | concerns) and research (boolean) size a normal phase
-Workflow({ scriptPath: "<dev-kit-core>/references/workflows/discovery-research.workflow.mjs", args: { phase: "<NN>", grayAreas: [{ name, description }], phaseContext, projectContext, calibrationTier, routing } })   // routing: only agents that differ from their default
+Workflow({ scriptPath: "<dev-kit-core>/references/workflows/discovery-map.workflow.mjs", args: { phase: "<NN>", phaseDir, risk, calibrationTier, roadmapPath, phaseDescription, mapperFoci, research, milestone, scopePaths, routing } })   // `dev-kit-core-root` prints <dev-kit-core>; calibrationTier from CLAUDE.md, else "standard"; mapperFoci (tech | arch | quality | concerns) and research (boolean) size a normal phase
+Workflow({ scriptPath: "<dev-kit-core>/references/workflows/discovery-research.workflow.mjs", args: { phase: "<NN>", phaseDir, grayAreas: [{ name, description }], phaseContext, projectContext, calibrationTier, routing } })   // routing: only agents that differ from their default
 ```
-Fold what came back into the phase context and research yourself. Re-run a dropped agent inline, and resume a dead run with `resumeFromRunId`. Commit what this step wrote. Report the level, what ran, and each decision still open.
+Fold what came back into the phase's CONTEXT.md and RESEARCH.md yourself. Re-run a dropped agent inline, and resume a dead run with `resumeFromRunId`.
+
+**Decisions.** Write CONTEXT.md in the form of $(dev-kit-core-root)/references/context-template.md: assumptions nobody confirmed go under Claude's Discretion. Ask me every decision still open, in one message with your recommendation for each, and record each answer there and beside its entry in RESEARCH.md. If nobody can answer and the plan depends on one, end with the verdict `decision_needed`. Commit what this step wrote. Report the level, what ran and what is still open.

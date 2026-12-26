@@ -17,8 +17,10 @@
  * args contract
  * -----------------------------------------------------------------------------
  *   phase             string   REQUIRED. Phase number/id (e.g. "03"), used in log lines and in
- *                               the assumptions-analyzer prompt. This script does no filesystem
- *                               resolution of its own — it never derives PHASE_DIR or globs for it.
+ *                               the assumptions-analyzer prompt.
+ *   phaseDir          string   REQUIRED. This milestone's folder for the phase, created by the caller.
+ *                               Phase numbers repeat in every milestone, so an agent that looks for
+ *                               the folder by number alone can pick an older one.
  *   risk              string   "normal" | "high". Selects the roster. Absent means "high": a
  *                               caller that forgets it gets the full set, never a silently
  *                               reduced one.
@@ -68,8 +70,8 @@
  * mid-Write, or one that already returned while another is still exploring) and cite it as
  * ground truth. The fix is not a runtime warning telling the phase-researcher "don't read the
  * map" — model instructions are exactly the kind of thing that gets skipped under context
- * pressure. The fix is structural: `buildResearcherPrompt(roadmapPath, phaseDescription)` below
- * takes exactly those two parameters and closes over nothing else — no `scopePaths`, no
+ * pressure. The fix is structural: `buildResearcherPrompt(roadmapPath, phaseDescription, phaseDir)` below
+ * takes exactly those three parameters and closes over nothing else — no `scopePaths`, no
  * `milestone`, no reference to `docs/global/codebase/` — so there is no code path by which this
  * script could thread map content, or even a map *path*, into that prompt. It is structurally
  * impossible for this dispatch to leak the map, not merely instructed not to.
@@ -206,9 +208,15 @@ const RESEARCH_SCHEMA = {
 };
 
 // Eager arg validation — throw with actionable messages BEFORE any phase()/dispatch.
-const { phase: phaseId, risk = "high", mapperFoci = [], research: wantResearch = true, calibrationTier, roadmapPath, phaseDescription, milestone, scopePaths } = args;
+const { phase: phaseId, phaseDir, risk = "high", mapperFoci = [], research: wantResearch = true, calibrationTier, roadmapPath, phaseDescription, milestone, scopePaths } = args;
 
 if (!phaseId) throw new Error("discovery-map workflow: `phase` arg is required (phase number/id, e.g. \"03\").");
+if (typeof phaseDir !== "string" || phaseDir.trim() === "") {
+  throw new Error(
+    "discovery-map workflow: `phaseDir` arg is required (docs/milestones/<M>/phases/<NN>-<slug>/). Phase numbers " +
+      "repeat in every milestone, so the caller names the folder.",
+  );
+}
 if (risk !== "normal" && risk !== "high") {
   throw new Error(
     `discovery-map workflow: \`risk\` must be "normal" or "high", got ${JSON.stringify(risk)}. A small phase ` +
@@ -274,6 +282,7 @@ function buildMapperPrompt(focus) {
 function buildAssumptionsPrompt() {
   const lines = [
     `Phase: ${phaseId}`,
+    `Phase directory: ${phaseDir}`,
     `Phase goal: ${phaseDescription}`,
     `Calibration tier: ${calibrationTier}`,
   ];
@@ -286,12 +295,13 @@ function buildAssumptionsPrompt() {
   return lines.join("\n");
 }
 
-// Inputs only, and DELIBERATELY only these two parameters — see STRUCTURAL ISOLATION above.
+// Inputs only, and DELIBERATELY only these three parameters — see STRUCTURAL ISOLATION above.
 // This function closes over nothing from the outer scope (`milestone`, `scopePathList`, the
 // codebase-mapper dispatches happening in the same wave) so that leaking any of it into the
 // phase-researcher's prompt is not a discipline problem, it is a function-signature impossibility.
-function buildResearcherPrompt(roadmapPath, phaseDescription) {
+function buildResearcherPrompt(roadmapPath, phaseDescription, phaseDir) {
   return [
+    `Phase directory (PHASE_DIR): ${phaseDir}`,
     `Roadmap: ${roadmapPath}`,
     `Phase description: ${phaseDescription}`,
     "",
@@ -342,7 +352,7 @@ const units = [
           label: "phase-researcher",
           dispatch: () =>
             agent(
-              buildResearcherPrompt(roadmapPath, phaseDescription),
+              buildResearcherPrompt(roadmapPath, phaseDescription, phaseDir),
               buildOpts("phase-researcher", AGENT_TYPES.research, RESEARCH_SCHEMA),
             ),
         },

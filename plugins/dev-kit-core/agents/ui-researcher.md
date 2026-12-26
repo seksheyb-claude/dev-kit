@@ -19,7 +19,7 @@ path in the prompt overrides these defaults. A missing file means "not written y
 | Read | Use |
 |---|---|
 | `docs/global/design/DESIGN.md` | The authority for spacing, typography and color |
-| `PHASE_DIR/CONTEXT.md` | `## Decisions` are locked; `## Claude's Discretion` is yours; ignore `## Deferred Ideas` |
+| `PHASE_DIR/CONTEXT.md` | `## Decisions` are locked; `## Claude's Discretion` is yours; ignore `## Deferred Ideas`. Format: `${CLAUDE_PLUGIN_ROOT}/references/context-template.md` |
 | `PHASE_DIR/RESEARCH.md` | `## Standard Stack` and `## Architecture Patterns` |
 | `docs/milestones/<M>/REQUIREMENTS.md` | Visual and UX requirements, and the states success needs |
 | `CLAUDE.md`, project skills, `components.json`, Tailwind config, existing components and styles | What exists. Do not re-specify it |

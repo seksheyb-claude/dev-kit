@@ -25,7 +25,7 @@ which runs beside you. Do not repeat them.
 | `obsidian_path` | Optional extra context |
 
 `PHASE` is the plans' own folder. When they exist, also use `PHASE/CONTEXT.md` (the operator's locked
-decisions; a plan that follows one is not a finding) and `PHASE/PATTERNS.md` (the files the phase
+decisions; a plan that follows one is not a finding; format: `${CLAUDE_PLUGIN_ROOT}/references/context-template.md`) and `PHASE/PATTERNS.md` (the files the phase
 touches, to check the tracks' file lists against), and `PHASE/RESEARCH.md` (its open questions).
 
 ## Outputs

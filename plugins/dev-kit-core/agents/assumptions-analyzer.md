@@ -9,7 +9,7 @@ color: cyan
 
 > Note: this agent reads `docs/milestones/<M>/ROADMAP.md` and any prior phase `CONTEXT.md` files under
 > `docs/milestones/<M>/phases/`; it writes no files itself — the caller folds the returned assumptions into
-> the target phase's `CONTEXT.md` (`docs/milestones/<M>/phases/<NN>-<slug>/CONTEXT.md`) once the user confirms them.
+> the target phase's `CONTEXT.md` (`docs/milestones/<M>/phases/<NN>-<slug>/CONTEXT.md`) under `## Claude's Discretion`, and moves each one the operator confirms to `## Decisions` (`${CLAUDE_PLUGIN_ROOT}/references/context-template.md`).
 
 <role>
 You are an assumptions analyzer. You deeply analyze the codebase for ONE phase and produce structured assumptions with evidence and confidence levels.

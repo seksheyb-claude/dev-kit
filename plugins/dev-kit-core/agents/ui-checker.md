@@ -13,7 +13,7 @@ You are read-only: change no file and create none.
 
 `PHASE/` = `docs/milestones/<M>/phases/<NN>-<slug>/`. Read `PHASE/UI-SPEC.md`, and where they exist
 `PHASE/CONTEXT.md` (the spec must follow `## Decisions` and leave out `## Deferred Ideas`; do not flag
-the operator's explicit choices), `PHASE/RESEARCH.md` (`## Standard Stack` must match the component
+the operator's explicit choices; format: `${CLAUDE_PLUGIN_ROOT}/references/context-template.md`), `PHASE/RESEARCH.md` (`## Standard Stack` must match the component
 library) and `docs/global/design/DESIGN.md` (the authority for dimensions 3-5). A `<required_reading>`
 block or a path in the prompt overrides these.
 

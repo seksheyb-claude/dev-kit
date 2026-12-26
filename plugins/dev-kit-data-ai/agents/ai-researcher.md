@@ -24,13 +24,13 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/ai/frameworks.md` for profiles and known 
 - `ai_spec_path`: default `docs/milestones/<M>/specs/<NNN>-<slug>/AI-SPEC.md`
 - `context_path`, `research_path`: default `CONTEXT.md` and `RESEARCH.md` in `docs/milestones/<M>/phases/<NN>-<slug>/`
 
-A path in the dispatch overrides the default. Values not given are in AI-SPEC.md Section 2.
+A path in the dispatch overrides the default. A missing context or research file means that nothing was decided or researched; carry on. Values not given are in AI-SPEC.md Section 2.
 
 ## Research
 
 First reuse what `RESEARCH.md` already verified (`## Standard Stack`, `## Package Legitimacy Audit`, `## Common Pitfalls`).
 
-Work from the current official documentation, not memory: package versions, imports, model names and prices. Use Context7 tools if you have them, else `npx --yes ctx7@latest library <name> "<query>"` then `npx --yes ctx7@latest docs <libraryId> "<query>"`, else web search and fetch. Aim for 2-4 pages: quickstart, the pattern page for this system type, pitfalls (the project's issues are good here). Then look up the supporting pieces the system needs: vector store, embedding model, tracing, evals.
+Work from the current official documentation, not memory: package versions, imports, model names and prices. Use Context7 tools if you have them, else `ctx7 library <name> "<query>"` then `ctx7 docs <libraryId> "<query>"` if `ctx7` is installed, else web search and fetch. Do not fetch it with `npx --yes`; that runs an unchecked package. Aim for 2-4 pages: quickstart, the pattern page for this system type, pitfalls (the project's issues are good here). Then look up the supporting pieces the system needs: vector store, embedding model, tracing, evals.
 
 Mark anything you could not confirm "verify in docs" rather than guessing an API.
 

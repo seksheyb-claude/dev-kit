@@ -38,7 +38,7 @@ the order matters or the action is hard to undo.
 - MAJOR: a track holds unrelated goals, mixes a risky change (auth, payments, data migration) with routine
   work, or has nothing to check until its end.
 
-**4. Decisions** (`## Decisions` in `CONTEXT.md`, D-XX). Read the full decision, then what the task
+**4. Decisions** (`## Decisions` in `CONTEXT.md`, D-XX; format: `${CLAUDE_PLUGIN_ROOT}/references/context-template.md`). Read the full decision, then what the task
 delivers. Citing the ID proves nothing.
 - BLOCKER: no task implements a locked decision, a task contradicts one, or a task builds a deferred idea.
 - BLOCKER, never less: a task delivers a reduced version. Signs are "v1", "static for now", "hardcoded",

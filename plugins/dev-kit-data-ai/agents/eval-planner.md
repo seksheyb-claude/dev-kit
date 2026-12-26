@@ -26,7 +26,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/ai/evals.md` first, and any `<required_re
 
 ## Read first
 
-Read AI-SPEC.md in full. Sections 1 and 1b (`domain-researcher`) are your rubric starting points; use generic dimensions only where they are thin. If Section 1 is missing or empty, say so as an upstream failure and derive a provisional list from 1b and the system type. In `RESEARCH.md`, check `## Common Pitfalls` and `## Package Legitimacy Audit` before recommending a tool.
+Read AI-SPEC.md in full. Sections 1 and 1b (`domain-researcher`) are your rubric starting points; use generic dimensions only where they are thin. If Section 1 is missing or empty, say so as an upstream failure and derive a provisional list from 1b and the system type. In `RESEARCH.md`, if it exists, check `## Common Pitfalls` and `## Package Legitimacy Audit` before recommending a tool.
 
 ## Plan
 

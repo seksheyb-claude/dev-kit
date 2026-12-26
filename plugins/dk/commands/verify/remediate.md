@@ -10,6 +10,6 @@ The verifier wrote a gap plan beside the phase's other plans, with one `<task>` 
 
 Run the sprint-execution skill on that plan and nothing else, on `milestone/<M>`, and take **keep** at the finishing-a-development-branch menu. Then dispatch `verifier` again for the phase as an inline `Agent` call, and `eval-auditor` after it if an eval BLOCKER was built.
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.
 
 Commit the report after each verification. Repeat until the verdict is `passed` or `human_needed` and no eval BLOCKER is open. On `passed`, run `dk-measure.mjs phase <M> <NN>` and commit the line it adds.

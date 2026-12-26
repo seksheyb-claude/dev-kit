@@ -149,7 +149,8 @@ answers. **Blocking**; it is never a pass.
 `/dk:ship:infra`, first, so that the gate covers it.
 
 `/dk:final:gate <URL>`. **Blocking.** Security across every phase, with UI, devex, compliance and
-penetration-test lanes where they apply. Open threats block the ship.
+penetration-test lanes where they apply. Open threats block the ship. If code changes after it,
+run it again before the PR.
 
 ## 13. Ship — open the PR, do not merge yet
 `/dk:ship:pr` — asks before it pushes. It checks that step 10 covers every commit; it does not review

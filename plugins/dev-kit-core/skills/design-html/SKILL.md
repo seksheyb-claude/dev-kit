@@ -71,7 +71,7 @@ user Claude Design is required before this skill can produce anything.
 
 **Read, don't resolve, the design system binding.** This skill does not decide which design
 system to use — `design-consultation` is the only skill that resolves or binds
-`claude_design_system_id` (see `@references/claude-design-mcp-protocol.md`, "Resolution
+`claude_design_system_id` (see `${CLAUDE_PLUGIN_ROOT}/references/claude-design-mcp-protocol.md`, "Resolution
 ownership"). Here, just:
 
 1. Check `DESIGN.md` (`docs/global/design/DESIGN.md`) for `claude_design_system_id`. **Missing
@@ -132,7 +132,7 @@ needed, happens later at Step 5 when the finished design gets copied into the co
 ## Step 3: Generate
 
 Dispatch via the Agent tool at the model chosen in Step 0 (always dispatch — see
-`@references/claude-design-mcp-protocol.md` Step 2, never run this inline regardless of which
+`${CLAUDE_PLUGIN_ROOT}/references/claude-design-mcp-protocol.md` Step 2, never run this inline regardless of which
 model the parent session happens to be). Give the subagent, in one self-contained prompt:
 
 - the Implementation Spec (Step 1) and layout strategy (Step 2)
@@ -191,10 +191,10 @@ The route is decided by page count, the same as everywhere else in this corpus:
 
 | Pages requested | Route |
 |---|---|
-| **2 or more** | **Workflow script — mandatory.** `@references/workflows/design-batch.workflow.mjs` |
+| **2 or more** | **Workflow script — mandatory.** `${CLAUDE_PLUGIN_ROOT}/references/workflows/design-batch.workflow.mjs` |
 | Exactly 1 | Plain inline `Agent` call — a Workflow for one page is pure overhead |
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md. The operator's Step-0 model (`operatorModel`) wins.
+Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md. The operator's Step-0 model (`operatorModel`) wins.
 
 **Workflow route.** Steps 0-2 complete in your turn first for every page — the script carries
 zero judgment. You render each page's full Step-3 Implementation Spec prompt (system id,

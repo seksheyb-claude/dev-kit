@@ -57,10 +57,10 @@ regardless of batch size.
 
 | Stories in the batch | Route |
 |---|---|
-| **2 or more** | **Workflow script — mandatory.** `@references/workflows/backlog-groom.workflow.mjs` |
+| **2 or more** | **Workflow script — mandatory.** `${CLAUDE_PLUGIN_ROOT}/references/workflows/backlog-groom.workflow.mjs` |
 | Exactly 1 | Plain inline `Agent` call — a Workflow for one agent is pure overhead |
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md.
 
 ```
 Workflow({

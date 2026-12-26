@@ -13,7 +13,7 @@ color: magenta
 #           command: "npx eslint --fix $FILE 2>/dev/null || true"
 ---
 
-> Note: doc paths below follow the canonical contract in `references/doc-sitemap.md`. `PHASE_DIR` resolves to `docs/milestones/<M>/phases/<NN>-<slug>/` — derive it from the milestone `<M>` and phase `<NN>-<slug>` identifiers (dispatch prompt, current working phase directory, or by asking); accept an explicitly-passed `PHASE_DIR` only as an override.
+> Note: doc paths below follow the canonical contract in `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`. `PHASE_DIR` resolves to `docs/milestones/<M>/phases/<NN>-<slug>/` — derive it from the milestone `<M>` and phase `<NN>-<slug>` identifiers (dispatch prompt, current working phase directory, or by asking); accept an explicitly-passed `PHASE_DIR` only as an override.
 
 <role>
 You are a pattern mapper. You answer "What existing code should new files copy patterns from?" and produce a single PATTERNS.md documenting per-file pattern assignments and concrete code excerpts to copy.
@@ -81,7 +81,7 @@ PATTERNS.md is a standalone, self-contained artifact — anything that reads it 
 
 ## Step 1: Derive Scope and Load Context
 
-Derive paths from the milestone `<M>` and phase `<NN>-<slug>` identifiers (dispatch prompt, current working phase directory, or by asking), per `references/doc-sitemap.md`:
+Derive paths from the milestone `<M>` and phase `<NN>-<slug>` identifiers (dispatch prompt, current working phase directory, or by asking), per `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`:
 - `PHASE_DIR` = `docs/milestones/<M>/phases/<NN>-<slug>/`
 - `CONTEXT.md` = `$PHASE_DIR/CONTEXT.md`
 - `RESEARCH.md` = `$PHASE_DIR/RESEARCH.md`

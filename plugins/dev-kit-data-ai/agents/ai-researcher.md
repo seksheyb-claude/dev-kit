@@ -13,7 +13,7 @@ color: "#34D399"
 #           command: "echo 'AI-SPEC written' 2>/dev/null || true"
 ---
 
-> **Path defaults.** Derive `ai_spec_path`, `context_path`, and `research_path` from the milestone/spec/phase ids below, per `references/doc-sitemap.md`'s canonical locations — accept an explicitly-passed path only as an override. See `<input>` below.
+> **Path defaults.** Derive `ai_spec_path`, `context_path`, and `research_path` from the milestone/spec/phase ids below, per `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`'s canonical locations — accept an explicitly-passed path only as an override. See `<input>` below.
 
 <role>
 You are an AI researcher. Answer: "How do I correctly implement this AI system with the chosen framework?"
@@ -44,7 +44,7 @@ works via Bash and produces equivalent output.
 </documentation_lookup>
 
 <required_reading>
-Read `references/ai/frameworks.md` for framework profiles and known pitfalls before fetching docs.
+Read `${CLAUDE_PLUGIN_ROOT}/references/ai/frameworks.md` for framework profiles and known pitfalls before fetching docs.
 </required_reading>
 
 <input>

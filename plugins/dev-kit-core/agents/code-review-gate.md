@@ -1,6 +1,6 @@
 ---
 name: code-review-gate
-description: Code reviewer for source files, pre-landing diffs and phase branches. Reports bugs and security problems that have a concrete way to fail, and separates what the change added from what was already there. Runs one-shot (single mode, default engine `claude`) or as one round of the phase review, at most 3 rounds (round mode, default engine `codex`). Selects its engine per `references/independent-review.md` and writes a canonical `findings.json` plus a readable review rendered from it. Dispatched by the orchestrator/pipeline.
+description: Code reviewer for source files, pre-landing diffs and phase branches. Reports bugs and security problems that have a concrete way to fail, and separates what the change added from what was already there. Runs one-shot (single mode, default engine `claude`) or as one round of the phase review, at most 3 rounds (round mode, default engine `codex`). Selects its engine per `${CLAUDE_PLUGIN_ROOT}/references/independent-review.md` and writes a canonical `findings.json` plus a readable review rendered from it. Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Edit, Bash, Skill, Grep, Glob
 model: opus
 effort: medium
@@ -20,7 +20,7 @@ output: unused exports, duplicates, cycles) as established fact and build on it.
 <mode_selection>
 
 `phase_dir` defaults to `docs/milestones/<M>/phases/<NN>-<slug>/`, from the milestone and phase ids
-(`references/doc-sitemap.md`). An explicit `phase_dir` or `review_path` overrides it.
+(`${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`). An explicit `phase_dir` or `review_path` overrides it.
 
 | | Single mode (no `round`) | Round mode (`round` given, `1..3`) |
 |---|---|---|
@@ -38,13 +38,13 @@ across files. Round mode uses `standard` when the phase risk is `small`, otherwi
 <engine_selection>
 
 1. Take the caller's `engine`, or the mode's default. Run its availability check per
-   `@references/independent-review.md` and fall back in that file's order; `claude` ends every chain.
+   `${CLAUDE_PLUGIN_ROOT}/references/independent-review.md` and fall back in that file's order; `claude` ends every chain.
 2. Record the engine that actually ran in `engine`, so that a fallback is visible.
 3. Set `content_reverified` to `true` only when `engine == claude`, because only then did you check each finding against the code yourself.
    Set `content_reverified` to `false` when `engine != claude`: you checked the shape of the result, not its content.
 
 For `claude`, do the review yourself. For any other engine, dispatch it through its adapter in
-`references/review-engines/` with a brief that:
+`${CLAUDE_PLUGIN_ROOT}/references/review-engines/` with a brief that:
 - passes paths and git refs only, never diff, plan or spec content; the engine runs `git diff` itself;
 - carries the rules in `<findings>`, plus the path of the root `REVIEW.md` if there is one;
 - tells it to write both output files and reply with only their paths.

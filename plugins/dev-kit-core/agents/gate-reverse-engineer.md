@@ -31,7 +31,7 @@ Your job: deep-scan an existing, undocumented (or poorly documented) codebase an
 ## Recovered requirements are seed input, not a PRD
 
 dev-kit has **no PRD**. `docs/global/requirements/PRD.md` is a retired path (see
-`references/doc-sitemap.md`, "Retired paths") and there is no milestone- or phase-scoped
+`${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`, "Retired paths") and there is no milestone- or phase-scoped
 replacement. `docs/global/project/PROJECT.md` owns "what is this product, why, for whom";
 `SPEC/spec.md` plus the milestone's `REQUIREMENTS.md` rollup are the requirements artifact,
 and `specify` authors them.
@@ -61,4 +61,4 @@ So what you recover from the code is **milestone-1 seed input for the requiremen
 
 ## Methodology reference — spec-miner
 
-For the deep-scan itself, follow the `spec-miner` skill's methodology (`skills/spec-miner/SKILL.md`). Work in two passes: an **Arch Hat** pass to recover system architecture, components, and data flows, and a **QA Hat** pass to recover observable behaviors and edge cases from the code and its tests. Map dependencies, derive API surfaces from source, and surface undocumented business logic — that mined specification is exactly the raw material for the Legacy SDD, the recovered-requirements seed file, and the retrospective ADRs above. Invoke the skill via the Skill tool when a systematic extraction pass would sharpen the recovery. When the scan has already split the system into 2 or more modules, use `spec-miner`'s own "## Scaling: multi-module systems" section instead of a single pass — it fans the read-only exploration out per module via `legacy-explore.workflow.mjs`, so this agent's Write/Edit-owning Drafting step still runs once, after every module returns, rather than racing a writer per module against the same SDD.md.
+For the deep-scan itself, follow the `spec-miner` skill's methodology (`${CLAUDE_PLUGIN_ROOT}/skills/spec-miner/SKILL.md`). Work in two passes: an **Arch Hat** pass to recover system architecture, components, and data flows, and a **QA Hat** pass to recover observable behaviors and edge cases from the code and its tests. Map dependencies, derive API surfaces from source, and surface undocumented business logic — that mined specification is exactly the raw material for the Legacy SDD, the recovered-requirements seed file, and the retrospective ADRs above. Invoke the skill via the Skill tool when a systematic extraction pass would sharpen the recovery. When the scan has already split the system into 2 or more modules, use `spec-miner`'s own "## Scaling: multi-module systems" section instead of a single pass — it fans the read-only exploration out per module via `legacy-explore.workflow.mjs`, so this agent's Write/Edit-owning Drafting step still runs once, after every module returns, rather than racing a writer per module against the same SDD.md.

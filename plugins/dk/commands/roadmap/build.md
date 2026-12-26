@@ -8,7 +8,7 @@ Use the context-restore skill. Say in one line which case this is:
 - **New product, new domain, or unproven technology:** run the Workflow. It researches four axes (stack, features, architecture, pitfalls), synthesises them, then runs the roadmapper. Re-run a single failed axis as an inline `Agent` call.
 - **Anything else:** one inline `Agent` call to the roadmapper for milestone <M>. It needs no research summary.
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.
 ```
 Workflow({ scriptPath: "<dev-kit-core>/references/workflows/roadmap-research.workflow.mjs",   // `dev-kit-core-root` prints <dev-kit-core>
   args: { milestone: "<M>", context: "<project context + open questions>", routing } })   // optional: axes, default all four; routing, only for agents that differ from their default

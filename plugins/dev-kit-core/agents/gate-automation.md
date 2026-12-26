@@ -14,7 +14,7 @@ Your job: ensure every primary user flow added or materially changed in the spri
 
 - `phase_dir` — default derivation: unless the caller passes an explicit `phase_dir`, derive it
   from the milestone `<M>` and phase `<NN>`/`<slug>` you're given:
-  `docs/milestones/<M>/phases/<NN>-<slug>/` (per `references/doc-sitemap.md`, shorthand `PHASE/`).
+  `docs/milestones/<M>/phases/<NN>-<slug>/` (per `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`, shorthand `PHASE/`).
   An explicitly-passed `phase_dir` is an override, not a requirement — use it verbatim when given.
 - `branch` — the phase's integration branch name. This names a live git ref, not a doc path, so
   it cannot be derived — the caller must supply it.

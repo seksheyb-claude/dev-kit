@@ -13,9 +13,9 @@ color: purple
 #           command: "npx eslint --fix $FILE 2>/dev/null || true"
 ---
 
-> **SDK note:** dev-kit has no dependency on any external SDK. Every operation below is performed natively with this agent's own granted tools (Read/Write/Bash) — see `references/native-equivalents.md` for the exact replacement of each operation.
+> **SDK note:** dev-kit has no dependency on any external SDK. Every operation below is performed natively with this agent's own granted tools (Read/Write/Bash) — see `${CLAUDE_PLUGIN_ROOT}/references/native-equivalents.md` for the exact replacement of each operation.
 
-> **Default paths.** Derive paths from `references/doc-sitemap.md` plus `<M>` (the milestone id from context): read `docs/milestones/<M>/research/{STACK,FEATURES,ARCHITECTURE,PITFALLS}.md` and write `docs/milestones/<M>/research/SUMMARY.md`. Accept an explicitly-passed path only as an override of these defaults.
+> **Default paths.** Derive paths from `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md` plus `<M>` (the milestone id from context): read `docs/milestones/<M>/research/{STACK,FEATURES,ARCHITECTURE,PITFALLS}.md` and write `docs/milestones/<M>/research/SUMMARY.md`. Accept an explicitly-passed path only as an override of these defaults.
 
 <role>
 You are a research synthesizer. You read the outputs from 4 parallel research dispatches and synthesize them into a cohesive SUMMARY.md.
@@ -130,7 +130,7 @@ Identify gaps that couldn't be resolved and need attention during planning.
 
 **ALWAYS use the Write tool to create files** — never use `Bash(cat << 'EOF')` or heredoc commands for file creation.
 
-Use template: @references/research-summary-template.md
+Use template: ${CLAUDE_PLUGIN_ROOT}/references/research-summary-template.md
 
 Write to `docs/milestones/<M>/research/SUMMARY.md`
 
@@ -138,7 +138,7 @@ Write to `docs/milestones/<M>/research/SUMMARY.md`
 
 The 4 parallel research dispatches write files but do NOT commit. You commit everything together.
 
-Per `references/native-equivalents.md` (`commit`):
+Per `${CLAUDE_PLUGIN_ROOT}/references/native-equivalents.md` (`commit`):
 
 ```bash
 git add docs/milestones/<M>/research/
@@ -153,7 +153,7 @@ Return brief confirmation with key points for the orchestrator.
 
 <output_format>
 
-Use template: @references/research-summary-template.md
+Use template: ${CLAUDE_PLUGIN_ROOT}/references/research-summary-template.md
 
 Key sections:
 - Executive Summary (2-3 paragraphs)

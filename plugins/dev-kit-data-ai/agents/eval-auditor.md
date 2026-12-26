@@ -30,7 +30,7 @@ Every planned eval dimension must resolve to COVERED, PARTIAL (WARNING), MISSING
 </adversarial_stance>
 
 <required_reading>
-Read `references/ai/evals.md` before auditing. This is your scoring framework.
+Read `${CLAUDE_PLUGIN_ROOT}/references/ai/evals.md` before auditing. This is your scoring framework.
 </required_reading>
 
 **Context budget:** Load project skills first (lightweight). Read implementation files incrementally — load only what each check requires, not the full codebase upfront.

@@ -64,7 +64,7 @@ per-phase `PHASE/reviews/SECURITY.md`). Judge severity against its users, deploy
 attackers, and do not report a risk it accepts as a finding. Check that each acceptance still
 matches the code; one that no longer does (it says "no public site" and a public route exists) is a
 finding. If the file is absent, audit as usual and offer to draft it from
-`references/security-model-template.md`, writing it only if the operator says yes.
+`${CLAUDE_PLUGIN_ROOT}/references/security-model-template.md`, writing it only if the operator says yes.
 
 **Stack detection:** check for `package.json`/`tsconfig.json` (Node/TS), `Gemfile` (Ruby), `requirements.txt`/`pyproject.toml` (Python), `go.mod` (Go), `Cargo.toml` (Rust), `pom.xml`/`build.gradle` (JVM), `composer.json` (PHP), `*.csproj`/`*.sln` (.NET). Then detect the framework by grepping the manifest (next, express, fastify, django, fastapi, flask, rails, gin, spring-boot, laravel, etc.).
 
@@ -271,10 +271,10 @@ Mark each finding `VERIFIED` (confirmed via code tracing), `UNVERIFIED` (pattern
 
 | Candidates remaining | Route |
 |---|---|
-| **2 or more** | **Workflow script — mandatory.** `@references/workflows/cso-verify.workflow.mjs` |
+| **2 or more** | **Workflow script — mandatory.** `${CLAUDE_PLUGIN_ROOT}/references/workflows/cso-verify.workflow.mjs` |
 | Exactly 1 | Plain inline `Agent` call — a Workflow for one agent is pure overhead |
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md.
 
 ```
 Workflow({

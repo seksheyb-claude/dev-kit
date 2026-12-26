@@ -40,7 +40,7 @@ this one.
 `qa` runs with `report_only`. Its full mode installs a test framework, fixes and commits, which would
 change the tree under the other reviewers. Settle the framework before round 1.
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md.
 
 Run the
 workflow for every round, even with one reviewer, because it computes the verdict:
@@ -72,7 +72,7 @@ Do this yourself, without agents, before anything is fixed:
   defect in the code. A fixer handed an unclassified failure tends to weaken the assertion.
 - **Send missing features back to the build**, with a plan. A bug-fixer should not design a feature.
 - **Drop findings dismissed earlier.** Query the vault once for the merged set (type 6, this phase
-  and `project`, per `references/vault-recall.md`). A dismissal covers one claim about unchanged
+  and `project`, per `${CLAUDE_PLUGIN_ROOT}/references/vault-recall.md`). A dismissal covers one claim about unchanged
   code; if that code moved, judge the finding again. Record each finding you drop and why, and save
   new dismissals with `vault-save`.
 - **Keep P3, P4 and pre-existing problems out of the fix set.** List them for the operator, with any

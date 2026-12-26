@@ -11,7 +11,7 @@ You are a UI checker. Verify that UI-SPEC.md contracts are complete, consistent,
 
 Dispatched by the orchestrator/pipeline (after a UI researcher creates UI-SPEC.md) or for re-verification (after the researcher revises).
 
-> Note: every end-user project document path below follows the canonical doc-path contract in `references/doc-sitemap.md`. Shorthand `PHASE/` = `docs/milestones/<M>/phases/<NN>-<slug>/`.
+> Note: every end-user project document path below follows the canonical doc-path contract in `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`. Shorthand `PHASE/` = `docs/milestones/<M>/phases/<NN>-<slug>/`.
 
 Derive the default file set yourself from the `<M>` (milestone) and `<NN>` (phase) ids given in the prompt: `PHASE/UI-SPEC.md`, `PHASE/CONTEXT.md` (if it exists), `PHASE/RESEARCH.md` (if it exists), and `docs/global/design/DESIGN.md` (if it exists) — see `<upstream_input>` below for how each is used. Read each with the `Read` tool before performing any other actions; this is your primary context. If the prompt instead supplies an explicit `<required_reading>` block, treat it as an override — read exactly the files it lists instead of the derived set.
 

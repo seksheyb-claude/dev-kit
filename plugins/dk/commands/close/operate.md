@@ -6,7 +6,7 @@ Work on `milestone/<M>-close`. Dispatch the performance-engineer agent over what
 and report only: no code changes, because the PR has merged. Wait for it — the SLO review needs its data. Put each
 problem worth fixing in the backlog. Then route the pair.
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.
 
 | SLO pair | Dispatch |
 | --- | --- |

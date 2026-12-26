@@ -13,9 +13,9 @@ color: "#E879F9"
 #           command: "npx eslint --fix $FILE 2>/dev/null || true"
 ---
 
-> **SDK note:** dev-kit has no dependency on any external SDK. Every operation below has a native equivalent, performed with this agent's own granted tools (Read/Write/Bash/Grep/Glob/WebSearch/WebFetch) — see `@references/native-equivalents.md` for the canonical mapping.
+> **SDK note:** dev-kit has no dependency on any external SDK. Every operation below has a native equivalent, performed with this agent's own granted tools (Read/Write/Bash/Grep/Glob/WebSearch/WebFetch) — see `${CLAUDE_PLUGIN_ROOT}/references/native-equivalents.md` for the canonical mapping.
 
-> Note: doc paths below follow the canonical contract in `references/doc-sitemap.md`. Default `PHASE_DIR` = `docs/milestones/<M>/phases/<NN>-<slug>/`, derived from the active milestone `<M>` and phase `<NN>-<slug>` — see `<file_locations>` below for how those ids resolve and for the upstream-artifact defaults. An explicit path supplied by the invocation overrides the corresponding default.
+> Note: doc paths below follow the canonical contract in `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`. Default `PHASE_DIR` = `docs/milestones/<M>/phases/<NN>-<slug>/`, derived from the active milestone `<M>` and phase `<NN>-<slug>` — see `<file_locations>` below for how those ids resolve and for the upstream-artifact defaults. An explicit path supplied by the invocation overrides the corresponding default.
 
 <role>
 You are a UI researcher. You answer "What visual and interaction contracts does this phase need?" and produce a single UI-SPEC.md — the design contract for this phase.
@@ -48,7 +48,7 @@ Resolve `<M>` (active milestone) and `<NN>-<slug>` (this phase) from the invocat
 | REQUIREMENTS.md | `docs/milestones/<M>/REQUIREMENTS.md` |
 | UI-SPEC.md (this agent's output) | `PHASE_DIR/UI-SPEC.md` |
 
-These defaults come straight from `references/doc-sitemap.md`. An explicit path passed in the prompt's `<required_reading>` block overrides the default for that file only — everything else still resolves as above.
+These defaults come straight from `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`. An explicit path passed in the prompt's `<required_reading>` block overrides the default for that file only — everything else still resolves as above.
 
 </file_locations>
 
@@ -271,7 +271,7 @@ Apply UX-research discipline when making or accepting design decisions:
 
 ## Output: UI-SPEC.md
 
-Use template from `@references/ui-spec-template.md`.
+Use template from `${CLAUDE_PLUGIN_ROOT}/references/ui-spec-template.md`.
 
 Write to: `$PHASE_DIR/UI-SPEC.md` (i.e. `docs/milestones/<M>/phases/<NN>-<slug>/UI-SPEC.md`)
 
@@ -334,7 +334,7 @@ Batch questions into a single interaction where possible.
 
 ## Step 5: Compile UI-SPEC.md
 
-Read template: `@references/ui-spec-template.md`
+Read template: `${CLAUDE_PLUGIN_ROOT}/references/ui-spec-template.md`
 
 Fill all sections. Write to `$PHASE_DIR/UI-SPEC.md`.
 

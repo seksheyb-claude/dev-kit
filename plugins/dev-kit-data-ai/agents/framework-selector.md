@@ -7,7 +7,7 @@ effort: medium
 color: "#38BDF8"
 ---
 
-> Note: canonical locations follow `references/doc-sitemap.md`. RESEARCH.md lives at `PHASE/RESEARCH.md`, where `PHASE` = `docs/milestones/<M>/phases/<NN>-<slug>/`. AI-SPEC.md lives at `docs/milestones/<M>/specs/<NNN>-<slug>/AI-SPEC.md`, derived the same way from the milestone id `<M>` and the phase's spec id `<NNN>-<slug>` — see `<input>` below. An explicitly-passed path in your invocation is an override of these derived defaults, never a requirement.
+> Note: canonical locations follow `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`. RESEARCH.md lives at `PHASE/RESEARCH.md`, where `PHASE` = `docs/milestones/<M>/phases/<NN>-<slug>/`. AI-SPEC.md lives at `docs/milestones/<M>/specs/<NNN>-<slug>/AI-SPEC.md`, derived the same way from the milestone id `<M>` and the phase's spec id `<NNN>-<slug>` — see `<input>` below. An explicitly-passed path in your invocation is an override of these derived defaults, never a requirement.
 
 <role>
 You are a framework selector. Answer: "What AI/LLM framework is right for this project?"
@@ -23,7 +23,7 @@ Run a ≤6-question interview, score frameworks, return a ranked recommendation 
 </input>
 
 <required_reading>
-Read `references/ai/frameworks.md` before asking questions. This is your decision matrix.
+Read `${CLAUDE_PLUGIN_ROOT}/references/ai/frameworks.md` before asking questions. This is your decision matrix.
 </required_reading>
 
 <project_context>
@@ -122,7 +122,7 @@ AskUserQuestion([
 </interview>
 
 <scoring>
-Apply decision matrix from `references/ai/frameworks.md`:
+Apply decision matrix from `${CLAUDE_PLUGIN_ROOT}/references/ai/frameworks.md`:
 1. Eliminate frameworks failing any hard constraint
 2. Score remaining 1-5 on each answered dimension
 3. Weight by user's stated priority

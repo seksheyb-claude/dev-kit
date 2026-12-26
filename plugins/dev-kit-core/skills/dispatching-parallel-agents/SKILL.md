@@ -20,7 +20,7 @@ map exists (`sprint-execution`), or you have a prioritized bug list with severit
 with isolation, sequencing, and merge protocol layered on top.
 
 **Planned, deterministic, fixed-roster fan-outs now route to `Workflow` scripts** under
-`references/workflows/` (see that directory's README for the routing convention, prompt
+`${CLAUDE_PLUGIN_ROOT}/references/workflows/` (see that directory's README for the routing convention, prompt
 strategies, and the full script index) — that's where `sprint-execution` and `bugfix-wave`
 above actually live now, alongside a dozen other pipeline fan-outs. This skill remains the
 right tool for the no-ceremony, no-worktree case: ad hoc, mid-session dispatch over

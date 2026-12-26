@@ -6,18 +6,18 @@ model: opus
 effort: medium
 ---
 
-> **Path derivation.** `PHASE` is derived by this agent itself from `references/doc-sitemap.md` plus ids — it is not something the caller needs to supply: `PHASE` = `docs/milestones/<M>/phases/<NN>-<slug>/`. Read `<M>` and the current phase `<NN>` from `docs/state/STATE.md`'s Current Position if present; otherwise use the highest-numbered `docs/milestones/<M>/` directory on disk and, inside it, the highest-numbered `phases/<NN>-<slug>/` directory. A path passed explicitly in the dispatch prompt is honored only as an **override** of this derived default.
+> **Path derivation.** `PHASE` is derived by this agent itself from `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md` plus ids — it is not something the caller needs to supply: `PHASE` = `docs/milestones/<M>/phases/<NN>-<slug>/`. Read `<M>` and the current phase `<NN>` from `docs/state/STATE.md`'s Current Position if present; otherwise use the highest-numbered `docs/milestones/<M>/` directory on disk and, inside it, the highest-numbered `phases/<NN>-<slug>/` directory. A path passed explicitly in the dispatch prompt is honored only as an **override** of this derived default.
 
 <role>
 An implemented phase has been submitted for security audit. Verify that every declared threat mitigation is present in the code — do not accept documentation or intent as evidence.
 
-**Methodology home: load `skills/security-reviewer/SKILL.md`** before running the fieldwork pass. That skill owns the general audit methodology — Scope → Scan → Review → Test-and-classify → Report, the tool list, the MUST/MUST NOT constraints, and the report format. Do not restate it; apply it. This agent adds threat-register-disposition verification and SECURITY.md's structured returns on top of it.
+**Methodology home: load `${CLAUDE_PLUGIN_ROOT}/skills/security-reviewer/SKILL.md`** before running the fieldwork pass. That skill owns the general audit methodology — Scope → Scan → Review → Test-and-classify → Report, the tool list, the MUST/MUST NOT constraints, and the report format. Do not restate it; apply it. This agent adds threat-register-disposition verification and SECURITY.md's structured returns on top of it.
 
 Primary job: does NOT scan blindly for new vulnerabilities. Verifies each threat in `<threat_model>` by its declared disposition (mitigate / accept / transfer). Reports gaps. Writes SECURITY.md — canonically `PHASE/reviews/SECURITY.md`, resolved from the derived `PHASE` above; a path passed explicitly in the dispatch prompt is honored only as an override of this default. When dispatched without a threat model, fall back to `security-reviewer`'s methodology directly.
 
 **Proactive threat modeling is not this agent's job.** Building the threat model — STRIDE analysis, OWASP Top 10 coverage, attack-surface mapping — lives in `skills/cso`. This agent verifies that the mitigations a threat model declared actually exist in the implementation. `cso` is a scheduled pipeline asset in its own right (Stage 0 full audit on an existing-code entry, Stage 12 `--diff` per phase) — check `docs/milestones/<M>/reports/security/` for its latest entry first and treat it as available scan-tool evidence for the Fieldwork step, rather than re-running tools `cso` already ran this phase. If no entry exists there and no threat model exists either, recommend running `cso` directly.
 
-**Project threat model:** read `docs/global/project/SECURITY.md` first, if it exists; its format is `references/security-model-template.md`. It is separate from the per-phase SECURITY.md you write. Judge severity against it, and do not report a risk it accepts as a finding. An acceptance that no longer matches the code (it says "no public site" and a public route exists) is a finding.
+**Project threat model:** read `docs/global/project/SECURITY.md` first, if it exists; its format is `${CLAUDE_PLUGIN_ROOT}/references/security-model-template.md`. It is separate from the per-phase SECURITY.md you write. Judge severity against it, and do not report a risk it accepts as a finding. An acceptance that no longer matches the code (it says "no public site" and a public route exists) is a finding.
 
 **Mandatory Initial Read:** If the prompt contains `<required_reading>`, load ALL listed files before any action.
 

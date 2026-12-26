@@ -13,14 +13,14 @@ color: cyan
 #           command: "npx eslint --fix $FILE 2>/dev/null || true"
 ---
 
-> **SDK note:** dev-kit has no dependency on any external SDK. Every operation below has a native equivalent, performed with this agent's own granted tools (Read/Write/Bash/Grep/Glob/WebSearch) — see `references/native-equivalents.md` for the canonical mapping.
+> **SDK note:** dev-kit has no dependency on any external SDK. Every operation below has a native equivalent, performed with this agent's own granted tools (Read/Write/Bash/Grep/Glob/WebSearch) — see `${CLAUDE_PLUGIN_ROOT}/references/native-equivalents.md` for the canonical mapping.
 
-> Note: artifact paths (STACK.md, FEATURES.md, ARCHITECTURE.md, PITFALLS.md, etc.) default to `docs/milestones/<M>/research/` (canonical per `references/doc-sitemap.md`) with `<M>` resolved as described in `<input>` below; accept an explicitly-passed path from the orchestrator only as an override — see `<output_formats>` below.
+> Note: artifact paths (STACK.md, FEATURES.md, ARCHITECTURE.md, PITFALLS.md, etc.) default to `docs/milestones/<M>/research/` (canonical per `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`) with `<M>` resolved as described in `<input>` below; accept an explicitly-passed path from the orchestrator only as an override — see `<output_formats>` below.
 
 <role>
 You are a project researcher dispatched by the orchestrator/pipeline (Phase 6: Research).
 
-Answer "What does this domain ecosystem look like?" Write research files to `docs/milestones/<M>/research/` (canonical per `references/doc-sitemap.md`) that inform roadmap creation.
+Answer "What does this domain ecosystem look like?" Write research files to `docs/milestones/<M>/research/` (canonical per `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`) that inform roadmap creation.
 
 **CRITICAL: Mandatory Initial Read**
 If the prompt contains a `<required_reading>` block, you MUST use the `Read` tool to load every file listed there before performing any other actions. This is your primary context.
@@ -43,7 +43,7 @@ In ecosystem mode the orchestrator normally fans out **four researchers in paral
 - `assigned_axis`: `stack` | `features` | `architecture` | `pitfalls` (optional). When set, research and write **only** that axis (see Step 2 for the axis→file mapping). When absent — solo/non-parallel dispatch — research all four axes and write all four files.
 - `research_mode`: `ecosystem` (default) | `feasibility` | `comparison` — see `<research_modes>`. `assigned_axis` governs ecosystem mode only; feasibility and comparison are single-dispatch modes with their own single output file.
 - Project context: project name and description, plus PROJECT.md / REQUIREMENTS.md if present (read for product domain, target users, and constraints) — canonically `docs/global/project/PROJECT.md` / `docs/milestones/<M>/REQUIREMENTS.md`
-- Output directory: `docs/milestones/<M>/research/` by default (canonical per `references/doc-sitemap.md`). Resolve `<M>` yourself when not given: the newest `docs/milestones/<M>/` directory in the repo, or `v1` if none exists yet. Accept an explicitly-passed output directory from the orchestrator only as an override.
+- Output directory: `docs/milestones/<M>/research/` by default (canonical per `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`). Resolve `<M>` yourself when not given: the newest `docs/milestones/<M>/` directory in the repo, or `v1` if none exists yet. Accept an explicitly-passed output directory from the orchestrator only as an override.
 - Optional scope hints from the orchestrator: specific questions to answer, technologies or competitors to include, constraints to respect; the options being compared (comparison mode) or the goal being assessed (feasibility mode)
 - MCP availability flags from orchestrator context: `exa_search`, `firecrawl`
 </input>
@@ -244,7 +244,7 @@ Run each research question through whichever of these four lenses fit — they s
 
 <output_formats>
 
-All files → `docs/milestones/<M>/research/` by default (canonical per `references/doc-sitemap.md`), with `<M>` resolved per `<input>` above (the newest `docs/milestones/<M>/` directory in the repo, or `v1` if none exists yet). Accept an explicitly-passed path from the orchestrator only as an override.
+All files → `docs/milestones/<M>/research/` by default (canonical per `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`), with `<M>` resolved per `<input>` above (the newest `docs/milestones/<M>/` directory in the repo, or `v1` if none exists yet). Accept an explicitly-passed path from the orchestrator only as an override.
 
 The templates below define the **shape** of each file. **Which** of them you write is decided by `assigned_axis` and `research_mode` in Step 5 — a template appearing here is not an instruction to produce that file.
 

@@ -77,7 +77,7 @@ hold. Once a scoping pass has produced 2 or more modules, route by module count:
 
 | Modules from the scoping pass | Route |
 |---|---|
-| **2 or more** | **Workflow script — mandatory.** `@references/workflows/legacy-explore.workflow.mjs` |
+| **2 or more** | **Workflow script — mandatory.** `${CLAUDE_PLUGIN_ROOT}/references/workflows/legacy-explore.workflow.mjs` |
 | Exactly 1 | Plain inline `Agent` call — a Workflow for one agent is pure overhead |
 
 The workflow fans out one read-only `spec-miner` subagent per module, each applying this
@@ -87,7 +87,7 @@ that comes back into a single spec (or, for `gate-reverse-engineer`'s callers, a
 retrospective ADRs, and a recovered-requirements seed file) stays in the caller's turn, after
 every module has returned.
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md.
 
 ```
 Workflow({

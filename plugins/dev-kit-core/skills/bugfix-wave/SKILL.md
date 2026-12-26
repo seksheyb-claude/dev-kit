@@ -125,11 +125,11 @@ Parse each finding. Extract:
 
 **If the input already carries `complexity_signals` or a declared model/effort** (e.g. a
 `findings.json` produced by `code-review-gate`, or signals copied from a plan per
-`@references/complexity-signals.md`), those are authoritative — use them directly rather
+`${CLAUDE_PLUGIN_ROOT}/references/complexity-signals.md`), those are authoritative — use them directly rather
 than re-deriving from the bug description.
 
 Otherwise, pick model and effort independently for each bug, then combine, using the
-canonical axes below (same vocabulary as `@references/complexity-signals.md`):
+canonical axes below (same vocabulary as `${CLAUDE_PLUGIN_ROOT}/references/complexity-signals.md`):
 
 **Model axis** — pick by task nature:
 
@@ -380,7 +380,7 @@ the user:
 
 | Tracks in the wave | Route |
 |---|---|
-| **2 or more** | **Workflow script — mandatory.** `@references/workflows/bugfix-wave.workflow.mjs` |
+| **2 or more** | **Workflow script — mandatory.** `${CLAUDE_PLUGIN_ROOT}/references/workflows/bugfix-wave.workflow.mjs` |
 | Exactly 1 | Plain inline `Agent` call — a Workflow for one agent is pure overhead |
 
 Invoking bugfix-wave with a bug list **is** the request for parallel execution. Never ask

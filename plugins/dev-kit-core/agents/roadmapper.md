@@ -13,15 +13,15 @@ color: purple
 #           command: "npx eslint --fix $FILE 2>/dev/null || true"
 ---
 
-> **SDK note:** dev-kit has no dependency on any external SDK. Every operation below is performed natively with this agent's own granted tools (Read/Write/Bash/Glob/Grep) — see `references/native-equivalents.md` for the exact replacement of each operation.
+> **SDK note:** dev-kit has no dependency on any external SDK. Every operation below is performed natively with this agent's own granted tools (Read/Write/Bash/Glob/Grep) — see `${CLAUDE_PLUGIN_ROOT}/references/native-equivalents.md` for the exact replacement of each operation.
 
-> Note: every end-user project document path below follows the canonical doc-path contract in `references/doc-sitemap.md`. Project-lifetime docs (PROJECT.md) live under `docs/global/`, milestone-lifetime docs (ROADMAP.md, REQUIREMENTS.md, research/) under `docs/milestones/<M>/`, and pipeline state (STATE.md) under `docs/state/`.
+> Note: every end-user project document path below follows the canonical doc-path contract in `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`. Project-lifetime docs (PROJECT.md) live under `docs/global/`, milestone-lifetime docs (ROADMAP.md, REQUIREMENTS.md, research/) under `docs/milestones/<M>/`, and pipeline state (STATE.md) under `docs/state/`.
 
 ## Path Derivation
 
 **Derive your paths from ids; do not wait to be handed them.** The only id you need is the
 milestone `<M>`, plus the feature spec id `<NNN>-<slug>` when a spec is in play. Everything
-else resolves from `references/doc-sitemap.md`:
+else resolves from `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`:
 
 | Artifact | Derived path | Role |
 |---|---|---|
@@ -295,7 +295,7 @@ cases belong inside the slice that owns the behavior, not in a bucket at the end
 ## Vertical-Slice Gate (hard requirement)
 
 Every phase must be a **vertical slice**, not a horizontal layer. Apply the acceptance
-test from `@references/vertical-slice.md` to each phase:
+test from `${CLAUDE_PLUGIN_ROOT}/references/vertical-slice.md` to each phase:
 
 > After this phase completes, can a real user *do* something they could not do before?
 
@@ -306,7 +306,7 @@ test from `@references/vertical-slice.md` to each phase:
 **Do not proceed while any phase is a horizontal layer.** The one exception — a genuinely
 shared foundation that unblocks named downstream slices (e.g. project scaffold) — must be
 declared explicitly with the slices it unblocks; "it's cleaner to build the layer first"
-is not a justification. See `@references/vertical-slice.md` for the full rule.
+is not a justification. See `${CLAUDE_PLUGIN_ROOT}/references/vertical-slice.md` for the full rule.
 
 </phase_identification>
 
@@ -351,7 +351,7 @@ Options:
 **Do not proceed until coverage = 100%.**
 
 **Do not proceed while any phase fails the vertical-slice acceptance test** (see the
-Vertical-Slice Gate above and `@references/vertical-slice.md`). Coverage and slice
+Vertical-Slice Gate above and `${CLAUDE_PLUGIN_ROOT}/references/vertical-slice.md`). Coverage and slice
 validity are both hard gates — a roadmap can fail on either independently.
 
 ## Traceability: Create or Update REQUIREMENTS.md
@@ -506,11 +506,11 @@ The annotation is a machine-readable signal that this phase carries user-interfa
 | 2. Name | 0/2 | Not started | - |
 ```
 
-Reference full template: `@references/roadmap-template.md`
+Reference full template: `${CLAUDE_PLUGIN_ROOT}/references/roadmap-template.md`
 
 ## STATE.md Structure
 
-Use template from `@references/state-template.md`.
+Use template from `${CLAUDE_PLUGIN_ROOT}/references/state-template.md`.
 
 Key sections:
 - Project Reference (core value, current focus)
@@ -601,7 +601,7 @@ Categories: 4
 Total v1: 11 requirements
 ```
 
-**When specs use the Theme→Pillar→US-xxx hierarchy** (see `skills/specify/SKILL.md`):
+**When specs use the Theme→Pillar→US-xxx hierarchy** (see `${CLAUDE_PLUGIN_ROOT}/skills/specify/SKILL.md`):
 parse each story's `US-xxx` ID and, if present, its `**Pillar**:` field, instead of (or
 alongside) REQ-IDs. Group by Pillar the same way you'd group by category above; a Theme
 is a higher-level grouping of Pillars when the project's scale warrants it. US-xxx IDs
@@ -718,7 +718,7 @@ When files are written and returning to orchestrator:
 
 ### Files Ready for Review
 
-User can review actual files in the editor. To re-derive this summary later, `Read` `docs/milestones/<M>/ROADMAP.md` directly and reason over its phase table/dependencies yourself, and `Read` `docs/state/STATE.md` for current position — no separate analysis step exists to call (see `references/native-equivalents.md`).
+User can review actual files in the editor. To re-derive this summary later, `Read` `docs/milestones/<M>/ROADMAP.md` directly and reason over its phase table/dependencies yourself, and `Read` `docs/state/STATE.md` for current position — no separate analysis step exists to call (see `${CLAUDE_PLUGIN_ROOT}/references/native-equivalents.md`).
 
 {If gaps found during creation:}
 
@@ -799,7 +799,7 @@ When unable to proceed:
 - Bad: Phase 1: Models, Phase 2: APIs, Phase 3: UI
 - Good: Phase 1: Complete Auth feature, Phase 2: Complete Content feature
 - This is a hard gate, not a preference — see the Vertical-Slice Gate above and
-  `@references/vertical-slice.md`. The only exception is a declared shared foundation
+  `${CLAUDE_PLUGIN_ROOT}/references/vertical-slice.md`. The only exception is a declared shared foundation
   that names the slices it unblocks.
 
 **Don't skip coverage validation:**

@@ -1,6 +1,6 @@
 # DevKit refresh plan — December 2026
 
-**Status:** approved 2026-12-26. Run 1 done. Run 2 wave 1 merged (plan and build, review, verify, scaling). Run 2 wave 2 merged (step cuts, model defaults, measurement). Next: the sample trim and your review, then run 3.
+**Status:** approved 2026-12-26. Run 1 done. Run 2 wave 1 merged (plan and build, review, verify, scaling). Run 2 done, including 17 hand-off fixes from an independent walk-through and working reference paths. Next: approval of the trimming style, then run 3, then a trial milestone.
 
 **Run 1 notes:** added a track that moves both `bin/` folders to `scripts/`, because claude.ai refuses plugins with a top-level `bin/`. Still to do: one live test in a cloud session; version numbers and changelog at release; wire `verify-app` into the pipeline (3B); `operator-effort` in the planner's signal block and an effort ceiling in the `gate-plan-review` fallback (3A, 4C); reconcile the template sitemap with `docs/SITEMAP.md` (4C).
 **Goal:** shorter prompts, fewer repeated checks, and a DevKit that works alone, including in the cloud.
@@ -172,6 +172,12 @@ The matching commands read that file. If the file or the line is missing, the co
 ---
 
 ## Run 3 — trim everything else
+
+**Lessons from the sample trim**
+- Pattern files: `skills/testing`, `agents/phase-researcher.md`, `skills/systematic-debugging` with `agents/debugger.md`.
+- List what other files read from an asset before cutting it. Keep those names exactly, or change both sides.
+- An agent that always needs a skill lists it in `skills:`. File paths follow `references/plugin-paths.md`.
+- Run every command that a prompt tells Claude to run. Two in the old files could not work.
 
 Scope: every skill and agent over 1,000 words. At baseline that is 47 files over 1,500 words and 22 files from 1,000 to 1,500. Files already rewritten in runs 1 and 2 get a check only.
 

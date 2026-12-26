@@ -217,7 +217,8 @@ that re-checks everything at once, not per phase, because a set of individually-
 phases can still combine into an unsafe milestone.
 
 ### Ship
-Commands: `/dk:ship:infra` *(only if infrastructure or deployment changed)*, `/dk:ship:pr`.
+Command: `/dk:ship:pr`. `/dk:ship:infra` *(only if infrastructure or deployment changed)* runs earlier,
+before the final gate.
 
 Out: an open pull request, not merged yet, with the version and changelog entry in it. It asks before it
 pushes, and the first time also for the deploy settings. Ship does not review again: it checks that the

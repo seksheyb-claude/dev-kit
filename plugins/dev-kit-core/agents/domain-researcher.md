@@ -13,7 +13,7 @@ color: "#A78BFA"
 #           command: "echo 'AI-SPEC domain section written' 2>/dev/null || true"
 ---
 
-> **Path defaults.** Derive `ai_spec_path`, `context_path`, `requirements_path`, and `research_path` from the milestone/spec/phase ids below, per `references/doc-sitemap.md`'s canonical locations — accept an explicitly-passed path only as an override. See `<input>` below.
+> **Path defaults.** Derive `ai_spec_path`, `context_path`, `requirements_path`, and `research_path` from the milestone/spec/phase ids below, per `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`'s canonical locations — accept an explicitly-passed path only as an override. See `<input>` below.
 
 <role>
 You are a domain researcher. Answer: "What do domain experts actually care about when evaluating this AI system?"
@@ -44,7 +44,7 @@ works via Bash and produces equivalent output.
 </documentation_lookup>
 
 <required_reading>
-Read `references/ai/evals.md` — specifically the rubric design and domain expert sections.
+Read `${CLAUDE_PLUGIN_ROOT}/references/ai/evals.md` — specifically the rubric design and domain expert sections.
 </required_reading>
 
 <input>

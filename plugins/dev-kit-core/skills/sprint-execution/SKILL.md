@@ -62,7 +62,7 @@ commits to lose.
 
 **Model and effort** come from the map's columns, which the plan gate has checked. Pass `inherit`
 to the script as it is; on an inline call, leave `model` out. For a row without values, judge its signals
-with `@references/complexity-signals.md` and pass the result.
+with `${CLAUDE_PLUGIN_ROOT}/references/complexity-signals.md` and pass the result.
 
 **Two or more tracks: use the workflow script.** A plan with a map is the request for it.
 
@@ -109,7 +109,7 @@ Rules for every builder:
 - Run each task's `<verify>` and the project's tests, and report the exact command and its result. For
   a `tdd="true"` task, write the failing test first.
 - Commit each task on the track branch.
-- Before returning, commit the report and the SUMMARY (`@references/summary-template.md`). The worktree
+- Before returning, commit the report and the SUMMARY (`${CLAUDE_PLUGIN_ROOT}/references/summary-template.md`). The worktree
   is deleted on return, and anything not committed goes with it.
 - Leave the state file, roadmap, ledger and metrics alone.
 - At an `Ask first` item or checkpoint, commit what is done and return `NEEDS_CONTEXT` with the question.

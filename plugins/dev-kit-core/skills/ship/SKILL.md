@@ -76,7 +76,7 @@ Run `review-coverage.mjs <base>` (a bare command). It prints JSON; its header ex
 - **`uncovered` and `uncommitted` are empty** → go on. The PR body names `records`.
 - **Otherwise** → run `code-review-gate` once, in single mode, with `diff_base` set to `reviewBase` and, on a milestone branch, `phase_dir` set to the last phase's folder, so that the next run finds its record. Tell it which commits and files are not covered, and to review those and the code they touch. Outside the pipeline there are no records, so this reviews the whole branch.
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md.
 
 An open P0 or P1, in `openFindings` or from this run, is a **STOP**: show it and ask. So is a reviewer that failed or did not finish; never count that as clean. List P2 and below in the PR body.
 

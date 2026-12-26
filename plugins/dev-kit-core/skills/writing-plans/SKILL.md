@@ -24,7 +24,7 @@ only when one is passed to you.
 Plan size follows the work. One plan is one builder's job in one worktree, and a task is a piece with
 its own check. Split when a piece can run in parallel on different files, must land before another, or
 could be rejected without the rest. Keep setup, config and docs in the task that needs them. Follow
-`@references/vertical-slice.md`: each plan leaves something usable, not a layer.
+`${CLAUDE_PLUGIN_ROOT}/references/vertical-slice.md`: each plan leaves something usable, not a layer.
 
 ## Plan body
 
@@ -84,7 +84,7 @@ Agents read these tags, so keep all of them.
 - **`<done>`**: the results that make the goal true, including the edge cases that matter here.
 - **`<interfaces>`** (optional): exact names and types this task takes from, or gives to, another
   task. Builders see only their own brief, so state anything two plans must agree on.
-- **`<complexity_signals>`**: the vocabulary in `@references/complexity-signals.md`, judged from the
+- **`<complexity_signals>`**: the vocabulary in `${CLAUDE_PLUGIN_ROOT}/references/complexity-signals.md`, judged from the
   work, not from the model you would like. If the operator named an effort for this work, append
   `; operator-effort: <level>`; otherwise leave the key out.
 

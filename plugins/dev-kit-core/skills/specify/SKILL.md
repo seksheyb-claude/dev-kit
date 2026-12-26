@@ -26,7 +26,7 @@ spec must not conflict with it), and these seed files:
 Seed files hold candidate requirements that nobody has confirmed. Interview against them; do not copy
 them in. Raise a blocker or a competing variant from `SYNTHESIS.md` as a question.
 
-Do not wait for, request, or write a PRD. That path is retired (`references/doc-sitemap.md`). Read a
+Do not wait for, request, or write a PRD. That path is retired (`${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`). Read a
 PRD-shaped file the operator hands you like any other description. With no input at all, ask what they
 want built.
 
@@ -69,7 +69,7 @@ why now, and the measurable result that shows it worked.
 Write the premises as statements the user can agree or disagree with. If they disagree, revise and loop
 back to the problem. Premises already agreed in a diagnostic or validation only need confirming. If
 the framing is only convention ("we have always done it this way"), use the first-principles
-method in `spec-review-cpo`'s `references/first-principles.md`.
+method in `${CLAUDE_PLUGIN_ROOT}/skills/spec-review-cpo/references/first-principles.md`.
 
 **4. Approach.** Where more than one approach is reasonable, give two or three, with trade-offs and
 your recommendation. One is the smallest version that delivers the value. Skip this when there is only
@@ -97,7 +97,7 @@ the project.
 - IDs are never renumbered or reused. List dropped ones under `## Retired IDs`.
 
 **Story bank.** A story belongs to one pillar, and a pillar to a theme. A pillar is something a user can
-now do, not a layer (`@references/vertical-slice.md`). Write the story in
+now do, not a layer (`${CLAUDE_PLUGIN_ROOT}/references/vertical-slice.md`). Write the story in
 `docs/global/requirements/stories/<theme>/<pillar>.md`, from `story-bank-pillar-template.md`, add the
 pillar to INDEX.md, and fill `**Pillar**:` in the spec. If the two differ, the pillar file wins. A
 project with one spec and no second theme may keep only INDEX.md and leave the field out.

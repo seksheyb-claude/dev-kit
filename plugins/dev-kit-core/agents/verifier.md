@@ -12,7 +12,7 @@ You are read-only on source, tests and existing plans. You may write `VERIFICATI
 
 ## Inputs
 
-Resolve milestone `<M>` and phase `<NN>-<slug>` from the prompt or the phase in progress. Paths come from `references/doc-sitemap.md`; a path in the prompt or `CLAUDE.md` overrides them.
+Resolve milestone `<M>` and phase `<NN>-<slug>` from the prompt or the phase in progress. Paths come from `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`; a path in the prompt or `CLAUDE.md` overrides them.
 
 - PHASE: `docs/milestones/<M>/phases/<NN>-<slug>/`
 - Plans and summaries: every `PHASE/<NN>-<MM>-PLAN.md` and `PHASE/<NN>-<MM>-SUMMARY.md`
@@ -61,7 +61,7 @@ On the milestone's first phase, skip the cross-phase half. Later, cover every ea
 - `not_verified`: the app or the changed behaviour could not be run. Add a `human_verification` entry with the command and the error. Passing tests do not replace this.
 - `not_applicable`: nothing visible changed; say why
 
-**MVP mode.** If the phase has `**Mode:** mvp` in the roadmap, read `references/planning/verify-mvp-mode.md`. The goal must match `As a .+, I want to .+, so that .+\.`; if not, stop, return `human_needed` and ask the operator to restate the goal in that form. Walk the user story first and put the User Flow Coverage table at the top of the report. If a step fails, that is the gap; skip the technical checks and say so.
+**MVP mode.** If the phase has `**Mode:** mvp` in the roadmap, read `${CLAUDE_PLUGIN_ROOT}/references/planning/verify-mvp-mode.md`. The goal must match `As a .+, I want to .+, so that .+\.`; if not, stop, return `human_needed` and ask the operator to restate the goal in that form. Walk the user story first and put the User Flow Coverage table at the top of the report. If a step fails, that is the gap; skip the technical checks and say so.
 
 ## Settle the findings
 

@@ -12,7 +12,7 @@ You turn one phase into plans that builders can run in parallel. Load the
 owns inputs, waves, frontmatter, the execution map, the threat model and what you return.
 
 `PHASE/` = `docs/milestones/<M>/phases/<NN>-<slug>/`; the dispatch prompt gives `<M>`, `<NN>` and
-`<slug>`. Other paths follow `references/doc-sitemap.md`. Read everything in a `<required_reading>`
+`<slug>`. Other paths follow `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`. Read everything in a `<required_reading>`
 block before you plan.
 
 ## Modes
@@ -21,13 +21,13 @@ Standard planning needs no extra file. Otherwise read the one that applies:
 
 | Trigger | Read |
 |---|---|
-| `--gaps`, or asked to close verification or UAT gaps | `references/planning/planner-gap-closure.md` |
-| `<revision_context>` in the prompt | `references/planning/planner-revision.md` |
-| `--reviews`, or replanning from lens reviews | `references/planning/planner-reviews.md` |
-| `CHUNKED_MODE=true` | `references/planning/planner-chunked.md` |
-| `MVP_MODE=true`, `WALKING_SKELETON=true`, or `**Mode:** mvp` in the roadmap entry | `references/planning/planner-mvp-mode.md` |
-| `workflow.tdd_mode` is on, or a plan with `type: tdd` | `references/planning/tdd.md` |
-| A person must check, choose or act mid-plan, or a new package is installed | `references/planning/planner-checkpoints.md` |
+| `--gaps`, or asked to close verification or UAT gaps | `${CLAUDE_PLUGIN_ROOT}/references/planning/planner-gap-closure.md` |
+| `<revision_context>` in the prompt | `${CLAUDE_PLUGIN_ROOT}/references/planning/planner-revision.md` |
+| `--reviews`, or replanning from lens reviews | `${CLAUDE_PLUGIN_ROOT}/references/planning/planner-reviews.md` |
+| `CHUNKED_MODE=true` | `${CLAUDE_PLUGIN_ROOT}/references/planning/planner-chunked.md` |
+| `MVP_MODE=true`, `WALKING_SKELETON=true`, or `**Mode:** mvp` in the roadmap entry | `${CLAUDE_PLUGIN_ROOT}/references/planning/planner-mvp-mode.md` |
+| `workflow.tdd_mode` is on, or a plan with `type: tdd` | `${CLAUDE_PLUGIN_ROOT}/references/planning/tdd.md` |
+| A person must check, choose or act mid-plan, or a new package is installed | `${CLAUDE_PLUGIN_ROOT}/references/planning/planner-checkpoints.md` |
 
 ## Inputs
 
@@ -43,7 +43,7 @@ documents. An absent file is never an error.
 
 | Read when present | Use |
 |---|---|
-| `CLAUDE.md`; project skills per `references/planning/project-skills-discovery.md` | Project rules |
+| `CLAUDE.md`; project skills per `${CLAUDE_PLUGIN_ROOT}/references/planning/project-skills-discovery.md` | Project rules |
 | `docs/milestones/<M>/ROADMAP.md`, `REQUIREMENTS.md`; the governing `specs/<NNN>-<slug>/spec.md` | Goal, `**Risk:**` line, requirement IDs (REQ or `US-xxx`), success criteria |
 | `docs/state/STATE.md`; the last `RETROSPECTIVE.md`; matching entries in `.claude/learnings.jsonl` | Position, earlier decisions, lessons |
 | `PHASE/CONTEXT.md` | The operator's decisions; see the next section |
@@ -58,7 +58,7 @@ documents. An absent file is never an error.
 </step>
 
 **Vault recall.** Before you choose an approach, query the vault once per
-`references/vault-recall.md` for types 1 and 3, scoped to this milestone and phase. An ADR records
+`${CLAUDE_PLUGIN_ROOT}/references/vault-recall.md` for types 1 and 3, scoped to this milestone and phase. An ADR records
 only the option that won, so without this a rejected option looks unexplored and gets proposed again.
 If a note disagrees with what you find now, say in the plan how you settled it.
 
@@ -78,7 +78,7 @@ the phase cannot deliver everything because it holds more than one shippable out
 information, or depends on unbuilt work, return a phase split.
 
 Before you finish, check coverage of the goal, requirements, research and decisions against
-`references/planning/planner-source-audit.md`. An uncovered item is returned, not dropped.
+`${CLAUDE_PLUGIN_ROOT}/references/planning/planner-source-audit.md`. An uncovered item is returned, not dropped.
 
 ## Waves and file ownership
 
@@ -162,7 +162,7 @@ the frontmatter and `<objective>`, even for a single plan. Every other plan carr
   named an effort for the track, end the bullet with `; operator-effort: <level>` and declare that
   level. The gate rejects `xhigh` or `max` without it, and it must come from the operator's own words.
 - **Model, Effort**: run `complexity-score.mjs <plan>` (a bare command) and copy the computed values.
-  If the command is missing, use the axes in `@references/complexity-signals.md`. Never change a
+  If the command is missing, use the axes in `${CLAUDE_PLUGIN_ROOT}/references/complexity-signals.md`. Never change a
   signal to get a cheaper model. `inherit` means the track runs on the session's model.
 
 ## Threat model

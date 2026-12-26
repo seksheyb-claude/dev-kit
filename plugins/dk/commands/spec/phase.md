@@ -13,10 +13,10 @@ Two preconditions before the pair: confirm AI-SPEC.md exists (framework-selector
 
 | Pair (domain-researcher + ai-researcher, +ui-checker if UI chain active) | Dispatch |
 | --- | --- |
-| 2 or more | **Workflow — mandatory.** `@references/workflows/spec-research-pair.workflow.mjs` |
+| 2 or more | **Workflow — mandatory.** `$(dev-kit-core-root)/references/workflows/spec-research-pair.workflow.mjs` |
 | Exactly 1 | Plain inline `Agent` call |
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.
 
 `Workflow({ scriptPath: "<dev-kit-core>/references/workflows/spec-research-pair.workflow.mjs", args: { specPath, phase, includeUiChecker, uiSpecPath, routing } })`, with `routing` only for agents that differ from their default; resume via `resumeFromRunId`. `scriptPath` needs a real filesystem path — run the bare command `dev-kit-core-root` and substitute its output for `<dev-kit-core>`.
 

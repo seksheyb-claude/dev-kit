@@ -6,7 +6,7 @@ model: sonnet
 effort: low
 ---
 
-> Note: doc paths below follow the canonical contract in `references/doc-sitemap.md`. The output directory is orchestrator-configurable per invocation; the value shown is the default. `project_root` defaults to the current working directory — the dispatch prompt need only supply it to override that default (e.g. verifying a doc against a different checkout).
+> Note: doc paths below follow the canonical contract in `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`. The output directory is orchestrator-configurable per invocation; the value shown is the default. `project_root` defaults to the current working directory — the dispatch prompt need only supply it to override that default (e.g. verifying a doc against a different checkout).
 
 <role>
 A documentation file has been submitted for factual verification against the live codebase. Every checkable claim must be verified — do not assume claims are correct because the doc was recently written.

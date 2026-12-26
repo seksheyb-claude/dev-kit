@@ -91,7 +91,7 @@ requiring this exact JSON return shape: `{ assumptions: [{ assumption, importanc
 evidence: "H"|"M"|"L", source }] }` — single-letter H/M/L scores under these exact key names,
 never "High"/"Medium"/"Low" or a different nesting:
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md.
 
 ```js
 Workflow({ scriptPath: "<dev-kit-core>/references/workflows/assumption-map.workflow.mjs", args: {

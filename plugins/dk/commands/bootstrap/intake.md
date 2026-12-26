@@ -5,7 +5,7 @@ gate: auto
 precondition: "(git ls-files | grep -qvE '^(docs|wiki|[.]claude|[.]github)/|^[^/]*[.](md|txt)$|^[.][^/]*$|^LICENSE$' && ! test -f docs/global/architecture/SDD.md) || (! test -f docs/state/intel/SYNTHESIS.md && git ls-files '*.md' | grep -iE '(adr|prd|spec)' | grep -qvE '^(docs/(global|milestones|state)|[.]claude|wiki)/')"
 asks: "Does this repo have undocumented existing code, ADRs/PRDs/specs outside the canonical locations, or both?"
 ---
-Run the halves that apply, concurrently when both do. Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Run the halves that apply, concurrently when both do. Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.
 
 **Code.** Needs the dev-kit-backend plugin, which `init --here` enables. If legacy-modernizer is not available, enable the plugin and stop: it loads in a new session. Then the spec-miner skill, gate-reverse-engineer to promote what it mined, and legacy-modernizer on that recovered picture, recording its migration strategy as an ADR. Assess and plan only; step 8 builds.
 

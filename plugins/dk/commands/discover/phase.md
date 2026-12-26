@@ -13,7 +13,7 @@ Use the context-restore skill. Take the level from the phase's `**Risk:**` line 
 
 **`high`:** wave 1 is four `codebase-mapper`s, the `assumptions-analyzer` and the `phase-researcher`. Fold the results into the phase context, then run wave 2: the `pattern-mapper`, and one `advisor-researcher` per open decision. Above 5 decisions, keep the 4 with the highest blast radius and combine the rest into the fifth.
 
-Two or more agents in a wave go through its Workflow; one is an inline `Agent` call. Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Two or more agents in a wave go through its Workflow; one is an inline `Agent` call. Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.
 ```js
 Workflow({ scriptPath: "<dev-kit-core>/references/workflows/discovery-map.workflow.mjs", args: { phase: "<NN>", risk, calibrationTier, roadmapPath, phaseDescription, mapperFoci, research, milestone, scopePaths, routing } })   // `dev-kit-core-root` prints <dev-kit-core>; calibrationTier from CLAUDE.md, else "standard"; mapperFoci (tech | arch | quality | concerns) and research (boolean) size a normal phase
 Workflow({ scriptPath: "<dev-kit-core>/references/workflows/discovery-research.workflow.mjs", args: { phase: "<NN>", grayAreas: [{ name, description }], phaseContext, projectContext, calibrationTier, routing } })   // routing: only agents that differ from their default

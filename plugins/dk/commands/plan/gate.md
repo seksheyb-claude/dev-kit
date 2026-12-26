@@ -10,7 +10,7 @@ Use the level on the phase's `**Risk:**` line in the roadmap. If the line is mis
 
 Two members, gate-plan-review and the analyze pass, always run together through the Workflow script. Wave 1 does not start until it returns `gate_passed: true`; a gate that ran and returned nothing has not passed. Commit the review files, and any plan you fix before running it again.
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.
 
 ```js
 Workflow({ scriptPath: "<dev-kit-core>/references/workflows/plan-gate.workflow.mjs", args: { phase: "<NN>", planPath, roadmapPath, sddPath, adrDir, specPath, graphifyPath,   // all required; planPath is an array of every PHASE/<NN>-*-PLAN.md; graphifyPath may be "none"

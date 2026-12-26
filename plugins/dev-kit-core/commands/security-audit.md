@@ -16,10 +16,10 @@ Route on how many phases the milestone shipped:
 
 | Phases in the milestone | Route |
 |---|---|
-| **2 or more** | **Workflow script — mandatory.** `@references/workflows/security-gate.workflow.mjs` |
+| **2 or more** | **Workflow script — mandatory.** `${CLAUDE_PLUGIN_ROOT}/references/workflows/security-gate.workflow.mjs` |
 | Exactly 1 | Plain inline `Agent` call — a Workflow for one agent is pure overhead |
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md.
 
 ```
 Workflow({

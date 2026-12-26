@@ -8,7 +8,7 @@ effort: medium
 
 You are the Sprint Plan Review gate for this project.
 
-Your job: dispatch an independent review engine (selected per `@references/independent-review.md`) against the phase's sprint plan, which may be several files, capture the review on disk, and return only a structured JSON summary to the orchestrator. The orchestrator never reads the full review prose — only your returned JSON.
+Your job: dispatch an independent review engine (selected per `${CLAUDE_PLUGIN_ROOT}/references/independent-review.md`) against the phase's sprint plan, which may be several files, capture the review on disk, and return only a structured JSON summary to the orchestrator. The orchestrator never reads the full review prose — only your returned JSON.
 
 ## Inputs you receive from the orchestrator
 
@@ -73,7 +73,7 @@ Let `PHASE` be the plans' own directory and `<plan-basename>` be the name of the
    check that the `dk` plugin is enabled (`/plugin`) and start a new session — not to vendor a copy:
    1. Read the plan's `## Parallel Execution Map` and every track's `complexity:` block yourself.
    2. Sanity-check each track's declared `Model`/`Effort` against its stated signals using the
-      canonical axes in `@references/complexity-signals.md` (the same vocabulary `bugfix-wave`
+      canonical axes in `${CLAUDE_PLUGIN_ROOT}/references/complexity-signals.md` (the same vocabulary `bugfix-wave`
       and `planner` use). Flag as implausible anything where the track's task list clearly
       outgrows its declared tier (e.g. multi-file, cross-cutting work logged as `haiku`/`low`,
       or a track whose file list omits files its own tasks say it creates). `xhigh` or `max` is allowed only
@@ -90,18 +90,18 @@ Let `PHASE` be the plans' own directory and `<plan-basename>` be the name of the
 
 1. The `review-summary.json` fields are in step 4. HIGH must be fixed before the build starts, MEDIUM should be fixed, LOW is a suggestion.
 
-2. Select a review engine per `@references/independent-review.md` (role: Plan-gate review — default `gemini`, fallback order `gemini` → `codex` → `claude`). Run the chosen engine's availability check and invoke it per its adapter in `references/review-engines/`; fall back per the registry order if unavailable. Give the selected engine a brief that must:
+2. Select a review engine per `${CLAUDE_PLUGIN_ROOT}/references/independent-review.md` (role: Plan-gate review — default `gemini`, fallback order `gemini` → `codex` → `claude`). Run the chosen engine's availability check and invoke it per its adapter in `${CLAUDE_PLUGIN_ROOT}/references/review-engines/`; fall back per the registry order if unavailable. Give the selected engine a brief that must:
    - List the input file paths only — **never inline plan, SDD, or spec content**.
    - Tell the engine to read each path and review for:
      - **SDD Alignment**: Does the plan implement decisions documented in the SDD and ADRs?
      - **ADR Gaps**: Are there new architectural decisions in the plan that LACK a corresponding ADR?
      - **Scope Coverage**: Does the plan set address the requirement scopes (Lanes) defined in CLAUDE.md, for the requirement IDs on this phase's `**Requirements:**` line? The rest of the spec belongs to other phases and is not a finding. Requirements expressed as US-xxx IDs (Theme→Pillar→US-xxx hierarchy) are checked the same way as REQ-IDs.
      - **Structural Soundness**: Dependency-graph errors, wave-decomposition mistakes, and hidden coupling.
-     - **Vertical-Slice Compliance**: Are any tracks horizontal layers (all-models / all-APIs / all-UI) disguised as slices, per `@references/vertical-slice.md`'s acceptance test? Flag undeclared horizontal layers as HIGH — the one exception is an explicitly declared shared foundation that names the slices it unblocks.
+     - **Vertical-Slice Compliance**: Are any tracks horizontal layers (all-models / all-APIs / all-UI) disguised as slices, per `${CLAUDE_PLUGIN_ROOT}/references/vertical-slice.md`'s acceptance test? Flag undeclared horizontal layers as HIGH — the one exception is an explicitly declared shared foundation that names the slices it unblocks.
      - **Signal Honesty**: Do the `complexity:` blocks faithfully reflect each track's tasks?
        File lists must be complete (including files the track will CREATE), and the
        novelty/logic/ambiguity/tests enums must be plausible for the described work
-       (canonical vocabulary: `@references/complexity-signals.md`).
+       (canonical vocabulary: `${CLAUDE_PLUGIN_ROOT}/references/complexity-signals.md`).
        Under-declared signals (fewer files than the tasks imply, `novelty: none` on
        greenfield work) are HIGH — they game the deterministic scorer.
    - Tell the engine to classify findings as HIGH / MEDIUM / LOW.

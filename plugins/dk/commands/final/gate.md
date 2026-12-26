@@ -8,10 +8,10 @@ Ask me up front and stop for the answers: did any phase ship UI; is there a deve
 
 | Lane-wave units (the security half counts as one) | Dispatch |
 | --- | --- |
-| **2 or more** | **Workflow script — mandatory.** `@references/workflows/final-gate-lanes.workflow.mjs` |
+| **2 or more** | **Workflow script — mandatory.** `$(dev-kit-core-root)/references/workflows/final-gate-lanes.workflow.mjs` |
 | Exactly 1 | Plain inline `Agent` call — a Workflow for one agent is pure overhead |
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.
 
 ```js
 Workflow({ scriptPath: "<dev-kit-core>/references/workflows/final-gate-lanes.workflow.mjs", args: {   // run the bare command dev-kit-core-root and substitute its output for <dev-kit-core>

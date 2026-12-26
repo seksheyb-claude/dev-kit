@@ -331,7 +331,7 @@ Use skill name only, with explicit requirement markers:
 - ✅ Good: `**REQUIRED SUB-SKILL:** Use dev-kit-core:testing`
 - ✅ Good: `**REQUIRED BACKGROUND:** You MUST understand systematic-debugging`
 - ❌ Bad: `See skills/testing` (unclear if required)
-- ❌ Bad: `@skills/testing/SKILL.md` (force-loads, burns context)
+- ❌ Bad: `${CLAUDE_PLUGIN_ROOT}/skills/testing/SKILL.md` (force-loads, burns context)
 
 **Why no @ links:** `@` syntax force-loads files immediately, consuming 200k+ context before you need them.
 

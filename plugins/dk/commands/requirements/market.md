@@ -8,4 +8,4 @@ asks: "Is a product-direction, sizing, or competitive call genuinely open?"
 Use the market-researcher agent for milestone <M>, naming its focus: market-sizing, competitive, or
 trends. It can run beside the assumption-mapping skill; they write different files. It must return
 before the scope gate, which reads its report. Commit the report.
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.

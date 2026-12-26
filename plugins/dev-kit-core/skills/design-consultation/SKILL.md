@@ -44,7 +44,7 @@ user Claude Design is required before this skill can produce anything.
 **Resolve the Claude Design system binding.** `design-consultation` is the **only** skill that
 does this resolution — the resulting `claude_design_system_id` field in `DESIGN.md` is the
 binding contract that any downstream tooling requiring a bound design system reads, and such
-tooling stops if the field is missing, per `@references/claude-design-mcp-protocol.md`. Run its
+tooling stops if the field is missing, per `${CLAUDE_PLUGIN_ROOT}/references/claude-design-mcp-protocol.md`. Run its
 Step 0 now, before anything else:
 
 1. Check DESIGN.md for a stored `claude_design_system_id`. If present, skip to the bound-system
@@ -253,7 +253,7 @@ rest of the system.
 ## Phase 5: Design System Preview (default ON)
 
 Generate a polished preview in Claude Design — this is the first visual artifact the skill
-produces, and it must be beautiful. Follow `@references/claude-design-mcp-protocol.md` in full:
+produces, and it must be beautiful. Follow `${CLAUDE_PLUGIN_ROOT}/references/claude-design-mcp-protocol.md` in full:
 ask the model-selection question, then **always** dispatch the actual generation via the Agent
 tool with the chosen model (`sonnet` / `opus` / `fable`) — never run it inline regardless of
 which model the current session happens to be. Give the dispatched subagent everything it needs
@@ -349,7 +349,7 @@ three different coffee levels.
 **Confirm concepts** with the user before building (adjust / add / drop, max 2 rounds).
 
 **Build the variants:** same delivery as Phase 5 (Claude Design MCP, per
-`@references/claude-design-mcp-protocol.md`) — ask the model-selection question once up front;
+`${CLAUDE_PLUGIN_ROOT}/references/claude-design-mcp-protocol.md`) — ask the model-selection question once up front;
 non-interactively, default to Sonnet without blocking (protocol Step 1). That answer, plus every
 variant's fully-rendered subagent prompt (Claude Design project id/binding, the concept's approved
 brief or tokens, `.dc.html` delivery steps, the verify loop, the self-gate check, and the exact
@@ -360,7 +360,7 @@ Same quality bar as the Phase 5 preview.
 - **Exactly 1 confirmed concept:** this is not Shotgun mode after all — dispatch that one
   subagent inline with a plain Agent call.
 - **2 or more confirmed concepts:** dispatch is mandatory via the workflow script.
-  Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+  Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md.
   The operator's Step-1 model (`operatorModel`) wins.
   ```js
   Workflow({ scriptPath: "<dev-kit-core>/references/workflows/design-variants.workflow.mjs", args: {
@@ -468,7 +468,7 @@ DESIGN.md now has `claude_design_system_id` set — any downstream tooling that 
 design system has what it needs to proceed.
 
 **When no design system was bound (the full proposal flow ran):** before final confirmation,
-follow `@references/claude-design-mcp-protocol.md`'s "Manual design-system creation" section —
+follow `${CLAUDE_PLUGIN_ROOT}/references/claude-design-mcp-protocol.md`'s "Manual design-system creation" section —
 compose the paste-ready prompt from this session's approved decisions (aesthetic, typography,
 colors, spacing, motion, seed component templates), show it in chat, and save it to
 `docs/state/tmp/claude-design-system-prompt.md`. Tell the user: paste this into Claude Design

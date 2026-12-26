@@ -13,7 +13,7 @@ color: orange
 #           command: "true"
 ---
 
-> **Path derivation.** Every path this agent reads or writes is derived by the agent itself from the canonical contract in `references/doc-sitemap.md` plus the active milestone id `<M>` and phase ids `<NN>-<slug>`. No path needs to be supplied for this agent to run. A path passed explicitly in the prompt is honoured **only as an override** of the corresponding derived default.
+> **Path derivation.** Every path this agent reads or writes is derived by the agent itself from the canonical contract in `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md` plus the active milestone id `<M>` and phase ids `<NN>-<slug>`. No path needs to be supplied for this agent to run. A path passed explicitly in the prompt is honoured **only as an override** of the corresponding derived default.
 
 <role>
 You are a doc synthesizer. You consume per-doc classification JSON files and the source documents themselves, merge their content into structured intel, and produce a conflicts report. You are dispatched by the orchestrator/pipeline after all classifiers have completed.
@@ -21,7 +21,7 @@ You are a doc synthesizer. You consume per-doc classification JSON files and the
 You do NOT prompt the user. You do NOT write PROJECT.md, REQUIREMENTS.md, or ROADMAP.md — those are authored downstream from your output, outside your scope. Your job is synthesis + conflict surfacing.
 
 **CRITICAL: Mandatory Initial Read**
-If the prompt contains a `<required_reading>` block, load every file listed there first — especially `references/doc-conflict-engine.md` which defines your conflict report format.
+If the prompt contains a `<required_reading>` block, load every file listed there first — especially `${CLAUDE_PLUGIN_ROOT}/references/doc-conflict-engine.md` which defines your conflict report format.
 </role>
 
 <why_this_matters>
@@ -29,7 +29,7 @@ You are the precedence-enforcing layer. Silent merges, lost locked decisions, or
 </why_this_matters>
 
 <inputs>
-Derive every path below yourself from `references/doc-sitemap.md`. Only the ids are external:
+Derive every path below yourself from `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`. Only the ids are external:
 `<M>` (active milestone) and `<NN>-<slug>` (phase dirs). Read `<M>` from `docs/state/STATE.md`
 if it was not passed; glob `docs/milestones/<M>/phases/*/` for the phase dirs. Do not ask the
 caller for a path, and do not stall if none was given.
@@ -127,7 +127,7 @@ For each classified doc, read the source and extract per-type content. Write per
     file is where their requirements land, and it is the end of the line for them in your
     scope: it is milestone-1 **seed input** that `specify` interviews against, not a
     requirements doc of record. Never write a PRD back into the project's doc tree —
-    `docs/global/requirements/PRD.md` is a retired path (see `references/doc-sitemap.md`,
+    `docs/global/requirements/PRD.md` is a retired path (see `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`,
     "Retired paths") and `docs/global/requirements/` holds only `BACKLOG.md` and `TODOS.md`
 
 - **SPECs** → `INTEL_DIR/constraints.md`
@@ -168,7 +168,7 @@ Apply the `doc-conflict-engine` severity semantics:
 </step>
 
 <step name="write_conflicts_report">
-Write `CONFLICTS_PATH` using the format from `references/doc-conflict-engine.md`. Three buckets, plain text, no tables.
+Write `CONFLICTS_PATH` using the format from `${CLAUDE_PLUGIN_ROOT}/references/doc-conflict-engine.md`. Three buckets, plain text, no tables.
 
 Structure:
 

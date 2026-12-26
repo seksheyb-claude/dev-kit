@@ -8,7 +8,7 @@ color: cyan
 ---
 
 > Note: default artifact paths are derived from the milestone id `<M>` per
-> `references/doc-sitemap.md` — `docs/global/project/PROJECT.md`,
+> `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md` — `docs/global/project/PROJECT.md`,
 > `docs/milestones/<M>/REQUIREMENTS.md`, and the output
 > `docs/milestones/<M>/research/MARKET.md`. If the caller passes an explicit path for any of
 > these, use it as an override instead of the derived default — see `<input>` and
@@ -27,7 +27,7 @@ If no `focus` is provided, run a combined scan: a lighter pass over all three le
 
 <input>
 - `focus`: market-sizing | competitive | trends (optional, see above)
-- Project context: PROJECT.md / REQUIREMENTS.md if present (read for product domain, target users, and constraints) — default to `docs/global/project/PROJECT.md` and `docs/milestones/<M>/REQUIREMENTS.md` per `references/doc-sitemap.md`; if the caller passes an explicit path for either, use it as an override instead
+- Project context: PROJECT.md / REQUIREMENTS.md if present (read for product domain, target users, and constraints) — default to `docs/global/project/PROJECT.md` and `docs/milestones/<M>/REQUIREMENTS.md` per `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`; if the caller passes an explicit path for either, use it as an override instead
 - Optional scope hints from the orchestrator: geography, segment, competitor list, time horizon
 </input>
 
@@ -97,7 +97,7 @@ Communicate uncertainty honestly: probability language, timeline ranges, and wha
 ## Output: MARKET.md
 
 Write to `docs/milestones/<M>/research/MARKET.md` by default (canonical location per
-`references/doc-sitemap.md`, `<M>` = the current milestone id); if the caller passes an
+`${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`, `<M>` = the current milestone id); if the caller passes an
 explicit output path, use it as an override instead:
 
 ```markdown

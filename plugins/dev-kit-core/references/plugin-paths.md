@@ -62,17 +62,23 @@ Workflow({ scriptPath: "$(dev-kit-core-root)/references/workflows/plan-review.wo
 Run the helper and substitute the value; do not pass the literal `$(…)` string through to a tool
 that does not run a shell.
 
-## Form 3 — same-plugin references: cite them plugin-relative
+## Form 3 — same-plugin files: `${CLAUDE_PLUGIN_ROOT}/…`
 
-Inside one plugin, never spell out a `plugins/<name>/…` path at all. Agents and skills cite their
-own plugin's files with the `@references/…` form, and reach their own plugin's skills by **skill
-id**:
+Claude Code replaces `${CLAUDE_PLUGIN_ROOT}` with the real path in agent, skill and command text. A bare
+`references/…` path in an agent or command resolves against the project instead, and the file is not
+found.
 
 ```
-@references/doc-sitemap.md
-@references/complexity-signals.md
-dev-kit-core:writing-plans          <- a skill, invoked by id, never by SKILL.md path
+${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md
+references/interview.md             <- only in a SKILL.md, for a file in that skill's own folder
+dev-kit-core:writing-plans          <- a skill, by id; an agent that always needs one lists it in `skills:`
 ```
+
+From another plugin, use Form 2: `$(dev-kit-core-root)/references/model-routing.md`. The variable is not
+replaced in files that Claude opens itself, such as a reference that names another reference.
+
+Reading plugin files needs permission outside auto mode. The scaffolded `settings.json` allows
+`Read(~/.claude/plugins/**)`.
 
 ## Where a repo-relative `plugins/…` path is still correct
 

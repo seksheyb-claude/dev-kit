@@ -284,12 +284,12 @@ The route is decided by chunk count. It is not a preference, and it is not a que
 
 | Uncached chunks | Route |
 |---|---|
-| **2 or more** | **Workflow script — mandatory.** `@references/workflows/graphify-extract.workflow.mjs` |
+| **2 or more** | **Workflow script — mandatory.** `${CLAUDE_PLUGIN_ROOT}/references/workflows/graphify-extract.workflow.mjs` |
 | Exactly 1 | Plain inline `Agent` call — a Workflow for one agent is pure overhead |
 
 **IMPORTANT - subagent type:** Always use `subagent_type="general-purpose"` (the Workflow script sets `agentType: "general-purpose"` itself, on every chunk). Do NOT use `Explore` - it is read-only and cannot write chunk files to disk, which silently drops extraction results. General-purpose has Write and Bash access which the subagent needs.
 
-Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md.
 
 **Workflow route (2+ chunks).** B0's cache filtering and B1's chunk splitting complete in your turn first — the script carries zero judgment. Render each chunk's prompt in full (FILE_LIST, CHUNK_NUM, TOTAL_CHUNKS and DEEP_MODE all substituted), then hand every chunk over in one call:
 

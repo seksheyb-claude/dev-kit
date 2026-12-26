@@ -17,6 +17,5 @@ license: MIT
 ## Traps
 
 - With adaptive execution, fix skew and partition counts from the Spark UI before adding salting.
-- `df.rdd` is not available in Spark Connect.
 
 If `docs/global/project/constitution.md` declares Test-First, load `dev-kit-core:testing` and follow its red-green order.

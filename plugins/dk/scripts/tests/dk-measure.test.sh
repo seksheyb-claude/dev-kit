@@ -189,7 +189,7 @@ run phase v1; check "usage: exit 2" 2 "$RC"
 g() { run graph v1 "$1"; echo "$RC $OUT"; }
 check "graph on" "0 on" "$(g 2)"
 printf 'graph: compare\n' > "$M/OPTIONS.md"
-check "compare 1st, 2nd, 2.1, 3rd, 4th" "on off on off on" "$(for p in 1 2 2.1 3 04; do dk-measure.mjs graph v1 $p; done | paste -sd' ' -)"
+check "compare skips the small phase 1 and alternates over the rest" "off on off on off" "$(for p in 1 2 2.1 3 04; do dk-measure.mjs graph v1 $p; done | paste -sd' ' -)"
 printf 'graph: on | off | compare\n' > "$M/OPTIONS.md"; check "an unfilled template is off" "0 off" "$(g 2)"
 rm "$M/OPTIONS.md"; check "no OPTIONS.md is off" "0 off" "$(g 2)"
 printf 'graph: on\n' > "$M/OPTIONS.md"; echo 'graphify: off' > .dk-state; check "graphify: off wins" "0 off" "$(g 2)"

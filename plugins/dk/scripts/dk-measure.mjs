@@ -98,14 +98,21 @@ function phaseDirs() {
 
 const graphOff = () => /^\s*graphify:\s*off\s*$/im.test(read(join(ROOT, '.dk-state')) ?? '');
 
+/** The phase's risk level from ROADMAP.md, or null when it has none. */
+const riskOf = (phase) =>
+  /^\s*\*\*Risk:\*\*\s*(small|normal|high)\b/im.exec(roadmapPhases().get(phase) ?? '')?.[1]?.toLowerCase() ?? null;
+
 function graphSetting(phase) {
   if (graphOff()) return 'off';
   const line = /^\s*graph:\s*(on|off|compare)\s*$/im.exec(read(join(MDIR, 'OPTIONS.md')) ?? '');
   const value = line ? line[1].toLowerCase() : 'off';
   if (value !== 'compare') return value;
   if (!isPhase(phase)) return 'on';
-  // Alternate by place in the milestone, not by number, so decimal phases take their turn.
-  const all = [...new Set([...roadmapPhases().keys(), ...phaseDirs().keys(), norm(phase)])].sort(byPhase);
+  // A small phase skips the step that builds the graph, so it is always off and takes no turn.
+  if (riskOf(norm(phase)) === 'small') return 'off';
+  // Alternate by place among the others, not by number, so decimal phases take their turn.
+  const all = [...new Set([...roadmapPhases().keys(), ...phaseDirs().keys(), norm(phase)])]
+    .filter((p) => riskOf(p) !== 'small').sort(byPhase);
   return all.indexOf(norm(phase)) % 2 === 0 ? 'on' : 'off';
 }
 
@@ -615,7 +622,7 @@ function verificationGaps() {
 
 // ------------------------------------------------ write the line
 
-const risk = /^\s*\*\*Risk:\*\*\s*(small|normal|high)\b/im.exec(roadmapPhases().get(PHASE) ?? '')?.[1]?.toLowerCase() ?? null;
+const risk = riskOf(PHASE);
 if (!risk) notes.push('ROADMAP.md gives the phase no risk level');
 
 const before = fileLines();

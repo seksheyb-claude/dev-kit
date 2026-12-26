@@ -5,7 +5,7 @@
 is. If an issue is wrong, say why instead of changing the plan.
 
 After a change to files, dependencies or signals, update the waves and the execution map, and run
-`complexity-score.mjs <lowest-numbered plan> --gate` again.
+`complexity-score.mjs PHASE/<NN>-*-PLAN.md --gate` again.
 
 Commit the plans you changed: `fix(<NN>): revise plans from review`.
 

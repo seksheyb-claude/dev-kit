@@ -1,6 +1,6 @@
 /**
- * plan-review workflow — fan out one `plan-reviewer` agent per review lens over a single
- * plan file, then consolidate the per-lens results.
+ * plan-review workflow — fan out one `plan-reviewer` agent per review lens over a phase's
+ * plan set, then consolidate the per-lens results.
  *
  * Invoked by `commands/plan-review.md` whenever 2 or more lenses are selected (the
  * default run selects all 4, so the default run is always a Workflow). A single-lens run
@@ -9,8 +9,8 @@
  *
  * args contract
  * -------------
- *   plan       string    REQUIRED  Path to the plan file under review
- *                                  (`PHASE/<NN>-<MM>-PLAN.md`).
+ *   plan       string[]  REQUIRED  Every plan file of the phase (`PHASE/<NN>-*-PLAN.md`), reviewed
+ *                                  as one plan. A plain string is accepted for one file.
  *   lenses     string[]  optional  Subset of ["eng","design","devex","goal-backward"].
  *                                  Defaults to all four. Unknown names are dropped with a
  *                                  log line. There is intentionally no `ceo`/scope lens.
@@ -21,7 +21,8 @@
  *                                  `context` input.
  *   reportDir  string    optional  Directory for the per-lens report files. Omit to let
  *                                  `plan-reviewer` use its documented default,
- *                                  `PHASE/reviews/<plan>.<lens>-review.md`.
+ *                                  `PHASE/reviews/<plan>.<lens>-review.md`; for a set, <plan>
+ *                                  is the lowest-numbered file.
  *   agentType  string    optional  Subagent type to dispatch. Default "plan-reviewer".
  *                                  See AGENT RESOLUTION below.
  *   routing    object    optional  { "plan-reviewer": {model?, effort?} }, only when it
@@ -47,7 +48,7 @@
 export const meta = {
   name: "plan-review",
   description:
-    "Fan out one plan-reviewer agent per review lens over a single plan file, then consolidate the per-lens verdicts and findings.",
+    "Fan out one plan-reviewer agent per review lens over a phase's plan set, then consolidate the per-lens verdicts and findings.",
   phases: [
     { title: "Lens fan-out", detail: "one plan-reviewer per selected lens, in parallel" },
     { title: "Consolidate", detail: "sum counts, worst verdict wins, sort findings by severity" },
@@ -109,9 +110,15 @@ const LENS_RESULT_SCHEMA = {
   required: ["reportPath", "verdict", "completeness", "counts", "topFindings"],
 };
 
-const plan = args.plan;
-if (!plan) {
-  throw new Error("plan-review workflow: `plan` arg is required (path to the plan file).");
+// A path, or a list of paths. Returns null for anything else, including an empty list.
+const pathList = (value) => {
+  const list = Array.isArray(value) ? value : [value];
+  return list.length > 0 && list.every((p) => typeof p === "string" && p.trim() !== "") ? list : null;
+};
+
+const plans = pathList(args.plan)?.slice().sort();
+if (!plans) {
+  throw new Error("plan-review workflow: `plan` arg is required (every plan file of the phase, as an array of paths).");
 }
 
 const requested =
@@ -129,21 +136,24 @@ if (lenses.length < 2) {
 }
 
 const contextPaths = Array.isArray(args.context) ? args.context : [];
-const planName = plan.split("/").pop();
+const planName = plans[0].split("/").pop();
+const planDir = plans[0].split("/").slice(0, -1).join("/") || ".";
 
 function reportPath(lens) {
-  return args.reportDir
-    ? `${args.reportDir.replace(/\/+$/, "")}/${planName}.${lens}-review.md`
-    : null;
+  if (!args.reportDir && plans.length === 1) return null;
+  const dir = args.reportDir ? args.reportDir.replace(/\/+$/, "") : `${planDir}/reviews`;
+  return `${dir}/${planName}.${lens}-review.md`;
 }
 
 // Inputs only — `plan-reviewer.md` owns the procedure and the output contract.
 function dispatchPrompt(lens) {
   const lines = [
-    `Review one plan through exactly one lens. Lens skill: \`${LENS_SKILL[lens]}\`.`,
+    `Review one phase's plan through exactly one lens. Lens skill: \`${LENS_SKILL[lens]}\`.`,
     "",
     "Inputs:",
-    `- plan: ${plan}`,
+    ...(plans.length === 1
+      ? [`- plan: ${plans[0]}`]
+      : ["- plan (the phase's set of files; read all and review them as one plan):", ...plans.map((p) => `  - ${p}`)]),
     `- lens: ${lens}`,
   ];
   if (contextPaths.length > 0) lines.push(`- context: ${contextPaths.join(", ")}`);
@@ -158,7 +168,7 @@ function dispatchPrompt(lens) {
 }
 
 phase("Lens fan-out");
-log(`Reviewing ${plan} through ${lenses.length} lenses: ${lenses.join(", ")}.`);
+log(`Reviewing ${plans.join(", ")} through ${lenses.length} lenses: ${lenses.join(", ")}.`);
 
 const agentType = args.agentType || "plan-reviewer";
 const routing = args.routing ?? null;
@@ -225,7 +235,7 @@ const blockedLenses = reviews.filter((r) => r.verdict === "BLOCKED").map((r) => 
 
 const out = [
   `# Plan Review — consolidated (${reviews.length}/${lenses.length} lenses)`,
-  `Plan: ${plan}`,
+  `Plan: ${plans.join(", ")}`,
   `Aggregate verdict: ${aggregateVerdict}`,
   `Findings: ${totals.BLOCKER} BLOCKER / ${totals.MAJOR} MAJOR / ${totals.MINOR} MINOR`,
   ...(blockedLenses.length > 0
@@ -254,7 +264,7 @@ log(out.join("\n"));
 // is here so a lens that failed cannot be mistaken for a lens that found nothing:
 // requested > returned means the aggregate verdict is provisional.
 return {
-  plan,
+  plan: args.plan,
   aggregateVerdict,
   totals,
   coverage: { requested: lenses.length, returned: reviews.length },

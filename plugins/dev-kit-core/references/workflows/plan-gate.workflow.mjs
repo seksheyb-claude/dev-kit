@@ -25,7 +25,7 @@
  * The ONLY semantic change versus the prose this script replaces: `analyze` used to run
  * "when the gate clears", sequentially. Here it runs CONCURRENTLY with the gate. That is
  * safe because `analyze` is strictly non-destructive (its SKILL says STRICTLY READ-ONLY, no
- * file writes) and its inputs — the spec, the phase PLAN.md, the constitution — are frozen
+ * file writes) and its inputs — the spec, the phase's plans, the constitution — are frozen
  * while the gate runs: nothing in member 1 edits them. So the two members cannot observe
  * different artifact states, and running them together only changes wall-clock time. The
  * gain is real: when the gate fails, the operator gets the analyze findings in the SAME
@@ -52,8 +52,12 @@
  * -----------------------------------------------------------------------------
  * phase            string  REQUIRED. The phase id (`<NN>`). Labels, logs, the analyze
  *                          prompt, and the returned worklist. Never parsed for paths.
- * planPath         string  REQUIRED. The plan file under review. gate-plan-review's
- *                          `plan_path` — its only canonical plan path.
+ * planPath         string[] REQUIRED. Every plan file of the phase, `PHASE/<NN>-*-PLAN.md`; a
+ *                          plain string is accepted for a phase with one plan. Both members
+ *                          review the set as one plan. gate-plan-review's `plan_paths`.
+ * roadmapPath      string  REQUIRED. The milestone's ROADMAP.md. The analyze pass takes from it
+ *                          which requirement IDs belong to this phase, and nothing else: the
+ *                          spec covers the whole milestone.
  * sddPath          string  REQUIRED. gate-plan-review's `sdd_path`.
  * adrDir           string  REQUIRED. gate-plan-review's `adr_dir`.
  * specPath         string  REQUIRED. The spec that drove the plan. gate-plan-review's
@@ -73,9 +77,9 @@
  * gateAgentType    string  optional. Overrides member 1's subagent type. See AGENT
  *                          RESOLUTION.
  *
- * All five of gate-plan-review's declared inputs are REQUIRED here on purpose. That agent
+ * All of gate-plan-review's declared inputs are REQUIRED here on purpose. That agent
  * resolves a few further paths itself when the orchestrator is silent (REQUIREMENTS.md,
- * ROADMAP.md, PHASE/CONTEXT.md, PHASE/PATTERNS.md), but the five below are not among them:
+ * ROADMAP.md, PHASE/CONTEXT.md, PHASE/PATTERNS.md), but the ones above are not among them:
  * dropping one silently narrows what the review engine can check while the summary still
  * comes back looking complete.
  *
@@ -187,7 +191,7 @@ const GATE_SUMMARY_SCHEMA = {
     next_action: {
       type: "string",
       description:
-        "The gate's own next action, one of its four documented strings. Used verbatim below when the gate is what failed.",
+        "The gate's own next action, one of its documented strings. Used verbatim below when the gate is what failed.",
     },
     summaryPath: {
       type: "string",
@@ -252,9 +256,16 @@ const ANALYZE_RESULT_SCHEMA = {
 // Everything below throws BEFORE the first phase()/dispatch. A gate that runs against a
 // half-specified contract is worse than one that refuses to run: it returns a clean-looking
 // summary for checks that were never performed.
+// A path, or a list of paths. Returns null for anything else, including an empty list.
+const pathList = (value) => {
+  const list = Array.isArray(value) ? value : [value];
+  return list.length > 0 && list.every((p) => typeof p === "string" && p.trim() !== "") ? list : null;
+};
+
 const {
   phase: phaseId,
   planPath,
+  roadmapPath,
   sddPath,
   adrDir,
   specPath,
@@ -266,9 +277,15 @@ const {
 } = args;
 
 if (!phaseId) throw new Error("plan-gate: args.phase is required (the phase id, `<NN>`).");
-if (!planPath) {
+const planPaths = pathList(planPath);
+if (!planPaths) {
   throw new Error(
-    "plan-gate: args.planPath is required — gate-plan-review's `plan_path`, the only canonical plan path.",
+    "plan-gate: args.planPath is required — every plan file of the phase (`PHASE/<NN>-*-PLAN.md`), as an array of paths.",
+  );
+}
+if (!roadmapPath) {
+  throw new Error(
+    "plan-gate: args.roadmapPath is required — without the phase's **Requirements:** line, the analyze pass reports every other phase's requirements as uncovered.",
   );
 }
 if (!sddPath) {
@@ -302,11 +319,13 @@ function gatePrompt() {
     `Run the Sprint Plan Review gate for phase ${phaseId}.`,
     "",
     "Inputs:",
-    `- plan_path: ${planPath}`,
+    "- plan_paths (the phase's whole plan set):",
+    ...planPaths.map((p) => `  - ${p}`),
     `- sdd_path: ${sddPath}`,
     `- adr_dir: ${adrDir}`,
     `- spec_path: ${specPath}`,
     `- graphify_path: ${graphifyPath}`,
+    `- roadmap_path: ${roadmapPath}`,
   ];
   if (obsidianPath) lines.push(`- obsidian_path: ${obsidianPath}`);
   lines.push(
@@ -329,14 +348,19 @@ function analyzePrompt() {
     "",
     "Inputs:",
     `- SPEC (the governing document): ${specPath}`,
-    `- PLAN: ${planPath}`,
+    "- PLAN (the phase's whole plan set; their tasks count together):",
+    ...planPaths.map((p) => `  - ${p}`),
+    `- ROADMAP (for this phase's scope only): ${roadmapPath}`,
   ];
   if (constitutionPath) lines.push(`- CONSTITUTION: ${constitutionPath}`);
   lines.push(
     "",
-    `\`${specPath}\` IS the governing document for this analysis. Do NOT fall back to the ` +
-      "roadmap or the requirements doc, and do not resolve a different spec from the plan's " +
-      "frontmatter — the governing document was chosen by the caller and is fixed.",
+    `\`${specPath}\` is the governing document. Do not replace it with the roadmap, the ` +
+      "requirements doc or a spec named in a plan's frontmatter.",
+    `It covers the whole milestone, so read phase ${phaseId}'s entry in the roadmap for its ` +
+      "`**Requirements:**` line. Only those IDs can be uncovered by this plan set. A requirement " +
+      "that is not on that line belongs to another phase and is not a finding. Use the roadmap " +
+      "for nothing else.",
     "Run all six detection passes (duplication, ambiguity, underspecification, constitution " +
       "alignment, coverage gaps, inconsistency) and assign severities by the skill's own " +
       "heuristic.",
@@ -373,7 +397,7 @@ function analyzeOpts() {
 
 phase(PHASE_PAIR);
 log(
-  `plan-gate phase ${phaseId}: dispatching 2 members concurrently — gate-plan-review (agentType ${gateAgentType}) over ${planPath}, and the analyze six-pass check against ${specPath} as the governing document.`,
+  `plan-gate phase ${phaseId}: dispatching 2 members concurrently — gate-plan-review (agentType ${gateAgentType}) over ${planPaths.length} plan(s) (${planPaths.join(", ")}), and the analyze six-pass check against ${specPath} as the governing document.`,
 );
 
 // Thunks, never live promises: `parallel()` is the barrier and never rejects — a failed
@@ -432,7 +456,7 @@ const analyzeClear = analyze ? analyze.criticalCount === 0 : false;
 const gate_passed = gateClear && analyzeClear;
 
 // Mechanical selection, first match wins. The gate's own next_action is preferred when the
-// gate is what failed, because it distinguishes the four repair paths that only that agent
+// gate is what failed, because it distinguishes the repair paths that only that agent
 // can tell apart (scripted scorer vs manual fallback vs engine HIGHs vs engine failure).
 let next_action;
 if (!gate) next_action = "re-run the plan gate: gate-plan-review did not return";

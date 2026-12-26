@@ -33,8 +33,10 @@ Standard planning needs no extra file. Otherwise read the one that applies:
 
 <step name="gather_phase_context">
 
-Run `ls -la PHASE/` first. If the directory itself is missing, the dispatch is wrong: stop and
-report it. A file that is empty or cut off means its producer died; report that too.
+Run `ls -la PHASE/` first. If no `phases/<NN>-*/` exists, find phase `<NN>` in `ROADMAP.md` and create
+the folder, with the phase name in lowercase and hyphens as `<slug>`; a `small` phase has no earlier
+step that does it. If the roadmap has no such phase, stop and report it. A file that is empty or cut
+off means its producer died; report that too.
 
 Which files exist depends on the stages that ran, and a small phase may have none of the phase
 documents. An absent file is never an error.
@@ -131,7 +133,7 @@ the frontmatter and `<objective>`, even for a single plan. Every other plan carr
 ## Parallel Execution Map
 
 **Orchestrator:** opus / medium
-**Integration branch:** main
+**Integration branch:** milestone/v1
 **Waves:** 2 · **Tracks:** 2
 
 | Wave | Track | Plan | Depends On | Files Owned | Model | Effort |
@@ -153,7 +155,7 @@ the frontmatter and `<objective>`, even for a single plan. Every other plan carr
 - **Wave, Plan, Depends On, Files Owned** repeat the frontmatter. If they disagree, fix the
   frontmatter and render again: builders work from the plan, not the map.
 - **Track** is `track-<slug>`: lowercase, hyphens, unique in the phase. It becomes a branch name.
-- **Integration branch** comes from the dispatch prompt, or `main`.
+- **Integration branch** is `milestone/<M>`; outside the pipeline, the current branch.
 - **Orchestrator** is `medium` effort, or `high` when the phase risk is `high` or the tracks depend
   closely on each other. Never above `high` unless the operator named the level.
 - **Bullet**: the union of the tasks' files, and the highest value of each signal. If the operator
@@ -184,7 +186,8 @@ Every plan carries this block after `<tasks>`, unless `security_enforcement` is 
 </threat_model>
 ```
 
-Disposition is `mitigate`, `accept` (with the reason) or `transfer` (to whom). List real threats only.
+Disposition is `mitigate`, `accept` (with the reason) or `transfer` (to whom). IDs are unique in the
+phase. List real threats only.
 If the plan crosses no trust boundary, keep the block and say why in place of the tables.
 
 ## Finish
@@ -192,7 +195,8 @@ If the plan crosses no trust boundary, keep the block and say why in place of th
 1. Name files `<NN>-<MM>-PLAN.md`, both zero-padded (`02.1-01-PLAN.md` for phase 2.1). Tools match
    this exact form.
 2. Check that the frontmatter is complete, the map agrees with it, and
-   `complexity-score.mjs <lowest-numbered plan> --gate` exits 0.
+   `complexity-score.mjs PHASE/<NN>-*-PLAN.md --gate` exits 0. It also checks waves, dependencies and
+   file overlap across the plans.
 3. In `ROADMAP.md`, update this phase's entry: `**Plans:** {N} plans`, a `- [ ] <NN>-<MM>-PLAN.md — {objective}`
    line for each, and the goal only if it is still a placeholder. Change the `**Risk:**` line only to raise it, as above.
 4. Commit the files you wrote by name: `docs(<NN>): create phase plan`.

@@ -26,7 +26,8 @@ a static, read-only audit; run it once the phase's `PLAN.md` exists (after `plan
   frontmatter references).
 - **PLAN** — the phase plan file(s): `docs/milestones/<M>/phases/<NN>-<slug>/<NN>-<MM>-PLAN.md`.
   A phase may have several plans across waves; load **all** of them and treat their `<task>`
-  blocks as the combined task set. If the user points at one plan file directly, analyze that file.
+  blocks as the combined task set, also when you are pointed at one of them.
+- **ROADMAP** — `docs/milestones/<M>/ROADMAP.md`, only for the phase entry's `**Requirements:**` line.
 - **CONSTITUTION** — `docs/global/project/constitution.md` by default (see the `constitution` skill).
 
 Follow any project-specific path convention (CLAUDE.md) over these defaults.
@@ -90,6 +91,9 @@ Load only the minimal necessary context from each artifact:
 
 Create internal representations (do not include raw artifacts in output):
 
+- **Phase scope**: the IDs on the phase's `**Requirements:**` line in the roadmap. The spec covers the
+  whole milestone; an ID that is not on that line belongs to another phase. If the roadmap or the line
+  is missing, use the IDs in the plans' `requirements` frontmatter and report the missing line as MEDIUM.
 - **Requirements inventory**: For each Functional Requirement (FR-###) and Success Criterion (SC-###), record a stable key. Use the explicit FR-/SC- identifier as the primary key when present, and optionally also derive an imperative-phrase slug for readability (e.g., "User can upload file" → `user-can-upload-file`). Include only Success Criteria items that require buildable work (e.g., load-testing infrastructure, security audit tooling), and exclude post-launch outcome metrics and business KPIs (e.g., "Reduce support tickets by 50%").
 - **User story/action inventory**: Discrete user actions with acceptance criteria
 - **Task coverage mapping**: Map each task to one or more requirements or stories (inference by keyword / explicit reference patterns like IDs or key phrases)
@@ -122,9 +126,10 @@ Focus on high-signal findings. Limit to 50 findings total; aggregate remainder i
 
 #### E. Coverage Gaps
 
-- Requirements with zero associated tasks
+- Requirements in the phase scope with zero associated tasks in the whole plan set
+- Never report a requirement of another phase as uncovered
 - Tasks with no mapped requirement/story
-- Success Criteria requiring buildable work (performance, security, availability) not reflected in tasks
+- Success Criteria in the phase scope requiring buildable work (performance, security, availability) not reflected in tasks
 
 #### F. Inconsistency
 
@@ -137,7 +142,7 @@ Focus on high-signal findings. Limit to 50 findings total; aggregate remainder i
 
 Use this heuristic to prioritize findings:
 
-- **CRITICAL**: Violates constitution MUST, missing core spec artifact, or requirement with zero coverage that blocks baseline functionality
+- **CRITICAL**: Violates constitution MUST, missing core spec artifact, or requirement in the phase scope with zero coverage that blocks baseline functionality
 - **HIGH**: Duplicate or conflicting requirement, ambiguous security/performance attribute, untestable acceptance criterion
 - **MEDIUM**: Terminology drift, missing non-functional task coverage, underspecified edge case
 - **LOW**: Style/wording improvements, minor redundancy not affecting execution order
@@ -165,7 +170,7 @@ Output a Markdown report (no file writes) with the following structure:
 
 **Metrics:**
 
-- Total Requirements
+- Requirements in the phase scope
 - Total Tasks
 - Coverage % (requirements with >=1 task)
 - Ambiguity Count

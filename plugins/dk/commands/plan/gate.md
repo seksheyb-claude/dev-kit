@@ -13,7 +13,7 @@ Two members, gate-plan-review and the analyze pass, always run together through 
 Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 
 ```js
-Workflow({ scriptPath: "<dev-kit-core>/references/workflows/plan-gate.workflow.mjs", args: { phase: "<NN>", planPath, sddPath, adrDir, specPath, graphifyPath,   // all required; graphifyPath may be "none"
+Workflow({ scriptPath: "<dev-kit-core>/references/workflows/plan-gate.workflow.mjs", args: { phase: "<NN>", planPath, roadmapPath, sddPath, adrDir, specPath, graphifyPath,   // all required; planPath is an array of every PHASE/<NN>-*-PLAN.md; graphifyPath may be "none"
   obsidianPath, constitutionPath, routing } })                        // optional; routing only for agents that differ from their default
 ```
 

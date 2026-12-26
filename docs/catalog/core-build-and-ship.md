@@ -29,6 +29,14 @@
 - **Then what:** Every completion claim in the transcript is backed by a freshly-run command's output rather than an assumption.
 - **Notes:** Explicitly named as the final check in `systematic-debugging`'s fix-verification step and is the discipline `qa`, `verifier`, and `ship` all build their evidence requirements on.
 
+#### `verify-app` (skill)
+
+- **Why needed:** Passing tests do not show that the change works in the running app.
+- **What it does:** Starts the app (following the project's `.claude/skills/verify/SKILL.md`, or working the steps out and saving them there), uses it as a person would, then tries to break the change. If the app does not start, the verdict is "not verified".
+- **Why not vanilla Claude Code:** Claude Code has its own `/verify`. This skill ships the same recipe path with DevKit, saves only steps that were seen to work, and fixes the form of the report.
+- **When to use:** When asked to verify that a change works, or before calling user-facing work done.
+- **Then what:** A verdict of works, broken or not verified, with what was run, what each step showed and what was not exercised.
+
 #### `dispatching-parallel-agents` (skill)
 
 - **Why needed:** Investigating multiple unrelated failures one at a time wastes wall-clock time when the problems have no shared state and don't depend on each other.
@@ -369,6 +377,23 @@
 - **When to use:** "Use when asked to 'ship', 'ship it', 'create a PR', or 'prepare this branch for merge'."
 - **Then what:** A pushed branch with bisectable commits, an updated VERSION/CHANGELOG, and a created or updated PR whose body contains the summary, test-coverage diagram, pre-landing review findings, plan-completion checklist, and test plan — the user's next view is the PR URL.
 - **Notes:** Feeds directly into `land-and-deploy` (which merges the PR this skill creates) and shares its "never skip tests, never force push" discipline with `finishing-a-development-branch`'s test-verification gate.
+
+#### `vault-save` (skill)
+
+- **Why needed:** Documents and code keep what was decided, not the options that lost or the diagnosis behind a fix.
+- **What it does:** Writes or updates one short note per artifact in the project's `wiki/`, checks it with `dk-vault.mjs`, and skips artifacts that hold no reasoning worth keeping.
+- **Why not vanilla Claude Code:** Nothing otherwise turns a session's reasoning into a checked, linked note committed with the project.
+- **When to use:** When a `dk` hook lists artifacts without a note, or when a decision, diagnosis, constraint, research result, retrospective or dismissed finding should outlast the session.
+- **Then what:** A note in `wiki/`, and the artifact cleared from the save queue.
+- **Notes:** Needs `dk` enabled for `dk-vault.mjs`.
+
+#### `vault-query` (skill)
+
+- **Why needed:** Settled questions get reopened when nobody can find why they were settled.
+- **What it does:** Searches `wiki/` by note type, scope and subject, follows superseded notes, and cites each note used.
+- **Why not vanilla Claude Code:** Claude Code does not know the vault's note types, scopes or status field without being told.
+- **When to use:** Before reopening a decision, diagnosing a bug or raising a review finding again, or when asked why something is the way it is.
+- **Then what:** An answer citing notes by path, or a line saying there is none.
 
 #### `doc-classifier` (agent)
 

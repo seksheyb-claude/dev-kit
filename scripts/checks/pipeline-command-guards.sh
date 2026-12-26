@@ -82,9 +82,11 @@ done < <(step_commands)
 echo "Guard 4: RUNBOOK <-> commands agreement"
 g4=0
 while read -r f; do
-  rel="${f#$CMDS/}"; rel="${rel%.md}"
-  grep -qF "/dk:${rel//\//:}" "$RUNBOOK" || { bad "${f#$ROOT/}: not referenced in RUNBOOK.md"; g4=1; }
-done < <(step_commands)
+  rel="${f#$CMDS/}"; rel="${rel%.md}"; cmd="/dk:${rel//\//:}"
+  # Meta commands about the pipeline or the RUNBOOK itself, not stages in it.
+  case "$cmd" in /dk:runbook|/dk:status) continue ;; esac
+  grep -qE "${cmd}([^a-z0-9:-]|$)" "$RUNBOOK" || { bad "${f#$ROOT/}: not referenced in RUNBOOK.md"; g4=1; }
+done < <(find "$CMDS" -name '*.md' | sort)
 while read -r ref; do
   path="$CMDS/${ref//://}.md"; path="${path/\/dk\//}"
   target="$CMDS/$(sed 's|^/dk:||; s|:|/|g' <<<"$ref").md"

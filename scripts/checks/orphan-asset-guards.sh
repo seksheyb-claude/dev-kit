@@ -28,7 +28,7 @@
 #
 # Files under plugins/*/commands/ are excluded from that walk: a command is an
 # entry point the user types (/dk:<group>:<name>), so nothing needs to cite its
-# filename. For dk commands, Check 3 requires each one to be named in
+# filename. pipeline-command-guards.sh requires each dk command to be named in
 # plugins/dk/RUNBOOK.md instead.
 #
 # This repo has no CI and no test harness (it is a markdown prompt-asset
@@ -91,32 +91,6 @@ else
 fi
 
 echo
-echo "== Check 3: every dk command is named in plugins/dk/RUNBOOK.md =="
-# Meta commands about the pipeline or the RUNBOOK itself, not stages in it.
-RUNBOOK_EXEMPT=" /dk:runbook /dk:status "
-unlisted=""
-while IFS= read -r f; do
-  [ -z "$f" ] && continue
-  cmd="${f#plugins/dk/commands/}"
-  cmd="${cmd%.md}"
-  cmd="/dk:${cmd//\//:}"
-  case "$RUNBOOK_EXEMPT" in *" $cmd "*) continue ;; esac
-  if ! grep -qE "${cmd}([^a-z0-9:-]|$)" plugins/dk/RUNBOOK.md; then
-    unlisted="${unlisted}${cmd} (${f})
-"
-  fi
-done <<EOF
-$(find plugins/dk/commands -type f -name "*.md" | sort)
-EOF
-
-if [ -n "$unlisted" ]; then
-  echo "FAIL: dk command(s) not named in plugins/dk/RUNBOOK.md:"
-  echo "$unlisted"
-  fail=1
-else
-  echo "PASS: every dk command is named in plugins/dk/RUNBOOK.md (exempt:${RUNBOOK_EXEMPT% })"
-fi
-
 echo
 if [ "$fail" -eq 0 ]; then
   echo "All checks passed."

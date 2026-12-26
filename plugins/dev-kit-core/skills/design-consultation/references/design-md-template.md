@@ -1,6 +1,7 @@
 # DESIGN.md template
 
 Keep the two id comments exactly; other tools read them. Omit a comment that has no value.
+`<!-- claude_design: none -->` in their place means that the user chose to work without Claude Design.
 
 ```markdown
 # Design System — [Project Name]

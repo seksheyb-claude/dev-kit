@@ -18,7 +18,10 @@ Claude Design rules: `${CLAUDE_PLUGIN_ROOT}/references/claude-design-mcp-protoco
 
 ## Phase 0: Checks
 
-- If `docs/global/design/DESIGN.md` exists, read it and ask: update, start fresh or cancel. A
+- If `docs/global/design/DESIGN.md` exists, read it. Called with a system id, bind that id to it. If it has
+  neither a `claude_design_system_id` nor `<!-- claude_design: none -->`, ask first: bind a system, or keep
+  this file and work without Claude Design. For the second, add that comment under the title and end here.
+  Otherwise ask: update, start fresh or cancel. A
   `claude_design_project_id` comment in it is this project's preview project: reuse it. It is not the
   design-system id.
 - This skill delivers only through Claude Design. Without `mcp__claude-design__*` tools, stop and say

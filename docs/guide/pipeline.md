@@ -22,7 +22,8 @@ Each command declares its gate in its frontmatter.
 those answers from `.claude/dk-policy.yml`, and stops when there is none.
 
 These stop every mode: a bad or missing verdict from a `blocking: true` command, a review that did not
-finish, a gap that survived two fix cycles, and `human_needed`.
+finish, a gap that survived two fix cycles, `human_needed`, a decision nobody answered, and a step that is
+`BLOCKED`.
 
 ## Branches
 
@@ -63,7 +64,7 @@ first. You get `ROADMAP.md`, with a risk level on each phase.
 
 ### 4. Design system
 
-Command: `/dk:design:system`. It runs once, only for a project with a UI and no design system. You get
+Command: `/dk:design:system`. It runs only for a project with a UI and no bound design system. You get
 `docs/global/design/DESIGN.md`. If it stops at a system-creation prompt, run it again with the id.
 
 ## Part B: once per phase
@@ -82,7 +83,9 @@ A phase with a UI also gets design and browser review. A diff on a critical sens
 ### 5. Discovery
 
 Command: `/dk:discover:phase <NN>`. It refreshes the code graph first, when the graph is on for this phase.
-You get `CONTEXT.md`, `RESEARCH.md` and `PATTERNS.md` in the phase folder, for the parts that ran.
+It ends by asking you the decisions still open.
+You get `CONTEXT.md` (your decisions and the unconfirmed assumptions), `RESEARCH.md` and `PATTERNS.md` in the
+phase folder, for the parts that ran.
 
 ### 6. Phase specs
 
@@ -127,7 +130,7 @@ You get `VERIFICATION.md` with a verdict:
 - `gaps_found`: `/dk:verify:remediate` builds the gaps and verifies again.
 - `human_needed`: `/dk:verify:human` lists what you must check and records your answers.
 
-`/dk:verify:e2e` adds tests when primary user flows changed.
+`/dk:verify:e2e` adds tests when primary user flows changed. A flow that fails is a gap like any other.
 
 ## Part C: close the milestone
 
@@ -136,7 +139,7 @@ You get `VERIFICATION.md` with a verdict:
 Commands: `/dk:ship:infra` (only if deploy or infrastructure changed, or on the first deploy), then
 `/dk:final:gate <URL>` (blocking, at every risk level).
 
-The gate audits the security of every phase. It adds UI, developer experience, compliance and penetration
+The gate audits the security of every phase. A failed lane blocks like an open threat. It adds UI, developer experience, compliance and penetration
 test lanes where they apply. Penetration tests need written authorization. You get the verdict in
 `docs/milestones/<M>/reports/final-gate.json`.
 

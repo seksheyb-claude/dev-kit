@@ -190,12 +190,41 @@ for c in requirements/scope-gate arch/gate plan/gate review/cycle verify/{human,
 done
 need verify/human '^on:.*human_needed.*verify:remediate' "does not catch human_needed from verify:remediate"
 need verify/remediate '^on:.*gaps_found.*verify:human' "does not catch an item failed in verify:human"
-for c in verify/{phase,human,remediate}; do need "$c" 'dk-measure.mjs phase' "a passed phase is not measured"; done
+need verify/human '^on:.*human_needed.*verify:e2e' "does not catch human_needed from verify:e2e"
+need verify/remediate '^on:.*gaps_found.*verify:e2e' "does not catch a failing flow from verify:e2e"
+need verify/e2e 'gaps_found.*local_pass: "false"' "a failing end-to-end run is not a gap"
+need verify/e2e 'human_needed.*could_not_determine' "a run that could not be made does not reach the operator"
+# A verdict word that a command ends with is in /dk:run's list, or the walk goes on past it.
+for word in decision_needed BLOCKED 'CHECKPOINT REACHED' 'INVESTIGATION INCONCLUSIVE' human_needed ask_operator; do
+  grep -qF "$word" "$CMDS/run.md" || { bad "commands/run.md does not halt on $word"; g8=1; }
+done
+need spec/phase 'still blocked.*`BLOCKED`' "a UI spec that stays blocked goes on to planning"
+for c in verify/{phase,human,remediate,e2e}; do need "$c" 'dk-measure.mjs phase' "a passed phase is not measured"; done
 for f in $(grep -rl '^gate: operator' "$CMDS"); do
   key="${f#$CMDS/}"; key="${key%.md}"; key="${key/\//:}"
   grep -qE "^  $key:" "$CONTRACT" || { bad "state-contract.md's policy example has no key $key"; g8=1; }
 done
 [ $g8 -eq 0 ] && note "ok"
+
+# ---------------------------------------------------------------------------
+# Guard 9 — the design step runs until a system is bound. DESIGN.md is written before that, so the file
+# alone settles nothing; a project that chose to work without Claude Design is not asked again.
+# ---------------------------------------------------------------------------
+echo "Guard 9: design system binding"
+g9=0
+pre=$(sed -n 's/^precondition: *"\(.*\)"$/\1/p' "$CMDS/design/system.md")
+D="$T/docs/global/design"; mkdir -p "$D"
+design() { # <name> <0 run | 1 skip> <DESIGN.md text, or - for no file>
+  rm -f "$D/DESIGN.md"; [ "$3" = - ] || printf '# Design System\n\n%s\n' "$3" >"$D/DESIGN.md"
+  (cd "$T" && bash -c "$pre") >/dev/null 2>&1; local rc=$?
+  [ "$rc" -eq "$2" ] || { bad "commands/design/system.md: $1 exits $rc, expected $2"; g9=1; }
+}
+design "no DESIGN.md" 0 -
+design "DESIGN.md waiting for the system id" 0 '<!-- claude_design_project_id: proj_1 -->'
+design "an unfilled template" 0 "$(grep claude_design_system_id "$ROOT/plugins/dev-kit-core/skills/design-consultation/references/design-md-template.md")"
+design "a bound system" 1 '<!-- claude_design_system_id: 3f2a-11 -->'
+design "no Claude Design on purpose" 1 '<!-- claude_design: none -->'
+[ $g9 -eq 0 ] && note "ok"
 
 echo
 if [ $fail -eq 0 ]; then echo "pipeline-command-guards: PASS ($(step_commands | wc -l) step commands)"; else echo "pipeline-command-guards: FAIL"; fi

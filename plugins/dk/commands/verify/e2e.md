@@ -11,6 +11,10 @@ asks: "Did this phase add or change primary user flows — flows an end user act
 
 Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.
 
-`Workflow({ scriptPath: "<dev-kit-core>/references/workflows/e2e-split.workflow.mjs", args: { phaseDir, branch, surfaces: ["playwright", "maestro"] } })`; replace `<dev-kit-core>` with the output of the bare command `dev-kit-core-root`. A dead run resumes with `resumeFromRunId`. Commit the flows and the reports.
+`Workflow({ scriptPath: "<dev-kit-core>/references/workflows/e2e-split.workflow.mjs", args: { phaseDir, branch, surfaces: ["playwright", "maestro"] } })`; replace `<dev-kit-core>` with the output of the bare command `dev-kit-core-root`. A dead run resumes with `resumeFromRunId`.
 
-**Session boundary** — save lessons that outlast the phase with the `vault-save` skill, and commit them. Then **back to step 5**; when every phase is done, continue to Part C.
+Record the result in the phase's VERIFICATION.md and end with its verdict, the first that applies:
+- `gaps_found`: a surface has `local_pass: "false"`, or an entry in `missing_coverage`. Set `status` to it and add each failing or missing flow to `gaps` with a new `gap_id`, the truth it breaks, `cycles: 0`, and its test command as `done_when`.
+- `human_needed`: `local_pass` is `"could_not_determine"`, or a surface returned nothing after a re-run. Set `status` to it and add the flow to `human_verification`, with the reason.
+- `passed`: anything else. An unknown CI result is only reported. Run `dk-measure.mjs phase <M> <NN>` again and commit the line.
+Commit the flows, the reports and VERIFICATION.md.

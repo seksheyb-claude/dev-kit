@@ -32,6 +32,10 @@ closed key set, ≤15 lines, overwritten never appended. Follow it exactly; do n
   command;
 - a review that ended in `ask_operator` or did not finish;
 - a verification gap or eval BLOCKER still open after two remediation cycles;
+- `decision_needed`, from any command: nobody answered an open decision that the plan depends on;
+- a command that stopped before its result: `BLOCKED` (also as `ROADMAP BLOCKED` and the like), `STOP`,
+  `CHECKPOINT REACHED`, `INVESTIGATION INCONCLUSIVE`, a system-creation prompt, or a plugin that has to
+  load first. Point `next:` at the same step and say what it waits for;
 - `human_needed` from any command, flagged or not. Run `/dk:verify:human` first, so that the list is
   shown; only the operator's own answers clear it;
 - no verdict at all from a `blocking: true` command that ran.

@@ -12,7 +12,7 @@ me that mapping before you dispatch. Add where they apply: the threat-model rows
 (auth, input, crypto; security-auditor checks them later), fullstack-guardian (both ends together),
 refactoring-specialist (existing code), guard in safety mode (prod, shared or destructive).
 
-If the phase ships UI, use design-html for its screens and then design-handoff, beside wave 1's non-UI
-tracks. UI tracks wait for the handoff and get it in their briefs.
+If the phase ships UI, use design-html for its screens (unless DESIGN.md says `claude_design: none`) and then
+design-handoff, beside wave 1's non-UI tracks. UI tracks wait for the handoff and get it in their briefs.
 
 Between waves, save lessons that outlast the phase with the vault-save skill. At finishing-a-development-branch's menu take **keep**: the branch still has to pass steps 10 to 12.

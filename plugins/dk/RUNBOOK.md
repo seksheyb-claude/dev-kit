@@ -89,8 +89,8 @@ means a file needs your decision.
 technology. Then check each phase's risk level, which sizes Part B.
 
 ## 4. Design system
-*(once ever, only if the project has UI and no design system)* — `/dk:design:system <product>`. If it
-stops at a system-creation prompt, run it again with the id.
+*(only if the project has UI and no design system is bound)* — `/dk:design:system <product>`. If it
+stops at a system-creation prompt, run it again with the id. A DESIGN.md kept without Claude Design counts as settled.
 
 ---
 
@@ -98,11 +98,12 @@ stops at a system-creation prompt, run it again with the id.
 
 ## 5. Discovery
 *(unless `small`)* — `/dk:discover:phase <NN>`. It first refreshes the code graph, if
-`dk-measure.mjs graph <M> <NN>` prints `on`.
+`dk-measure.mjs graph <M> <NN>` prints `on`, and ends by asking you every decision still open. Your answers
+go in the phase's `CONTEXT.md`; for a `small` phase, the plan step writes them.
 
 ## 6. Phase specs
 *(only if the phase has UI, or builds an AI system that needs an eval contract)* —
-`/dk:spec:phase <M> <NN> <NNN>`
+`/dk:spec:phase <M> <NN> <NNN>`. A UI spec that its checker blocks twice stops here.
 
 ## 7. Plan
 `/dk:plan:write <NN> <branch>`
@@ -131,13 +132,15 @@ unfinished review, stops every mode and asks you.
 `/dk:verify:phase <NN> <branch>` — one read-only pass over the goal, the connections, the tests and the running
 app. Whichever step below ends in `passed` also records the phase's metrics (`dk-measure.mjs phase <M> <NN>`).
 
-*(only on `human_needed`, from this step or from remediation)* — `/dk:verify:human`, which records your
+*(only on `human_needed`, from this step, remediation or the end-to-end step)* — `/dk:verify:human`, which records your
 answers. **Blocking**; it is never a pass.
 
-*(only on `gaps_found`, an eval BLOCKER, or a failed human item)* — `/dk:verify:remediate`.
+*(only on `gaps_found`, an eval BLOCKER, a failing end-to-end flow, or a failed human item)* — `/dk:verify:remediate`.
 **Blocking:** the same gap surviving two cycles comes to you.
 
-*(only if primary user flows were added or changed)* — `/dk:verify:e2e <NN> <branch>`
+*(only if primary user flows were added or changed)* — `/dk:verify:e2e <NN> <branch>`. A failing or missing flow
+is a gap and goes to remediation; a flow that could not run goes to you. Once those pass, the phase is done:
+this step does not run again.
 
 **Session boundary** — first save lessons that outlast the phase with `vault-save`, and commit them. Then **back to step 5**; after the last phase, go to Part C.
 

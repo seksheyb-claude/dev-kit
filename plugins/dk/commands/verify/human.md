@@ -1,7 +1,7 @@
 ---
 description: Hand back the Human Verification Required list and record the answers. human_needed is never a pass.
 gate: verdict
-on: "the last verdict is human_needed, from verify:phase or verify:remediate"
+on: "the last verdict is human_needed, from verify:phase, verify:remediate or verify:e2e"
 blocking: true
 ---
 Give me each unconfirmed item of the Human Verification Required list, with what to do and what to

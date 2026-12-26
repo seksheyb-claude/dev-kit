@@ -1,7 +1,7 @@
 ---
 description: Codify a workflow this milestone repeated by hand; rehearse a failure mode nobody had rehearsed.
 gate: auto
-precondition: 'case "$(awk "/^followups:/{print \$2}" docs/milestones/<M>/OPTIONS.md 2>/dev/null)" in on) true;; off) false;; *) echo "no followups answer in OPTIONS.md: ask the operator" >&2; exit 2;; esac'
+precondition: 'case "$(awk "/^followups:/{print \$2 \$3}" docs/milestones/<M>/OPTIONS.md 2>/dev/null)" in on) true;; off) false;; *) echo "no followups answer in OPTIONS.md: ask the operator" >&2; exit 2;; esac'
 asks: "Run the follow-ups for this milestone: turn a workflow we kept repeating by hand into a skill, and rehearse a failure mode nobody had rehearsed?"
 ---
 Look through this milestone's record (retrospective if written, phase summaries, postmortems) for the two

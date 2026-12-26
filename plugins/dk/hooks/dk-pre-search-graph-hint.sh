@@ -5,7 +5,7 @@
 # starts grepping raw files. Advisory only: this hook never blocks a search, it just makes
 # the cheaper source visible first.
 #
-# WHY this exists even though /dk:discover:graph-update already fronts the graph at RUNBOOK
+# WHY this exists even though /dk:discover:phase already fronts the graph at RUNBOOK
 # step 5: step 5 is where the graph is *built*, and its own instruction dies with that turn.
 # Searches (Glob, Grep, or grep/rg/find through Bash) then run constantly through steps 8-9 (build waves, debug) — hundreds of
 # calls, hours later, almost always on the far side of a /clear or a session boundary. By

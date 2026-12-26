@@ -40,7 +40,7 @@ that finds no line judges the level and says so.
 |---|---|---|---|
 | 5 Discovery | skipped | a researcher or mappers, only if needed | the full set, both waves |
 | 7 Plan checks | none | the plan gate | the plan gate plus the engineering lens |
-| 10 Review | one review | one review, one re-check | review plus security, up to 3 rounds |
+| 10 Review | code review | code review | code review plus security review |
 
 Model and effort start from each agent's default, and the level adjusts them. A diff on a critical
 sensitive path is reviewed as `high` whatever the line says. No step lowers a level. The scope,
@@ -150,7 +150,8 @@ again.
 ## 14. Document and deploy
 `/dk:docs:update` — on the open PR, so the docs describe the real diff.
 
-`/dk:ship:deploy` — merges after your yes, deploys, checks production, and reverts if it goes wrong.
+`/dk:ship:deploy` — merges after your yes, deploys and checks production. If something
+is wrong it offers a revert; unattended, it stops with the revert commands ready.
 
 ## 15. Operate and close
 `/dk:close:operate`

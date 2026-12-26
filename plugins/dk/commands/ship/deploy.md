@@ -1,5 +1,5 @@
 ---
-description: Merge the PR after your yes, deploy, and check production health; revert if it goes wrong.
+description: Merge the PR after your yes, deploy, and check production health; offer a revert if it goes wrong.
 gate: operator
 asks: "Start the merge and deploy of this milestone's PR? A yes here starts the checks; the merge needs a second yes after the report."
 ---

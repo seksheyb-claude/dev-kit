@@ -1,7 +1,7 @@
 ---
 description: Close the loop back to step 1's assumption bank with real usage evidence.
 gate: auto
-precondition: 'case "$(awk "/^product-loop:/{print \$2}" docs/milestones/<M>/OPTIONS.md 2>/dev/null)" in on) true;; off) false;; *) echo "no product-loop answer in OPTIONS.md: ask the operator" >&2; exit 2;; esac'
+precondition: 'case "$(awk "/^product-loop:/{print \$2 \$3}" docs/milestones/<M>/OPTIONS.md 2>/dev/null)" in on) true;; off) false;; *) echo "no product-loop answer in OPTIONS.md: ask the operator" >&2; exit 2;; esac'
 asks: "Run the product loop for this milestone? It needs user-facing changes with usage data behind them."
 ---
 Close the loop back to step 1's assumption bank with real evidence, using the product lane. If there is

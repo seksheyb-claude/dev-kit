@@ -134,8 +134,8 @@ over.
 | `doc-ingest.workflow.mjs` | `/dk:bootstrap:intake` | One `doc-classifier` per document, then a `doc-synthesizer` barrier |
 | `roadmap-research.workflow.mjs` | `commands/roadmap/build.md` (`/dk:roadmap:build`) | Four-axis ecosystem research (stack/features/architecture/pitfalls), then a `research-synthesizer` barrier and the roadmapper |
 | `graphify-extract.workflow.mjs` | `skills/graphify/SKILL.md` (Step 3, Part B, Step B2) | One semantic-extraction subagent per uncached chunk |
-| `discovery-map.workflow.mjs` | `plugins/dk/commands/discover/map.md` (`/dk:discover:map`) | Fixed 6-agent roster: four `codebase-mapper` (tech/arch/quality/concerns), one `assumptions-analyzer`, one `phase-researcher` |
-| `discovery-research.workflow.mjs` | `plugins/dk/commands/discover/research.md` (`/dk:discover:research`) | One `advisor-researcher` per open gray-area decision, plus one `pattern-mapper` |
+| `discovery-map.workflow.mjs` | `plugins/dk/commands/discover/phase.md` | Wave 1. `high` runs four mappers, the assumptions-analyzer and the phase-researcher; `normal` runs the units the caller asks for, 2 or more |
+| `discovery-research.workflow.mjs` | `plugins/dk/commands/discover/phase.md` | Wave 2, `high` only: one advisor per open decision, plus the pattern-mapper |
 | `review-finders.workflow.mjs` | `skills/code-review-protocol/SKILL.md` Part 1 | The round's reviewers against one frozen commit, plus the computed next step. Runs as a workflow even with one reviewer, because the verdict is computed here |
 | `security-gate.workflow.mjs` | `/dev-kit-core:security-audit` | One `security-auditor` per milestone phase, scoped to that phase's declared threat model |
 | `cso-verify.workflow.mjs` | `skills/cso/SKILL.md` Phase 12 | One fresh-context verifier per candidate security finding |

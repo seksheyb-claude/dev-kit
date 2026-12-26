@@ -254,6 +254,8 @@ one with an internal order, and it keeps it.
 a failure mode nobody had rehearsed)* — `/dk:close:followups`, placed here so both triggers have had
 a chance to fire.
 
+*(only if you want maintenance running on a schedule in the cloud)* — `/dk:close:routines`
+
 Only once nothing is on fire — `/dk:close:milestone <M>`
 
 **Milestone 2+ starts over at step 0**, not at step 1 — "is this repo still greenfield?" is re-asked

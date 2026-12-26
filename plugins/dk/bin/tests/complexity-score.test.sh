@@ -144,23 +144,26 @@ EOF
 # 9. No map at all.
 printf '# Just a plan\n\nNo map here.\n' > nomap.md
 
-# 10. 5-level ladder: a risk sum of 9 (sensitivity:critical=3 + reversibility:destructive=2 +
-# tests:none=2 + ambiguity:high=2 + blast=0) now bands to xhigh (min 8, max 9) — the old 3-level
-# ladder could not express anything above "high" at all, so this is a genuinely new reachable tier,
-# not a shifted boundary. The declared effort ("high") under-declares against it and must fail the
-# gate; the declared model ("opus") matches the capability floor ambiguity:high forces, so only the
-# effort axis is under test here.
-cat > xhigh.md <<'EOF'
+# 10. Effort ceiling: a maximum-risk track computes to high, and a declared xhigh/max passes only
+# when the signal bullet names it in operator-effort.
+ceiling_plan() {   # $1 = file, $2 = declared effort, $3 = extra signal text
+  cat > "$1" <<EOF
 ## Parallel Execution Map
 
 | Wave | Track | Plan | Depends On | Files Owned | Model | Effort |
 |------|-------|------|------------|-------------|-------|--------|
-| 1 | track-nuke-session | 01-01 | none | `src/auth/destroy_session.ts` | opus | high |
+| 1 | track-nuke-session | 01-01 | none | \`src/auth/destroy_session.ts\` | opus | $2 |
 
 **Track complexity**
 
-- `track-nuke-session` — complexity: files: src/auth/destroy_session.ts; novelty: low; logic: medium; ambiguity: high; tests: none
+- \`track-nuke-session\` — complexity: files: src/auth/destroy_session.ts; novelty: low; logic: medium; ambiguity: high; tests: none$3
 EOF
+}
+ceiling_plan top.md high ''
+ceiling_plan unnamed.md max ''
+ceiling_plan named.md max '; operator-effort: max'
+ceiling_plan named-under.md high '; operator-effort: max'
+ceiling_plan named-bad.md high '; operator-effort: extreme'
 
 # --------------------------------------------------------------- assertions
 
@@ -205,9 +208,22 @@ check "a plan with no map exits 2" "$([ "$RC" = 2 ] && echo 0 || echo 1)" "rc=$R
 run missing-file.md
 check "a missing plan file exits 2" "$([ "$RC" = 2 ] && echo 0 || echo 1)" "rc=$RC"
 
-run xhigh.md --gate --json
-check "risk 9 computes to the new xhigh tier" "$(grep -q '"effort": "xhigh"' <<<"$OUT" && echo 0 || echo 1)"
-check "an under-declared 'high' against a computed xhigh fails the gate" "$([ "$RC" = 1 ] && echo 0 || echo 1)" "rc=$RC"
+run top.md --gate --json
+check "a maximum-risk track computes to high" "$([ "$RC" = 0 ] && grep -q '"effort": "high"' <<<"$OUT" && echo 0 || echo 1)" "rc=$RC"
+
+run unnamed.md --gate --json
+check "a declared max with no operator-effort fails the gate" "$([ "$RC" = 1 ] && echo 0 || echo 1)" "rc=$RC"
+check "the ceiling blocker says what is missing" "$(grep -q 'does not name it in operator-effort' <<<"$OUT" && echo 0 || echo 1)"
+
+run named.md --gate --json
+check "an operator-named max passes the gate" "$([ "$RC" = 0 ] && echo 0 || echo 1)" "rc=$RC"
+check "an operator-named max is surfaced as a warning" "$(grep -q 'confirm the operator named it' <<<"$OUT" && echo 0 || echo 1)"
+
+run named-under.md --gate
+check "declaring below the operator-named effort fails the gate" "$([ "$RC" = 1 ] && echo 0 || echo 1)" "rc=$RC"
+
+run named-bad.md --gate
+check "an unknown operator-effort fails the gate" "$([ "$RC" = 1 ] && echo 0 || echo 1)" "rc=$RC"
 
 run
 check "no plan argument exits 2" "$([ "$RC" = 2 ] && echo 0 || echo 1)" "rc=$RC"

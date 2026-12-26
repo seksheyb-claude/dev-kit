@@ -51,11 +51,14 @@ Derived independently from the signals — pick by required reasoning depth:
 
 | Level | When to use |
 |-------|-------------|
-| `low` | Execute literally. Trivial fix, no judgment calls — `ambiguity: low` and `logic: low`. |
-| `medium` | Standard quality. Minor judgment on details — the default when signals are middling. |
-| `high` | Think carefully, surface edge cases, prefer correctness — security/data-loss risk, cross-cutting scope, or `ambiguity: high`. |
-| `xhigh` | Adversarial-grade reasoning — the output feeds a blocking gate or an irreversible/destructive step; enumerate failure modes before concluding. |
-| `max` | Maximum rigor for the rare track where a wrong answer is both catastrophic and hard to detect — security-critical, data-destructive, or milestone-gating work at high ambiguity. |
+| `low` | Trivial work, executed literally — `novelty: none`, `logic: low`, `ambiguity: low`, little risk. |
+| `medium` | Ordinary work. The default. |
+| `high` | Real risk (critical path, security, data loss, several risk factors together), or `logic: high` or `ambiguity: high`. |
+| `xhigh`, `max` | Only when the operator names the level. |
+
+Never declare above `high` on your own judgment. When the operator names a level for a
+track, add `operator-effort: <level>` to that track's signal bullet and declare the same
+level; the gate fails an `xhigh` or `max` without it.
 
 Model and effort are independent axes: a mechanical-but-risky task can be `haiku`/`high`
 just as easily as an ambiguous-but-safe task can be `opus`/`medium`. Pick each axis on

@@ -81,7 +81,8 @@ write_config() {
   "agents": {
     "verifier":  { "model": "inherit" },
     "copy-bot":  { "model": "haiku" },
-    "careful":   { "effortFloor": "xhigh" }
+    "careful":   { "effortFloor": "high" },
+    "greedy":    { "effortFloor": "xhigh" }
   }
 }
 EOF
@@ -113,7 +114,8 @@ cat > d-cap-floor.json <<'EOF'
                "tests": "existing", "files": ["src/x.ts"] } }
 EOF
 
-# risk = sensitivity 3 + blast 3 + reversibility 0 + tests 2 + ambiguity 0 = 8 -> xhigh
+# risk = sensitivity 3 + blast 3 + reversibility 0 + tests 2 + ambiguity 0 = 8, a band the fixture
+# config still calls xhigh (as a stale project copy would)
 cat > d-effort-xhigh.json <<'EOF'
 { "agent": "builder", "profile": "coding", "surface": "workflow",
   "signals": { "novelty": "none", "logic": "low", "ambiguity": "low",
@@ -121,7 +123,7 @@ cat > d-effort-xhigh.json <<'EOF'
   "context": { "dependents": 5 } }
 EOF
 
-# risk = 3 + 3 + 2 + 2 + 2 = 12 -> max (the file is both a critical path and destructive)
+# risk = 3 + 3 + 2 + 2 + 2 = 12, the maximum (the file is both a critical path and destructive)
 cat > d-effort-max.json <<'EOF'
 { "agent": "builder", "profile": "coding", "surface": "workflow",
   "signals": { "novelty": "none", "logic": "low", "ambiguity": "high",
@@ -129,7 +131,7 @@ cat > d-effort-max.json <<'EOF'
   "context": { "dependents": 5 } }
 EOF
 
-# The Agent tool has no effort parameter, whatever the model is.
+# Inline Agent dispatch.
 cat > d-surface-agent.json <<'EOF'
 { "agent": "builder", "profile": "coding", "surface": "agent",
   "signals": { "novelty": "high", "logic": "high", "ambiguity": "high",
@@ -149,6 +151,21 @@ cat > d-effortfloor-pin.json <<'EOF'
 { "agent": "careful", "profile": "coding", "surface": "workflow",
   "signals": { "novelty": "low", "logic": "medium", "ambiguity": "low",
                "tests": "existing", "files": ["src/x.ts", "src/y.ts"] } }
+EOF
+
+sed 's/"agent": "careful"/"agent": "greedy"/' d-effortfloor-pin.json > d-effortfloor-over.json
+
+# The operator named a level: above the ceiling, and below what the signals scored.
+sed 's/"agent": "builder",/"agent": "builder", "operatorEffort": "max",/' d-surface-agent.json > d-operator-max.json
+sed 's/"agent": "builder",/"agent": "builder", "operatorEffort": "low",/' d-effort-max.json > d-operator-low.json
+sed 's/"agent": "builder",/"agent": "builder", "operatorEffort": "extreme",/' d-surface-agent.json > d-operator-bad.json
+
+# A gateFeeding flag counts toward risk but is not a critical path.
+cat > d-gate-only.json <<'EOF'
+{ "agent": "builder", "profile": "review", "surface": "workflow",
+  "signals": { "novelty": "none", "logic": "low", "ambiguity": "low",
+               "verifiability": "checked" },
+  "context": { "gateFeeding": true } }
 EOF
 
 # Non-coding degradation: no files, so breadth comes from unitCount and sensitivity from gateFeeding.
@@ -226,23 +243,59 @@ eq  "floor: novelty high forces opus from a capability of 2" "$(field model)" "o
 eq  "floor: the capability score itself is unchanged"        "$(field capability)" "2"
 has "floor: the floor is named in the reasons"               'capability floor: novelty >= high forces opus'
 
-# --------------------------------------------------------------- 3. five-band effort edges
+# --------------------------------------------------------------- 3. effort ceiling
 
 route d-effort-xhigh.json --json
-eq  "bands: risk 8 lands in xhigh"                  "$(field effort)" "xhigh"
-eq  "bands: risk 8 is reported as 8"                "$(field risk)"   "8"
-eq  "bands: a cheap-but-risky task stays on haiku"  "$(field model)"  "haiku"
+eq  "ceiling: an xhigh band is capped at high"      "$(field effort)" "high"
+eq  "ceiling: risk 8 is reported as 8"              "$(field risk)"   "8"
+eq  "ceiling: a cheap-but-risky task stays on haiku" "$(field model)" "haiku"
 
 route d-effort-max.json --json
-eq  "bands: risk 12 lands in max"                   "$(field effort)" "max"
-eq  "bands: risk 12 is reported as 12"              "$(field risk)"   "12"
+eq  "ceiling: maximum risk returns high"            "$(field effort)" "high"
+eq  "ceiling: risk 12 is reported as 12"            "$(field risk)"   "12"
+has "ceiling: the cap is named in the reasons"      'capped at high'
+
+route d-effortfloor-over.json --json
+eq  "ceiling: an xhigh agent floor is capped too"   "$(field effort)" "high"
+
+route d-operator-max.json --json
+eq  "operator: a named max is honoured"             "$(field effort)"      "max"
+eq  "operator: a named max is sent as a parameter"  "$(field effortParam)" "max"
+eq  "operator: the model axis is unaffected"        "$(field model)"       "opus"
+has "operator: the override is named in the reasons" 'operator: named effort max'
+
+route d-operator-low.json --json
+eq  "operator: a named low beats scoring and floors" "$(field effort)" "low"
+
+route d-operator-bad.json --json
+check "operator: an unknown operatorEffort exits 2" "$([ "$RC" = 2 ] && echo 0 || echo 1)" "rc=$RC"
+
+route d-gate-only.json --json
+eq  "gateFeeding alone does not fire the critical-path floor" "$(field effort)" "medium"
 
 # --------------------------------------------------------------- 4. surface agent
 
 route d-surface-agent.json --json
-eq  "surface agent: effortParam is null even on opus" "$(field effortParam)" "null"
-eq  "surface agent: the effort decision itself survives" "$(field effort)"    "high"
-has "surface agent: the reason says why"              'surface \"agent\" has no effort parameter for any model'
+eq  "surface agent: the effort is sent as a parameter" "$(field effortParam)" "high"
+eq  "surface agent: the effort decision"               "$(field effort)"      "high"
+
+# The fallback a project selects for Claude Code older than 2.1.292.
+cp .claude/bin/complexity.config.json with-agent-param.json
+node -e '
+  const fs = require("fs");
+  const c = JSON.parse(fs.readFileSync("with-agent-param.json","utf8"));
+  c.effortParamSupport.agent = [];
+  c.onInexpressibleEffort = "bump-model";
+  fs.writeFileSync(".claude/bin/complexity.config.json", JSON.stringify(c));
+'
+route d-surface-agent.json --json
+eq  "fallback: effortParam is null on surface agent"   "$(field effortParam)" "null"
+eq  "fallback: the effort decision itself survives"    "$(field effort)"      "high"
+eq  "fallback: a surface gap never bumps the model"    "$(field model)"       "opus"
+has "fallback: the reason says it travels as prompt text" 'travels as prompt text'
+route d-effort-max.json --json
+eq  "fallback: the workflow surface keeps its parameter" "$(field effortParam)" "high"
+cp with-agent-param.json .claude/bin/complexity.config.json
 
 # --------------------------------------------------------------- 5. workflow + prompt-text
 
@@ -320,10 +373,10 @@ check "batch: a missing batch file exits 2" "$([ "$RC" = 2 ] && echo 0 || echo 1
 # --------------------------------------------------------------- 10. per-agent effort floor
 
 route d-effortfloor-pin.json --json
-eq  "effortFloor pin: raises medium to xhigh"       "$(field effort)"      "xhigh"
+eq  "effortFloor pin: raises medium to high"        "$(field effort)"      "high"
 eq  "effortFloor pin: leaves the model axis alone"  "$(field model)"       "sonnet"
-eq  "effortFloor pin: sonnet can express it"        "$(field effortParam)" "xhigh"
-has "effortFloor pin: the pin is named"             'pin: agents.careful.effortFloor = xhigh raises effort from medium'
+eq  "effortFloor pin: sonnet can express it"        "$(field effortParam)" "high"
+has "effortFloor pin: the pin is named"             'pin: agents.careful.effortFloor = high raises effort from medium'
 
 # --------------------------------------------------------------- degradation without files
 
@@ -393,6 +446,43 @@ route d-effort-max.json --json; A="$OUT"
 route d-effort-max.json --json; B="$OUT"
 check "determinism: the same descriptor routes the same way twice" \
   "$([ "$A" = "$B" ] && echo 0 || echo 1)"
+
+# --------------------------------------------------------------- shipped policy
+# The one section that reads the plugin's own config (no project copy in cwd): these assert the
+# policy dk ships, not the engine mechanics above.
+
+mkdir shipped && cp d-*.json shipped/ && cd shipped || exit 2
+
+# $1 = agent, $2 = novelty, $3 = logic, $4 = ambiguity
+shipped_desc() {
+  cat > s.json <<EOF
+{ "agent": "$1", "profile": "coding", "surface": "agent",
+  "signals": { "novelty": "$2", "logic": "$3", "ambiguity": "$4",
+               "tests": "existing", "files": ["src/x.ts"] } }
+EOF
+  route s.json --json
+}
+
+shipped_desc builder none low low
+eq  "shipped: trivial work is low"                   "$(field effort)" "low"
+shipped_desc builder low low low
+eq  "shipped: an ordinary descriptor is medium"      "$(field effort)" "medium"
+shipped_desc builder low medium medium
+eq  "shipped: middling signals stay medium"          "$(field effort)" "medium"
+eq  "shipped: the Agent surface gets the parameter"  "$(field effortParam)" "medium"
+shipped_desc builder none high low
+eq  "shipped: high logic is high"                    "$(field effort)" "high"
+shipped_desc builder none low high
+eq  "shipped: high ambiguity is high"                "$(field effort)" "high"
+shipped_desc code-review-gate none low low
+eq  "shipped: code-review-gate with low signals is medium" "$(field effort)" "medium"
+shipped_desc security-auditor none low low
+eq  "shipped: security-auditor with low signals is high"   "$(field effort)" "high"
+
+route d-effort-max.json --json
+eq  "shipped: the maximum-risk descriptor is high"   "$(field effort)" "high"
+route d-operator-max.json --json
+eq  "shipped: a named max is honoured"               "$(field effort)" "max"
 
 [ "$FAIL" = 0 ] && echo "PASS — model-route.mjs" || echo "FAIL — model-route.mjs"
 exit "$FAIL"

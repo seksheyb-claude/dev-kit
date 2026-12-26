@@ -26,6 +26,9 @@
  *                  "tests": "new", "files": ["src/a.ts"] },
  *     "context": { "gateFeeding": false, "dependsOn": 0, "dependents": 2 } }
  *
+ * Optional top-level "operatorEffort": set only when the operator named a level for this work. It
+ * replaces the scored effort, and is the only way to get above "high".
+ *
  * EXIT CODES
  *   0  a decision was produced for every descriptor
  *   2  usage error, unreadable/invalid config, or an invalid descriptor

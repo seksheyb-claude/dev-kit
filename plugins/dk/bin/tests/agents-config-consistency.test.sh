@@ -47,25 +47,28 @@ check "no agents.* entry carries a model key" \
   "$([ -z "$MODEL_KEYS" ] && echo 0 || echo 1)" "$MODEL_KEYS"
 
 # ---------------------------------------------------------------------------
-# 2. Every one of the 15 never-downgrade names has an effortFloor of "high" — the one pin
-#    that DOES remain for this list. List hardcoded here from agent-model-tiers.md's
-#    "Never downgrade" section (2026-07-29) — update both places together.
+# 2. Effort floors for the never-downgrade list: "high" for the two security agents, "medium" for
+#    the other 13. Lists hardcoded here from agent-model-tiers.md's "Never downgrade" section —
+#    update both places together.
 # ---------------------------------------------------------------------------
 
-NEVER_DOWNGRADE="code-review-gate security-auditor penetration-tester compliance-auditor gate-automation gate-plan-review gate-reverse-engineer ui-checker verifier integration-checker nyquist-auditor design-reviewer ui-auditor eval-auditor plan-reviewer"
+HIGH_FLOOR="security-auditor penetration-tester"
+MEDIUM_FLOOR="code-review-gate compliance-auditor gate-automation gate-plan-review gate-reverse-engineer ui-checker verifier integration-checker nyquist-auditor design-reviewer ui-auditor eval-auditor plan-reviewer"
 
 ND_FAILURES=""
-for name in $NEVER_DOWNGRADE; do
+check_floor() {  # check_floor <agent> <want>
   floor="$(node -e '
     const cfg = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
     const entry = cfg.agents && cfg.agents[process.argv[2]];
     process.stdout.write(entry && entry.effortFloor ? entry.effortFloor : "");
-  ' "$CONFIG" "$name")"
-  if [ "$floor" != "high" ]; then
-    ND_FAILURES="${ND_FAILURES}${name}: effortFloor=${floor:-<none>}; "
+  ' "$CONFIG" "$1")"
+  if [ "$floor" != "$2" ]; then
+    ND_FAILURES="${ND_FAILURES}$1: effortFloor=${floor:-<none>} want $2; "
   fi
-done
-check "all 15 never-downgrade agents keep effortFloor: high" \
+}
+for name in $HIGH_FLOOR; do check_floor "$name" high; done
+for name in $MEDIUM_FLOOR; do check_floor "$name" medium; done
+check "never-downgrade agents keep their effort floors (2 high, 13 medium)" \
   "$([ -z "$ND_FAILURES" ] && echo 0 || echo 1)" "$ND_FAILURES"
 
 # ---------------------------------------------------------------------------

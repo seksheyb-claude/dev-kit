@@ -3,11 +3,15 @@
   "_maintenance": "On any release that changes one of these files, append the OUTGOING version's sha256 here before shipping the new one. plugins/dk/bin/tests/dk-converge.test.sh asserts the current shipped hashes are NOT present, which is what keeps this file honest about which side of the line each hash is on.",
   "files": {
     "bin/complexity-score.mjs": {
-      "48586f5f38b406134eec8bb6718219bf0243b8f40b17ae55bee8f7668a08773d": "0.1.0"
+      "48586f5f38b406134eec8bb6718219bf0243b8f40b17ae55bee8f7668a08773d": "0.1.0",
+      "01ed59f24c8f2d91c021a2ddeaae0900f99ea7bd361ea9b7f67e3f041faf1921": "2.1.0"
     },
-    "bin/routing-engine.mjs": {},
+    "bin/routing-engine.mjs": {
+      "58047549f50c1d14b3d5de3a4e697e4d04c04c1da380ec7a733e7303fe804507": "2.1.0"
+    },
     "bin/complexity.config.json": {
-      "47cdac6d61bfd5c5f64d381544b1a3b99a65014cbda734fd3a3e80760c6850da": "0.1.0"
+      "47cdac6d61bfd5c5f64d381544b1a3b99a65014cbda734fd3a3e80760c6850da": "0.1.0",
+      "701aaa8103c95bc063c830acce5d5b188588428a4531390425fb4f8508b39d30": "2.1.0"
     },
     "hooks/dk-context.js": {},
     "hooks/lib/dk-common.js": {}

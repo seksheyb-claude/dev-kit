@@ -6,10 +6,8 @@
 > vocabulary this doc sits above — read it first; this doc does not restate its tables,
 > it generalizes the same idea (signals → model/effort) to non-coding profiles and gives
 > every dispatch site one procedure to call instead of five ad-hoc ones.
-> `references/agent-model-tiers.md` is the per-agent tier policy's history (T0/T1, the
-> never-downgrade list, and why the model-axis pin those sections describe was later
-> removed) — read it before assuming an agent's name, rather than its descriptor's
-> signals, has any say in its model.
+> `references/agent-model-tiers.md` holds the per-agent policy: no model pins, and the
+> effort floors.
 
 ## 1. Purpose & invariants
 
@@ -33,17 +31,20 @@ before every agent dispatch, on every surface. The rules below are non-negotiabl
   `{model: opus, effort: high}` is a deterministic table lookup — the same descriptor
   must always produce the same decision. Judgment and arithmetic never happen in the same
   step, and arithmetic never second-guesses the judgment step's inputs.
-- **No agent's model is pinned by name — dev-kit's shipped config carries zero
-  `agents.*.model` entries.** Gate-feeding agents like `code-review-gate` and
-  `security-auditor` are scored from their descriptor's real signals exactly like any
-  other agent; a lazily-written descriptor bands them down like any other lazily-written
-  descriptor would. The engine still supports a `model` pin structurally (a project's own
-  `complexity.config.json` may set one), but dev-kit does not use it — the operator's
-  position (see `agent-model-tiers.md`) is that every agent's work is judgment-shaped, so
-  a name-based override is not a better signal than the descriptor's own
-  novelty/logic/ambiguity. **Effort is different: the 15 never-downgrade agents keep an
-  `effortFloor: high` pin**, so their effort axis cannot be scored down even when
-  capability legitimately lands low — see `agent-model-tiers.md` for which agents and why.
+- **Scoring stops at `high`.** Bands, floors and agent pins never return `xhigh` or
+  `max`, whatever a project's config declares. Those two come only from the operator naming
+  the level, carried as `operatorEffort` (§3). An operator-named effort wins outright, in
+  either direction. A dispatcher sets the field only from the operator's own words for this
+  work, never from its own judgment or from a plan's Effort column.
+- **Defaults.** Trivial work (`novelty: none`, `logic: low`, `ambiguity: low`, little risk)
+  is `low`. Ordinary work is `medium`. `high` needs real risk, or `logic: high` or
+  `ambiguity: high`.
+- **No agent's model is pinned by name** — dev-kit's shipped config carries zero
+  `agents.*.model` entries, so every agent's model is scored from its descriptor's signals.
+  The engine supports a `model` pin for a project's own `complexity.config.json`.
+  **Effort has floors:** `security-auditor` and `penetration-tester` never run below
+  `high`; the other 13 never-downgrade agents never run below `medium` (see
+  `agent-model-tiers.md`).
 
 ## 2. Abstract axes
 
@@ -54,7 +55,7 @@ the coding-specific version of this same idea):
 | Axis | Feeds | Sub-signals summed |
 |---|---|---|
 | **Capability** | `model` (`haiku` \| `sonnet` \| `opus` \| `inherit`) | novelty, reasoning depth (`logic`), ambiguity, breadth, fan-in/out |
-| **Risk** | `effort` (`low` \| `medium` \| `high` \| `xhigh` \| `max`) | consequence/gate-feeding (the sensitivity slot), blast radius, reversibility, downstream verifiability (the `tests`/`verifiability` slot), ambiguity |
+| **Risk** | `effort` (`low` \| `medium` \| `high`) | consequence/gate-feeding (the sensitivity slot), blast radius, reversibility, downstream verifiability (the `tests`/`verifiability` slot), ambiguity |
 
 Both axes are sums banded by config, not weighted averages — and both carry floors
 evaluated on the *raw declared enums*, never on the summed score, so a single maxed-out
@@ -88,12 +89,15 @@ optional ones without updating both sides:
     "files": ["..."],
     "unitCount": 3
   },
-  "context": { "gateFeeding": true, "dependsOn": 2, "dependents": 1 }
+  "context": { "gateFeeding": true, "dependsOn": 2, "dependents": 1 },
+  "operatorEffort": "max"
 }
 ```
 
 Rules the router enforces on this shape:
 
+- **`operatorEffort` is optional** and absent unless the operator named a level
+  (`low|medium|high|xhigh|max`). Leave it out otherwise.
 - **Exactly one of `tests` \| `verifiability` is present.** They are mutually exclusive
   mappings onto the same risk slot, not two independent signals — a descriptor carrying
   both, or neither, is malformed. `tests` is the coding-native enum
@@ -109,6 +113,9 @@ Rules the router enforces on this shape:
   non-file-shaped fallback for profiles where "which files" isn't a meaningful question
   (e.g. a research question, a review verdict, a piece of prose) — breadth is measured by
   how many discrete units of work exist instead of how many paths are touched.
+- **`context.gateFeeding` adds to risk but does not fire the critical-path floor**, which
+  applies to critical paths in `files` only. A gate-feeding dispatch reaches `high` when
+  other risk adds to it.
 
 **Decision output** — the router always returns this shape, regardless of profile or
 surface:
@@ -183,37 +190,30 @@ work, and for the model/effort tables it derives from them.
 
 ## 5. Expressibility
 
-`effortParamSupport` describes which efforts are a real dispatch parameter, per model,
-per surface — this is what makes `effortParam` sometimes `null` and sometimes a real
-value in the decision output (§3).
+`effortParam` is the effort to pass as a real dispatch parameter, or `null` when it has to
+travel as prompt text (§6). `effortParamSupport` in `complexity.config.json` decides which,
+with a list of accepted efforts per model and per surface.
 
-- **Surface `agent` (inline `Agent` tool calls): no effort parameter exists for any
-  model.** `effortParam` is always `null` on this surface, full stop — this mirrors
-  `agent-model-tiers.md`'s finding that the plain `Agent` tool has no `effort` parameter
-  at all. The dispatcher's job is to inject the matching effort prompt block (§6) into the
-  agent's prompt text instead of passing effort as a parameter.
-- **Surface `workflow` (`Workflow` tool calls): effort is a real opt**, passed as
-  `agent(prompt, {effort})` per `agent-model-tiers.md`. When a computed `{model, effort}`
-  pair is inexpressible on the target model (the model doesn't support that effort level
-  as a real parameter), the router resolves it per the configured
-  `onInexpressibleEffort` policy:
-  - **`prompt-text`** (default) — keep the computed model, and instead ride the effort as
-    prose: `effortParam` resolves to `null` and the effort prompt block (§6) is injected
-    into the prompt, exactly as Surface A always does.
-  - **`bump-model`** — raise the model to the cheapest model that *does* support the
-    computed effort as a real parameter. `opus` is the ceiling: if the computed effort is
-    still inexpressible at `opus`, this falls through to `prompt-text` as the mandatory
-    terminal fallback — there is no model above `opus` to bump to, so the chain must
-    terminate somewhere.
-  - Either way, **effort is never lowered** to make a smaller model's supported range fit
-    — the invariant in §1 holds identically here; `onInexpressibleEffort` only changes
-    *how* the unsupported effort gets communicated, never whether it's honored.
+- **Surface `agent`** (inline `Agent` tool calls): pass `effort: <effortParam>`. This needs
+  Claude Code 2.1.292 or later. The `Agent` tool asks for `effort` only when a user, skill
+  or project instruction calls for it; this contract is that instruction, so pass what the
+  router returns. Omitting it runs the subagent at its inherited effort, not at the routed
+  one.
+- **Surface `workflow`** (`Workflow` tool calls): pass `agent(prompt, {effort})`.
+- **Older Claude Code:** a project copy of `complexity.config.json` with `"agent": []` under
+  `effortParamSupport` makes `effortParam` `null` on surface `agent`, and the effort rides
+  in the prompt instead. A surface gap never changes the model.
+- **Model gap:** when the model's list omits the effort, `onInexpressibleEffort` applies:
+  `prompt-text` (default) keeps the model and returns `null`; `bump-model` raises the model
+  to the cheapest one that accepts the effort, and falls back to prompt text if none does.
+
+Effort is never lowered to fit a model or a surface. A `CLAUDE_CODE_EFFORT_LEVEL`
+environment variable overrides the parameter; the router cannot see it.
 
 ## 6. Effort prompt blocks
 
 The dispatcher injects exactly one of these five verbatim into the agent's prompt
-whenever `effortParam` is `null` (always on Surface A; conditionally on Surface B under
-`prompt-text`):
+whenever `effortParam` is `null`:
 
 - **low** — Execute literally: follow the instructions exactly as given, with no added
   elaboration, alternatives, or judgment calls beyond what's explicitly asked.
@@ -246,9 +246,9 @@ copy the router into a project's `.claude/bin/`. Full convention: `@references/p
 Build a descriptor with `surface: "agent"`. Run
 `model-route.mjs --caller <asset> --json`, feeding the descriptor on
 stdin. Pass the returned `model` on the `Agent` call unless it is `"inherit"` (in which
-case omit `model` entirely — see §1's invariant on what `inherit` means). `effortParam` is
-always `null` on this surface (§5), so inject the matching effort prompt block (§6) into
-the agent's prompt.
+case omit `model` entirely — see §1's invariant on what `inherit` means). Pass `effortParam`
+as the call's `effort` parameter; when it is `null`, inject the matching effort prompt block
+(§6) into the agent's prompt instead (§5).
 
 **Surface B — 2+ units → `Workflow` call.**
 Build one descriptor **per agent role** (not per instance — a role fanned out 6 times
@@ -261,8 +261,8 @@ still means "inherit," never a guessed default. **Precedence note:** an explicit
 `operatorModel` forwarded by the invoking skill (a human's direct model choice for this
 run, e.g. `design-html`/`design-consultation`'s Step-0/Step-1 operator choice) outranks
 `args.routing` — an operator's own choice for this run always wins over the router's
-computed value. This is the only override that outranks routing anywhere in the corpus;
-per `agent-model-tiers.md`, no agent carries a hardcoded model at its dispatch site.
+computed value. `operatorModel` and `operatorEffort` (§3) are the only overrides that
+outrank routing; no agent carries a hardcoded model at its dispatch site.
 
 **Surface C — plan-driven tracks (sprint-execution, bugfix-wave, and similar).**
 The planner declares signals directly in the plan (per `complexity-signals.md`'s Signal
@@ -271,7 +271,9 @@ scorer (`complexity-score.mjs`) rather than calling the router fresh, and the pl
 declared `Model`/`Effort` columns are authoritative at execution time — there is no
 second router call at dispatch. This is the same descriptor→decision contract as
 Surfaces A/B, just computed once at plan time and carried forward as plain data instead
-of re-invoked per dispatch.
+of re-invoked per dispatch. The Effort column stops at `high`: the gate fails a declared
+`xhigh` or `max` unless the track's signal bullet carries `operator-effort: <level>`,
+written only when the operator named that level.
 
 ## 8. Consumers
 
@@ -284,6 +286,5 @@ of re-invoked per dispatch.
   against the deterministic scorer before a plan is trusted for execution.
 - **Every workflow-owning asset listed in `workflows/README.md` §5** — each is a Surface B
   call site and must follow the `args.routing` forwarding convention in §7.
-- **`agent-model-tiers.md`** — the rationale for the per-agent pins mirrored in
-  `complexity.config.json`'s agent-level entries, which this doc's §1 invariant says
-  outrank signal scoring.
+- **`agent-model-tiers.md`** — the per-agent effort floors mirrored in
+  `complexity.config.json`'s `agents` block.

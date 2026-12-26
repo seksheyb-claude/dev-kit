@@ -127,27 +127,27 @@ else
 fi
 
 echo
-echo "== Check 4: brainstorming's Idea Validation verdict keeps all four Recommendation values, wired to a trigger =="
-BS_FILE="plugins/dev-kit-core/skills/brainstorming/SKILL.md"
+echo "== Check 4: specify's idea validation verdict keeps all four Recommendation values, wired to a trigger =="
+BS_FILE="plugins/dev-kit-core/skills/specify/references/idea-validation.md"
 if [ ! -f "$BS_FILE" ]; then
   echo "FAIL: $BS_FILE not found"
   fail=1
 else
   bs_fail=0
-  section="$(awk '/^# Mode: Idea Validation/{f=1} f{print} f && /^# Mode:/ && !/Idea Validation/{exit}' "$BS_FILE")"
+  section="$(awk '/^## [0-9. ]*Verdict/{f=1} f' "$BS_FILE")"
   if [ -z "$section" ]; then
-    echo "FAIL: no '# Mode: Idea Validation' section found in $BS_FILE"
+    echo "FAIL: no Verdict section found in $BS_FILE"
     bs_fail=1
   else
     grep -q 'GO / NO-GO / PIVOT / COULD NOT DETERMINE' <<<"$section" || {
       echo "FAIL: Verdict item 5 (Recommendation) no longer lists all four of GO/NO-GO/PIVOT/COULD NOT DETERMINE"; bs_fail=1; }
     occurrences="$(grep -c 'COULD NOT DETERMINE' <<<"$section")"
     if [ "$occurrences" -lt 2 ]; then
-      echo "FAIL: expected >=2 'COULD NOT DETERMINE' occurrences in the Idea Validation section (one in the Recommendation bullet, one in the closing branching paragraph), found $occurrences"
+      echo "FAIL: expected >=2 'COULD NOT DETERMINE' occurrences in the Verdict section (one in the Recommendation item, one in the closing branches), found $occurrences"
       bs_fail=1
     fi
     grep -qE 'If COULD NOT DETERMINE:' <<<"$section" || {
-      echo "FAIL: closing branching paragraph has no triggered 'If COULD NOT DETERMINE:' sentence"; bs_fail=1; }
+      echo "FAIL: the closing branches have no triggered 'If COULD NOT DETERMINE:' sentence"; bs_fail=1; }
   fi
   if [ "$bs_fail" -eq 0 ]; then
     echo "PASS: Idea Validation's Recommendation keeps all four values, with COULD NOT DETERMINE wired to a trigger condition"

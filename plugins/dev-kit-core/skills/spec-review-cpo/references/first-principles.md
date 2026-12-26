@@ -101,5 +101,5 @@ Deliver:
 - The rebuilt problem statement replaces or amends the premise being reviewed in 0A
 - Each rebuilt solution direction becomes an additional candidate framing in 0C-bis
 - Challenged-assumption verdicts become evidence lines in the Scope Decision Record
-- If invoked pre-spec (via `brainstorming`), the rebuilt directions become the premises
-  the standard design flow starts from
+- If invoked pre-spec (via `specify`), the rebuilt directions become the premises
+  the interview starts from

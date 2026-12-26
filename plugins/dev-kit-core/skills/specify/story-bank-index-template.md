@@ -2,7 +2,7 @@
 
 <!--
 The registry for the Theme → Pillar → US-xxx hierarchy. Created and maintained by the `specify`
-skill; see "Assigning US-xxx IDs" in its SKILL.md.
+skill; see "Story IDs" in its SKILL.md.
 
 This file is the AUTHORITY for the next US number. Do not re-derive it by scanning specs: a spec
 that is deleted, archived, or moved takes its high-water mark with it, and the next allocation

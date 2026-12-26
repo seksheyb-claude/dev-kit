@@ -24,9 +24,9 @@
   - Deployed independently
   - Demonstrated to users independently
 
-  Each story carries a globally unique US-xxx ID (see "Assigning US-xxx IDs" in
-  skills/specify/SKILL.md) — allocated by scanning every existing spec for the highest
-  number in use, never renumbered or reused even if a story is later deleted or reordered.
+  Each story carries a globally unique US-xxx ID (see "Story IDs" in
+  skills/specify/SKILL.md) — allocated from the counter in the story bank's INDEX.md,
+  never renumbered or reused even if a story is later deleted or reordered.
   The optional Pillar field names the parent pillar/theme this story serves, for projects
   using a Theme→Pillar→US-xxx hierarchy; omit it for flat, single-spec projects.
 -->

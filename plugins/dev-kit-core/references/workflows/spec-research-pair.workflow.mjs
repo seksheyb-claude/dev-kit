@@ -99,9 +99,8 @@ export const meta = {
 const PHASE_RESEARCH = "Research pair";
 const PHASE_AGGREGATE = "Aggregate";
 
-// DERIVED FROM `domain-researcher.md`'s <success_criteria> and section template — NOT mirrored
-// from a structured return, because that agent documents none: it ends at a checklist and a
-// markdown template. So the wire instruction for these fields is stated in domainPrompt() below
+// DERIVED FROM `domain-researcher.md`'s section template and quality standards — NOT mirrored
+// from a structured return, because that agent documents none. So the wire instruction for these fields is stated in domainPrompt() below
 // (the way devexPrompt does in final-gate-lanes), and `required` is held to the two facts the
 // agent cannot finish its own job without knowing — the path it edited and the sections it
 // wrote. `criticalFailureModesCount` is asked for but NOT required: an agent that follows its
@@ -123,7 +122,7 @@ const DOMAIN_RESEARCH_SCHEMA = {
     criticalFailureModesCount: {
       type: "integer",
       minimum: 0,
-      description: "Rows in Section 1's Critical Failure Modes table (minimum 3 per the agent's own success criteria).",
+      description: "Rows in Section 1's Critical Failure Modes table (minimum 3 per the agent's own quality standards).",
     },
     upstreamIssue: {
       type: "string",

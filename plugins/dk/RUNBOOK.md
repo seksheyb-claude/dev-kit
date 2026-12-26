@@ -25,7 +25,7 @@ mode passes a bad verdict.
 
 Step 0 asks once which optional steps this milestone wants and writes `OPTIONS.md` in the milestone's
 folder: `market`, `premortem`, `product-loop`, `followups` (`on` or `off`) and `graph` (`on`, `off` or
-`compare`). A missing file or line means the step asks. A command you type yourself always runs.
+`compare`). If the file or a line is missing, the step asks; `graph` then counts as off. A command you type yourself always runs.
 
 ## Phase risk
 

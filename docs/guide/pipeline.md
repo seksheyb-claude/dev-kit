@@ -45,7 +45,7 @@ on, and one full security baseline from `cso`.
 **Milestone options.** You are asked once per milestone which optional steps you want: `market`,
 `premortem`, `product-loop` and `followups` are `on` or `off`, and `graph` is `on`, `off` or `compare`,
 which alternates phases so that the effect of the code graph can be measured. An option with no answer
-is asked when its step comes up. A command you type yourself always runs.
+is asked when its step comes up; without an answer the graph stays off. A command you type yourself always runs.
 
 Business value: this stage turns "we have an idea", or "we have a codebase nobody wrote down", into
 something the later gates can check work against.

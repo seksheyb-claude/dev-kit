@@ -11,4 +11,4 @@ Then ask for the milestone options in one message, with a suggestion for each, a
 - `market`, `premortem`, `product-loop`, `followups`: `on` or `off`
 - `graph`: `on`, `off`, or `compare`, which alternates phases to measure whether the code graph helps
 
-If the file exists, ask only for missing lines. Leave out a line nobody answered; its command asks later.
+If the file exists, ask only for missing lines. Leave out a line nobody answered: its command asks later, and a missing `graph` counts as off.

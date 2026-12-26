@@ -10,8 +10,8 @@ what the pipeline produces; this doc is how it produces it.
   is running. One canonical home per capability — a skill is never restated in two places.
 - **Agents are thin isolation wrappers** — identity, tool grants, an output contract —
   used only where fresh context, a distinct model/effort, or parallel fan-out is actually
-  needed. Agents *reference* skills, never restate them; model is set at dispatch time,
-  not baked into the agent's own prose.
+  needed. Agents *reference* skills, never restate them. The file's
+  frontmatter sets the default model and effort (§2).
 - **Commands are logic-free stubs** dispatching an agent or skill for manual, one-off use.
   If a command body needs more than a dozen lines, that's a defect in the underlying
   asset, not a reason to grow the command — `scripts/checks/pipeline-command-guards.sh`
@@ -59,8 +59,8 @@ case, merge themselves back into the source branch. Every read-only or single-wr
 script (`plan-review`, `discovery-map`, `review-finders`, and 18 others)
 runs in the shared tree.
 
-**The 2+/exactly-1 routing convention** is simple: unit count decides the dispatch mechanism, not a per-caller judgment call. The
-one documented exception is `e2e-split`, which routes on automation *surfaces spanned*
+**The 2+/exactly-1 routing convention** is simple: unit count decides the dispatch
+mechanism, not a per-caller judgment call. The one documented exception is `e2e-split`, which routes on automation *surfaces spanned*
 (Playwright, Maestro) rather than unit count.
 
 ## 4. Lens-based plan review and co-location

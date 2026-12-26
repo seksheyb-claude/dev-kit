@@ -2,8 +2,7 @@
   "name": "dev-kit",
   "description": "dev-kit marketplace: consolidated SDD skills, agents, and commands split into lane-scoped plugins \u2014 install core everywhere, add lanes per project",
   "owner": {
-    "name": "sekshey",
-    "email": "sekshey@gmail.com"
+    "name": "sekshey"
   },
   "plugins": [
     {
@@ -12,8 +11,7 @@
       "version": "2.1.0",
       "source": "./plugins/dk",
       "author": {
-        "name": "sekshey",
-        "email": "sekshey@gmail.com"
+        "name": "sekshey"
       }
     },
     {
@@ -22,8 +20,7 @@
       "version": "2.1.0",
       "source": "./plugins/dev-kit-core",
       "author": {
-        "name": "sekshey",
-        "email": "sekshey@gmail.com"
+        "name": "sekshey"
       }
     },
     {
@@ -32,8 +29,7 @@
       "version": "1.0.0",
       "source": "./plugins/dev-kit-web",
       "author": {
-        "name": "sekshey",
-        "email": "sekshey@gmail.com"
+        "name": "sekshey"
       }
     },
     {
@@ -42,8 +38,7 @@
       "version": "1.0.0",
       "source": "./plugins/dev-kit-mobile",
       "author": {
-        "name": "sekshey",
-        "email": "sekshey@gmail.com"
+        "name": "sekshey"
       }
     },
     {
@@ -52,8 +47,7 @@
       "version": "1.0.0",
       "source": "./plugins/dev-kit-backend",
       "author": {
-        "name": "sekshey",
-        "email": "sekshey@gmail.com"
+        "name": "sekshey"
       }
     },
     {
@@ -62,8 +56,7 @@
       "version": "1.0.0",
       "source": "./plugins/dev-kit-data-ai",
       "author": {
-        "name": "sekshey",
-        "email": "sekshey@gmail.com"
+        "name": "sekshey"
       }
     },
     {
@@ -72,8 +65,7 @@
       "version": "1.0.0",
       "source": "./plugins/dev-kit-infra",
       "author": {
-        "name": "sekshey",
-        "email": "sekshey@gmail.com"
+        "name": "sekshey"
       }
     },
     {
@@ -82,8 +74,7 @@
       "version": "1.0.0",
       "source": "./plugins/dev-kit-specialized",
       "author": {
-        "name": "sekshey",
-        "email": "sekshey@gmail.com"
+        "name": "sekshey"
       }
     },
     {
@@ -92,8 +83,7 @@
       "version": "1.0.0",
       "source": "./plugins/dev-kit-product",
       "author": {
-        "name": "sekshey",
-        "email": "sekshey@gmail.com"
+        "name": "sekshey"
       }
     }
   ]

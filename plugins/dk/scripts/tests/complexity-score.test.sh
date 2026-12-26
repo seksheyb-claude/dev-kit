@@ -297,5 +297,51 @@ check "a valid calibration file is hashed" "$(grep -q '"calibrationHash": "' <<<
 check "a matching adjustment is applied and attributed" "$(grep -q '"appliedAdjustments"' <<<"$OUT" && grep -q 'defect history' <<<"$OUT" && echo 0 || echo 1)"
 rm -f complexity-calibration.json
 
+# --------------------------------------------------------------- the whole plan set
+
+# set_plans <wave of 02-02> <depends_on of 02-02> <its map file> <its frontmatter file>
+set_plans() {
+  cat > 02-01-PLAN.md <<EOF
+---
+plan: 01
+wave: 1
+depends_on: []               # plan IDs
+files_modified: [src/ui/List.tsx, src/ui/Row.tsx]
+---
+## Parallel Execution Map
+
+| Wave | Track | Plan | Depends On | Files Owned | Model | Effort |
+|------|-------|------|------------|-------------|-------|--------|
+| 1 | track-list | 02-01 | none | \`src/ui/List.tsx\`, \`src/ui/Row.tsx\` | sonnet | medium |
+| $1 | track-page | 02-02 | ${2:-none} | \`$3\` | sonnet | medium |
+
+- \`track-list\` — complexity: files: src/ui/List.tsx, src/ui/Row.tsx; novelty: low; logic: medium; ambiguity: medium; tests: new
+- \`track-page\` — complexity: files: $3; novelty: low; logic: medium; ambiguity: medium; tests: new
+EOF
+  printf -- '---\nplan: 02\nwave: %s\ndepends_on: [%s]\nfiles_modified:\n  - %s\n---\n> Parallel Execution Map: `02-01-PLAN.md`\n' "$1" "$2" "$4" > 02-02-PLAN.md
+}
+gate_set() { run 02-*-PLAN.md --gate; }
+expect() { check "$1" "$([ "$RC" = "$2" ] && grep -q -- "$3" <<<"$OUT" && echo 0 || echo 1)" "rc=$RC: $(grep '!!' <<<"$OUT")"; }
+
+set_plans 2 02-01 src/ui/Row.tsx src/ui/Row.tsx; gate_set
+expect "a shared file in different waves passes" 0 ""
+set_plans 1 "" src/ui/Row.tsx src/ui/Row.tsx; gate_set
+expect "two plans sharing a file in one wave fail" 1 "share src/ui/Row.tsx in wave 1"
+set_plans 1 "" src/ui/Page.tsx src/ui/Row.tsx; gate_set
+expect "a file the second plan declares and the map omits fails" 1 "02-02: files_modified and Files Owned disagree on src/ui/Row.tsx"
+set_plans 1 02-01 src/ui/Page.tsx src/ui/Page.tsx; gate_set
+expect "a dependency in the same wave fails" 1 "depends on 2-1"
+set_plans 2 02-07 src/ui/Page.tsx src/ui/Page.tsx; gate_set
+expect "a dependency on a missing plan fails" 1 "2-7, which does not exist"
+set_plans 2 01-03 src/ui/Page.tsx src/ui/Page.tsx; gate_set
+expect "a dependency on an earlier phase passes" 0 ""
+run 02-01-PLAN.md --gate
+expect "one plan of several passes with a warning" 0 "lists plan 02-02, which was not given"
+printf -- '---\nwave: 1\n---\n' > 02-03-PLAN.md; gate_set
+expect "a plan in no map fails" 1 "02-03 is in no Parallel Execution Map"
+printf -- '---\nwave: 1\ngap_closure: true\n---\n' > 02-03-PLAN.md; gate_set
+expect "a gap plan needs no map" 0 ""
+rm -f 02-*-PLAN.md
+
 [ "$FAIL" = 0 ] && echo "PASS — complexity-score.mjs" || echo "FAIL — complexity-score.mjs"
 exit "$FAIL"

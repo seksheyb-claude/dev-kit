@@ -53,10 +53,18 @@
  *   node complexity-score.mjs <plan.md>                 human-readable table
  *   node complexity-score.mjs <plan.md> --json          machine output
  *   node complexity-score.mjs <plan.md> --gate [--json] exit non-zero on under-declaration
+ *   node complexity-score.mjs <plan.md>... --gate       the phase's whole plan set (what the gate runs)
+ *
+ * PLAN-SET CHECKS
+ * ---------------
+ * Each map is also checked as a schedule: tracks in one wave share no file, a track runs in a later
+ * wave than what it depends on, and the frontmatter of the plans given agrees with the map on wave
+ * and files. With several plans, each must be in a map and each plan in a map must be given. A gap
+ * plan (`gap_closure: true`) may have no map, and maps in one phase are independent schedules.
  *
  * EXIT CODES  (the contract agents/gate-plan-review.md step 0 already documents)
  *   0  every track's declared tier is at or above the computed tier
- *   1  (--gate only) at least one track under-declares, or is missing signals
+ *   1  (--gate only) at least one track under-declares, is missing signals, or fails a plan-set check
  *   2  usage error, unreadable plan, no map found, or invalid config/calibration
  *
  * Over-declaration (declared ABOVE computed) is reported as a warning and does NOT fail the gate.
@@ -66,7 +74,7 @@
 
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { dirname, resolve, join } from 'node:path';
+import { basename, dirname, resolve, join } from 'node:path';
 import {
   matchAnyFile, bucket, bandFor, rank, scaleValues, scaleScore, validateConfig,
   EFFORT_LEVELS, SCORED_EFFORT_CEILING, resolveCeiling,
@@ -279,32 +287,112 @@ function scoreTrack(row, sig, graph, cfg, calibration) {
 }
 
 // ---------------------------------------------------------------------------
+// Plan-set checks
+// ---------------------------------------------------------------------------
+/** "04-01" and "4-1" are one plan. */
+const planKey = (id) => String(id).split('-').map((p) => p.split('.').map((n) => String(Number(n))).join('.')).join('-');
+const cleanFile = (f) => f.replace(/[`"']/g, '').replace(/\s+\(.*\)$/, '').replace(/^\.\//, '').trim();
+
+/** The scheduling fields of a plan's frontmatter; a field that is absent stays undefined. */
+function parseFrontmatter(raw) {
+  const block = /^---\n([\s\S]*?)\n---/.exec(raw)?.[1];
+  if (!block) return {};
+  const field = (name) => {
+    const m = new RegExp(`^${name}:[ \\t]*(.*)((?:\\n[ \\t]*(?:-[ \\t].*|#.*)?)*)`, 'm').exec(block);
+    if (!m) return undefined;
+    const inline = m[1].replace(/(^|\s)#.*$/, '').trim();
+    if (inline && inline !== '[]') return inline.replace(/^\[|\]$/g, '').split(',').map(cleanFile).filter(Boolean);
+    return m[2].split('\n').filter((l) => /^\s*-\s/.test(l)).map((l) => cleanFile(l.replace(/^\s*-\s+/, '').replace(/\s#.*$/, ''))).filter(Boolean);
+  };
+  return { wave: Number(field('wave')?.[0]) || undefined, files: field('files_modified'), dependsOn: field('depends_on'), gap: field('gap_closure')?.[0] === 'true' };
+}
+
+function checkPlanSet(plans, maps) {
+  const problems = [];
+  const warnings = [];
+  const wholeSet = plans.length > 1;
+  const byKey = new Map(plans.filter((p) => p.key).map((p) => [p.key, p]));
+  const mapped = new Set(maps.flatMap((m) => m.rows.map((r) => planKey(r.plan))));
+
+  if (wholeSet) for (const p of plans)
+    if (p.key && !mapped.has(p.key) && !p.front.gap) problems.push(`plan ${p.id} is in no Parallel Execution Map`);
+
+  for (const { rows } of maps) {
+    const waves = new Map();
+    for (const r of rows) waves.set(planKey(r.plan), Math.max(waves.get(planKey(r.plan)) ?? 0, r.wave ?? 0));
+
+    for (const key of waves.keys()) {
+      const mine = rows.filter((r) => planKey(r.plan) === key);
+      const plan = byKey.get(key);
+      if (!plan) {
+        const text = `the map lists plan ${mine[0].plan}, which was not given`;
+        if (byKey.size) (wholeSet ? problems : warnings).push(text);
+        continue;
+      }
+      if (plan.front.wave !== undefined && !mine.some((r) => r.wave === plan.front.wave))
+        problems.push(`plan ${plan.id}: frontmatter says wave ${plan.front.wave}, the map says ${mine[0].wave}`);
+      if (plan.front.files) {
+        const owned = new Set(mine.flatMap((r) => r.filesOwned.map(cleanFile)));
+        const declared = new Set(plan.front.files);
+        const diff = [...declared].filter((f) => !owned.has(f)).concat([...owned].filter((f) => !declared.has(f)));
+        if (diff.length) problems.push(`plan ${plan.id}: files_modified and Files Owned disagree on ${diff.join(', ')}`);
+      }
+    }
+
+    rows.forEach((a, i) => rows.slice(i + 1).forEach((b) => {
+      if (a.wave !== b.wave) return;
+      const shared = a.filesOwned.map(cleanFile).filter((f) => b.filesOwned.map(cleanFile).includes(f));
+      if (shared.length) problems.push(`${a.track} (${a.plan}) and ${b.track} (${b.plan}) share ${shared.join(', ')} in wave ${a.wave}`);
+    }));
+
+    for (const r of rows) {
+      const phase = planKey(r.plan).split('-')[0];
+      const own = [...r.dependsOn, ...(byKey.get(planKey(r.plan))?.front.dependsOn ?? [])];
+      for (const key of new Set(own.map((d) => (/^\d+$/.test(d) ? planKey(`${phase}-${d}`) : planKey(d))))) {
+        if (waves.has(key)) {
+          if (!(r.wave > waves.get(key))) problems.push(`${r.track} (${r.plan}) is in wave ${r.wave} but depends on ${key}, which is in wave ${waves.get(key)}`);
+        } else if (wholeSet && key.split('-')[0] === phase && !byKey.has(key)) {
+          problems.push(`${r.track} (${r.plan}) depends on ${key}, which does not exist`);
+        }
+      }
+    }
+  }
+  return { problems: [...new Set(problems)].map((p) => `plan set: ${p}`), warnings: warnings.map((w) => `plan set: ${w}`) };
+}
+
+// ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 const args = process.argv.slice(2);
-const planPath = args.find((a) => !a.startsWith('--'));
+const planPaths = args.filter((a) => !a.startsWith('--'));
+const planPath = planPaths[0];
 const asJson = args.includes('--json');
 const gateMode = args.includes('--gate');
 
-if (!planPath) die('usage: complexity-score.mjs <plan.md> [--gate] [--json]');
-if (!existsSync(planPath)) die(`plan not found: ${resolve(planPath)}`);
+if (!planPath) die('usage: complexity-score.mjs <plan.md>... [--gate] [--json]');
+for (const p of planPaths) if (!existsSync(p)) die(`plan not found: ${resolve(p)}`);
 
-const rawPlan = readFileSync(planPath, 'utf8');
-if (!/^##\s+Parallel Execution Map\s*$/m.test(rawPlan))
-  die(`no "## Parallel Execution Map" in ${planPath} — score the lowest-numbered plan of the set, the one the map lives in`);
+const plans = planPaths.map((path) => {
+  const raw = readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+  const id = /^(\d+(?:\.\d+)*-\d+)-PLAN\.md$/.exec(basename(path))?.[1] ?? null;
+  return { path, raw, id, key: id && planKey(id), front: parseFrontmatter(raw), hasMap: /^##\s+Parallel Execution Map\s*$/m.test(raw) };
+});
+if (!plans.some((p) => p.hasMap))
+  die(`no "## Parallel Execution Map" in ${planPaths.join(', ')} — score the lowest-numbered plan of the set, the one the map lives in`);
 
 const cfg = loadConfig();
 const calibration = loadCalibration();
-const rows = parseMapTable(rawPlan);
-if (!rows.length) die('the Parallel Execution Map has no track rows (expected a leading `track-` cell)');
+const maps = plans.filter((p) => p.hasMap).map((p) => {
+  const rows = parseMapTable(p.raw);
+  if (!rows.length) die(`the Parallel Execution Map in ${p.path} has no track rows (expected a leading \`track-\` cell)`);
+  // Reverse dependency edges, for blast radius.
+  const dependents = new Map(rows.map((r) => [r.plan, new Set()]));
+  for (const r of rows) for (const dep of r.dependsOn) if (dependents.has(dep)) dependents.get(dep).add(r.plan);
+  return { rows, bullets: parseSignalBullets(p.raw), dependents };
+});
+const planSet = checkPlanSet(plans, maps);
 
-const bullets = parseSignalBullets(rawPlan);
-
-// Reverse dependency edges, for blast radius.
-const dependents = new Map(rows.map((r) => [r.plan, new Set()]));
-for (const r of rows) for (const dep of r.dependsOn) if (dependents.has(dep)) dependents.get(dep).add(r.plan);
-
-const tracks = rows.map((row) => {
+const tracks = maps.flatMap(({ rows, bullets, dependents }) => rows.map((row) => {
   const scored = scoreTrack(row, bullets[row.track], { dependents }, cfg, calibration);
   // `inherit` means "run on the orchestrator's model" and is a legitimate planner choice, so the
   // model comparison is skipped for it. Effort is still checked.
@@ -321,33 +409,38 @@ const tracks = rows.map((row) => {
     direction: (scored.errors?.length) ? 'error' : under ? 'under' : (modelOk && effortOk) ? 'match' : 'over',
     ...scored,
   };
-});
+}));
 
 const failing = tracks.filter((t) => t.direction === 'under' || t.direction === 'error');
 const warning = tracks.filter((t) => t.direction === 'over');
 // An effort above the ceiling passes on the bullet's say-so, so it is always surfaced.
 const named = tracks.filter((t) => t.direction !== 'error' && rank(t.operatorEffort, EFFORT_LEVELS) > rank(SCORED_EFFORT_CEILING, EFFORT_LEVELS));
-const ok = failing.length === 0;
+const ok = failing.length === 0 && planSet.problems.length === 0;
 
 if (asJson) {
   process.stdout.write(JSON.stringify({
     plan: planPath,
+    plans: planPaths,
     config: cfg._path,
     calibrationHash: calibration.hash,
     complexity_ok: ok,
     tracks,
-    blockers: failing.map((t) =>
-      t.errors?.length
-        ? `track ${t.track}: ${t.errors.join('; ')}`
-        : `track ${t.track}: declared ${t.declared.model}/${t.declared.effort} but computed ${t.computed.model}/${t.computed.effort}`),
+    blockers: [
+      ...failing.map((t) =>
+        t.errors?.length
+          ? `track ${t.track}: ${t.errors.join('; ')}`
+          : `track ${t.track}: declared ${t.declared.model}/${t.declared.effort} but computed ${t.computed.model}/${t.computed.effort}`),
+      ...planSet.problems,
+    ],
     warnings: [
       ...warning.map((t) => `track ${t.track}: declared ${t.declared.model}/${t.declared.effort} above computed ${t.computed.model}/${t.computed.effort} — safe, but costs tokens`),
       ...named.map((t) => `track ${t.track}: effort ${t.operatorEffort} rests on operator-effort in its signal block — confirm the operator named it`),
+      ...planSet.warnings,
     ],
   }, null, 2) + '\n');
 } else {
   const pad = (s, n) => String(s ?? '').padEnd(n);
-  process.stdout.write(`\ncomplexity-score  ${planPath}\n`);
+  process.stdout.write(`\ncomplexity-score  ${planPaths.join(' ')}\n`);
   process.stdout.write(`config: ${cfg._path}   calibration: ${calibration.hash ?? 'none'}\n\n`);
   process.stdout.write(`${pad('TRACK', 24)}${pad('CAP', 5)}${pad('RISK', 6)}${pad('COMPUTED', 16)}${pad('DECLARED', 16)}\n`);
   process.stdout.write(`${'-'.repeat(67)}\n`);
@@ -359,7 +452,10 @@ if (asJson) {
   }
   process.stdout.write('\n');
   for (const t of named) process.stdout.write(`${t.track}: effort ${t.operatorEffort} rests on operator-effort — confirm the operator named it.\n`);
+  for (const p of planSet.problems) process.stdout.write(`!! ${p}\n`);
+  for (const w of planSet.warnings) process.stdout.write(`warn: ${w}\n`);
   if (failing.length) process.stdout.write(`${failing.length} track(s) under-declared, above the effort ceiling, or missing signals — the plan cannot pass the gate.\n`);
+  else if (planSet.problems.length) process.stdout.write('The plan set cannot run as scheduled — the plan cannot pass the gate.\n');
   else if (warning.length) process.stdout.write(`${warning.length} track(s) over-declared. Safe; costs tokens. Gate passes.\n`);
   else process.stdout.write('All tracks match their computed tier.\n');
 }

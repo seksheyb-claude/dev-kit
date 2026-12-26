@@ -83,11 +83,10 @@ fails any line as unfinished, not stylistically different:
 - **The thunk layer** — `parallel(units.map((u) => () => agent(prompt(u), opts(u))))`.
   Thunks, not already-invoked promises, so `parallel()` controls concurrency and its
   barrier semantics hold.
-- **An opts builder that omits absent `model`/`effort`/`agentType` — and consumes
-  `args.routing` when present — rather than defaulting them; an absent `model` still means
-  "inherit the session model."** Every script's args pseudo-type documents
-  `routing?: {role: {model?, effort?}}`, decided caller-side by
-  `model-route.mjs` per `references/model-routing.md`.
+- **An opts builder that spreads `args.routing?.[role]`** and otherwise passes no `model` or
+  `effort` for a named agent, so the values in its agent file apply. A role with no agent file
+  gets a default in the script, placed before the spread
+  (`references/model-routing.md`). `agentType` is omitted when absent.
 - **`label` and `phase` on every dispatched call** — every agent in every wave/fan-out is
   individually identifiable in the progress display and in the return value.
 - **`COVERAGE GAP` logging for every dropped unit** — a unit whose agent returned nothing
@@ -111,7 +110,7 @@ tree would race on the same ref or files. It buys nothing for read-only or singl
 fan-outs, so it is the default-off choice.
 
 None of the read-only/single-writer scripts in this directory use it (`plan-review`,
-`doc-verify`, `review-finders`, `cso-verify`, `backlog-groom`, `legacy-explore`,
+`review-finders`, `cso-verify`, `backlog-groom`, `legacy-explore`,
 `discovery-map`, `discovery-research`, `roadmap-research`, `graphify-extract`,
 `doc-ingest`, `security-gate`, `plan-gate`, `e2e-split`, `final-gate-lanes`,
 `verify-phase`, `spec-research-pair`, `assumption-map`, `adr-draft`, `design-batch`,
@@ -123,10 +122,7 @@ cannot safely serve.
 
 ## 5. Script index
 
-The record of which inline fan-outs were converted into these scripts is in
-[`CONVERSIONS.md`](CONVERSIONS.md).
-
-All 24 `Workflow` scripts in the corpus, their owning asset (the file carrying the
+All 23 `Workflow` scripts in the corpus, their owning asset (the file carrying the
 routing table that decides whether a run reaches this script), and what each fans out
 over.
 
@@ -143,7 +139,6 @@ over.
 | `review-finders.workflow.mjs` | `skills/code-review-protocol/SKILL.md` Part 1 | The round's reviewers against one frozen commit, plus the computed next step. Runs as a workflow even with one reviewer, because the verdict is computed here |
 | `security-gate.workflow.mjs` | `/dev-kit-core:security-audit` | One `security-auditor` per milestone phase, scoped to that phase's declared threat model |
 | `cso-verify.workflow.mjs` | `skills/cso/SKILL.md` Phase 12 | One fresh-context verifier per candidate security finding |
-| `doc-verify.workflow.mjs` | `plugins/dk/commands/docs/verify.md` (`/dk:docs:verify`) | One `doc-verifier` per doc |
 | `backlog-groom.workflow.mjs` | `skills/backlog-grooming/SKILL.md` Part 2 (Story Refinement) | One read-only refinement agent per candidate story (2-8 per session) |
 | `legacy-explore.workflow.mjs` | `skills/spec-miner/SKILL.md` ("Scaling: multi-module systems") | One `spec-miner` pass per module of an undocumented system |
 | `plan-gate.workflow.mjs` | `plugins/dk/commands/plan/gate.md` (`/dk:plan:gate`) | Concurrent pair: `gate-plan-review` and the `analyze` skill |

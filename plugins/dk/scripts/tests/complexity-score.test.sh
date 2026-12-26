@@ -239,10 +239,7 @@ run clean.md
 check "an unparseable config exits 2" "$([ "$RC" = 2 ] && echo 0 || echo 1)" "rc=$RC"
 rm -rf .claude
 
-# A config copied before the model router landed has neither effortParamSupport nor
-# onInexpressibleEffort — validateConfig requires both, so the scorer must inject the plugin
-# defaults and warn once on stderr, rather than dying (missing effortBands/modelBands still dies,
-# as covered above; this is specifically the two router-only keys).
+# A config copied by an early dk version, with different bands and none of the later keys, still runs.
 mkdir -p .claude/bin
 cat > .claude/bin/complexity.config.json <<'EOF'
 {
@@ -280,9 +277,7 @@ cat > .claude/bin/complexity.config.json <<'EOF'
 }
 EOF
 run clean.md --gate --json
-check "a legacy config (no effortParamSupport/onInexpressibleEffort) still runs" "$([ "$RC" = 0 ] && echo 0 || echo 1)" "rc=$RC"
-check "a legacy config prints the migration warning on stderr" \
-  "$(grep -q 'config predates the model router' <<<"$OUT" && grep -q '/dk:bootstrap:init' <<<"$OUT" && echo 0 || echo 1)"
+check "a legacy config still runs" "$([ "$RC" = 0 ] && echo 0 || echo 1)" "rc=$RC"
 check "a legacy config still reports complexity_ok true for a clean plan" "$(grep -q '"complexity_ok": true' <<<"$OUT" && echo 0 || echo 1)"
 rm -rf .claude
 

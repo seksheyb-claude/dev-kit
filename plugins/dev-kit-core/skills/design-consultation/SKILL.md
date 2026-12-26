@@ -359,14 +359,9 @@ Same quality bar as the Phase 5 preview.
 
 - **Exactly 1 confirmed concept:** this is not Shotgun mode after all — dispatch that one
   subagent inline with a plain Agent call.
-- **2 or more confirmed concepts:** dispatch is mandatory via the workflow script — first, per
-  references/model-routing.md § The routing step, build one descriptor for the `variant-builder`
-  role (surface "workflow", profile `coding`, signals per that doc's profile tables), run
-  `model-route.mjs --caller design-consultation --batch <file>`, and forward
-  the output as `args.routing`. Precedence: the operator's own Step-1 model choice
-  (`operatorModel`) beats `args.routing`, which beats `inherit` — the router call still runs
-  regardless, filling in whatever the operator didn't decide (effort, and model only when the
-  operator declined to pick).
+- **2 or more confirmed concepts:** dispatch is mandatory via the workflow script.
+  Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+  The operator's Step-1 model (`operatorModel`) wins.
   ```js
   Workflow({ scriptPath: "<dev-kit-core>/references/workflows/design-variants.workflow.mjs", args: {
     variants: [{ name, prompt }, ...],   // required, 2..8 — one per confirmed concept

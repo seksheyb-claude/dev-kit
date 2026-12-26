@@ -10,7 +10,7 @@ gate: always
 
 Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 
-`Workflow({ scriptPath: "<dev-kit-core>/references/workflows/verify-phase.workflow.mjs", args: { phase: "<NN>", branch, routing } })`; replace `<dev-kit-core>` with the output of the bare command `dev-kit-core-root`. A dead run resumes with `resumeFromRunId`.
+`Workflow({ scriptPath: "<dev-kit-core>/references/workflows/verify-phase.workflow.mjs", args: { phase: "<NN>", branch } })`; replace `<dev-kit-core>` with the output of the bare command `dev-kit-core-root`. A dead run resumes with `resumeFromRunId`.
 
 Commit `VERIFICATION.md` after every pass, the first included. Tell me the verdict, the gaps and any eval BLOCKER. A member that did not return has checked nothing: re-run it.
 

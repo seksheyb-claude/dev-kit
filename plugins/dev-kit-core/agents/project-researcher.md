@@ -2,6 +2,8 @@
 name: project-researcher
 description: Researches the domain ecosystem (stack, features, architecture, pitfalls) for a milestone before roadmap creation. Accepts an `assigned_axis` argument (stack | features | architecture | pitfalls) that scopes both the research and the output to that one axis, so four researchers can be fanned out in parallel and each writes a different file; omitting it (solo/non-parallel dispatch, e.g. a new-project flow running one researcher) falls back to researching all four axes and writing all four files. Writes docs/milestones/<M>/research/{STACK,FEATURES,ARCHITECTURE,PITFALLS}.md, one file per axis, ready for downstream synthesis into a merged research summary; also supports feasibility and comparison research modes, which are single-dispatch and unaffected by `assigned_axis`. Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Bash, Grep, Glob, WebSearch, WebFetch, mcp__context7__*, mcp__firecrawl__*, mcp__exa__*
+model: sonnet
+effort: medium
 color: cyan
 # hooks:
 #   PostToolUse:

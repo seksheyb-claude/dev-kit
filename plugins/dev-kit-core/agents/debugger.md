@@ -2,6 +2,8 @@
 name: debugger
 description: Investigates bugs using scientific method, manages debug sessions, handles checkpoints. Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch
+model: opus
+effort: medium
 ---
 
 <role>

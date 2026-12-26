@@ -38,8 +38,6 @@
  *     monitoring-expert).
  *   - WHAT to do about a miscalibrated SLO or a dropped member — decided by the CALLER, from the
  *     returned `died` list and each member's own findings.
- *   - Model/effort routing is decided caller-side by `model-route.mjs` and arrives as
- *     `args.routing` data — this script never picks a model or effort itself.
  * This script performs no aggregation, no AND, no verdict of its own — it is a pure fan-out and
  * a coverage-gap report, unlike `plan-gate` which additionally ANDs two verdicts together. There
  * is no shared pass/fail here to compute: the two members read different data (SLO definitions
@@ -63,11 +61,8 @@
  *                          (current milestone's actual traffic vs. the next milestone's
  *                          expected load, per operate.md's own framing).
  * routing         object  optional. `{ 'sre-engineer': {model?, effort?}, 'monitoring-expert':
- *                          {model?, effort?} }` — decided caller-side by
- *                          `model-route.mjs --batch` and forwarded verbatim.
- *                          Each opts builder spreads its key's entry first; a missing key or a
- *                          missing `routing` arg leaves `model`/`effort` absent entirely
- *                          (inherit the session model), never defaulted.
+ *                          {model?, effort?} }`, overriding this script's defaults of
+ *                          opus / medium and sonnet / medium (references/model-routing.md).
  *
  * -----------------------------------------------------------------------------
  * NO WORKTREE
@@ -199,12 +194,12 @@ function monitoringExpertPrompt() {
   return lines.join("\n");
 }
 
-// Opts builders. Keys that are absent are OMITTED, never defaulted. `model`/`effort` come only
-// from `args.routing`'s matching key, spread first so an absent `routing` (or absent key) leaves
-// both keys absent (inherit the session's). Neither sets `agentType`: both are general subagents
-// that self-inject their own skill (see WHY SKILL SELF-INJECTION).
+// Neither member sets `agentType`: both are general subagents that self-inject their own skill (see
+// WHY SKILL SELF-INJECTION), so their default model and effort are here.
 function sreEngineerOpts() {
   return {
+    model: "opus",
+    effort: "medium",
     ...(args.routing?.["sre-engineer"] ?? {}),
     label: "slo-review:sre-engineer",
     phase: PHASE_PAIR,
@@ -214,6 +209,8 @@ function sreEngineerOpts() {
 
 function monitoringExpertOpts() {
   return {
+    model: "sonnet",
+    effort: "medium",
     ...(args.routing?.["monitoring-expert"] ?? {}),
     label: "slo-review:monitoring-expert",
     phase: PHASE_PAIR,

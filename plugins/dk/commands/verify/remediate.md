@@ -9,6 +9,6 @@ The verifier wrote a gap plan beside the phase's other plans, with one `<task>` 
 
 Run the sprint-execution skill on that plan and nothing else, and take **keep** at the finishing-a-development-branch menu. Then dispatch `verifier` again for the phase as an inline `Agent` call, and `eval-auditor` after it if an eval BLOCKER was built.
 
-**Model routing (before each dispatch).** Per references/model-routing.md § The routing step (Surface A), profile review: run `model-route.mjs --caller verify:remediate --json`; pass the returned `model` unless it is `"inherit"`, and `effortParam` as `effort`, or the matching effort prompt block if it is `null`.
+Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 
 Repeat until the verdict is `passed` or `human_needed` and no eval BLOCKER is open.

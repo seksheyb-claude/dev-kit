@@ -2,6 +2,8 @@
 name: eval-auditor
 description: Retroactive audit of an implemented AI phase's evaluation coverage. Checks implementation against the AI-SPEC.md evaluation plan. Scores each eval dimension as COVERED/PARTIAL/MISSING/COULD NOT DETERMINE. Produces a scored EVAL-REVIEW.md with findings, gaps, and remediation guidance. Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Bash, Grep, Glob
+model: opus
+effort: medium
 ---
 
 <role>

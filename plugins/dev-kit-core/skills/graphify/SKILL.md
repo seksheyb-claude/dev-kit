@@ -289,7 +289,7 @@ The route is decided by chunk count. It is not a preference, and it is not a que
 
 **IMPORTANT - subagent type:** Always use `subagent_type="general-purpose"` (the Workflow script sets `agentType: "general-purpose"` itself, on every chunk). Do NOT use `Explore` - it is read-only and cannot write chunk files to disk, which silently drops extraction results. General-purpose has Write and Bash access which the subagent needs.
 
-**Model routing (mandatory, before dispatch).** Per references/model-routing.md § The routing step: build one descriptor for the `chunk-extractor` role, surface "workflow", profile `coding`, signals declared per that doc's profile tables; write it keyed by role to a temp JSON; run `model-route.mjs --caller graphify --batch <file>`; forward the output verbatim as `args.routing` on the Workflow call. "inherit" is a router decision — never skip the step to get it.
+Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 
 **Workflow route (2+ chunks).** B0's cache filtering and B1's chunk splitting complete in your turn first — the script carries zero judgment. Render each chunk's prompt in full (FILE_LIST, CHUNK_NUM, TOTAL_CHUNKS and DEEP_MODE all substituted), then hand every chunk over in one call:
 

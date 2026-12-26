@@ -29,10 +29,8 @@
  *                       framework, a monorepo-wide convention, a spec fragment already on
  *                       hand) — passed to every module's subagent verbatim, never used to
  *                       infer per-module boundaries.
- * routing      object  optional. `{ "spec-miner": {model?, effort?} }`, decided
- *                       caller-side by `model-route.mjs --batch` and forwarded verbatim.
- *                       An absent key (or an absent `routing` altogether) means "inherit",
- *                       never a guessed default.
+ * routing      object  optional. `{ "spec-miner": {model?, effort?} }`, overriding this
+ *                       script's default of sonnet / medium (references/model-routing.md).
  *
  * -----------------------------------------------------------------------------
  * WHY spec-miner IS THE PER-MODULE UNIT, NOT gate-reverse-engineer
@@ -83,11 +81,9 @@
  * every track commits concurrently to its own branch; that hazard does not exist here.
  *
  * -----------------------------------------------------------------------------
- * AGENT RESOLUTION / ROSTER — agentType and model are both omitted, on purpose
+ * AGENT RESOLUTION / ROSTER — agentType is omitted, on purpose
  * -----------------------------------------------------------------------------
- * The Roster decision for this unit — made once, by the design of this script, not
- * per-run — is that neither `agentType` nor `model` is ever set in a dispatch's opts. Each
- * module's subagent is whatever the session's default subagent type is; the per-module
+ * Each module's subagent is the default workflow agent; the per-module
  * methodology comes from having that default subagent invoke the Skill tool for
  * `dev-kit-core:spec-miner` ITSELF (skill self-injection, the same pattern
  * `sprint-execution.workflow.mjs` uses for `track.skillId` — the orchestrator never calls
@@ -97,10 +93,7 @@
  * `spec-miner`, because Skill-tool resolution across a plugin boundary is UNVERIFIED in
  * this corpus — see `plan-review.workflow.mjs`'s AGENT RESOLUTION note, which raises the
  * same open question for a named `agentType`. If the plugin-qualified skill id does not
- * resolve in a given install, the bare `spec-miner` is the fallback to try. Model/effort
- * routing is decided caller-side by `model-route.mjs` and arrives as `args.routing` data,
- * keyed `spec-miner` — this script performs no judgment of its own about which model or
- * effort a module dispatch should run at.
+ * resolve in a given install, the bare `spec-miner` is the fallback to try.
  *
  * -----------------------------------------------------------------------------
  * COVERAGE-GAP DISCIPLINE
@@ -283,12 +276,10 @@ function buildPrompt(module) {
 }
 
 function buildOpts(module) {
-  // agentType is never set — see the AGENT RESOLUTION / ROSTER header note. Omitted, not
-  // defaulted: absence means "inherit the session default subagent type." model/effort are
-  // decided caller-side by model-route.mjs and arrive as args.routing data, keyed
-  // 'spec-miner' (the methodology this dispatch self-injects); routing?.['spec-miner'] is
-  // spread first so an absent key still means "inherit," never a guessed default.
+  // agentType is never set — see the AGENT RESOLUTION / ROSTER header note.
   return {
+    model: "sonnet",
+    effort: "medium",
     ...(routing?.["spec-miner"] ?? {}),
     label: `legacy-explore:${module.name}`,
     phase: "Explore",

@@ -1,14 +1,6 @@
 /**
  * sprint-execution — ONE wave of track dispatch
  * =============================================================================
- * SURFACE C (`references/model-routing.md` §7): the plan's declared per-track `model`/
- * `effort` are authoritative at execution time — there is no fresh router call per
- * dispatch here. `args.routing` (see ARGS CONTRACT) is accepted only as the FALLBACK arm:
- * spread first into each track's opts, then the track's own declared `model`/`effort`
- * win when present. Model/effort routing for the fallback arm is decided caller-side by
- * `model-route.mjs` and arrives as `args.routing` data; the plan-declared values remain
- * the primary source this script has always used.
- * =============================================================================
  * Owns ONE thing: fanning a single wave's tracks out as worktree-isolated subagents and
  * returning their structured close handovers. Everything else — reading the plan,
  * choosing models, authoring briefs, merging branches, testing the merged result, removing
@@ -16,10 +8,9 @@
  * skills/sprint-execution/SKILL.md §1, §4, §6). There are no review agents in the build.
  *
  * ZERO JUDGMENT LIVES HERE. Every model, effort, skill-id, brief path, report path,
- * branch, track name and wave grouping arrives pre-decided in `args`. The script never
- * derives, defaults or overrides any of them. If an optional value is missing, the field
- * is simply omitted from the agent options (which means "inherit the session model" for
- * `model`) — it is never guessed.
+ * branch, track name and wave grouping arrives pre-decided in `args`, and the script overrides
+ * none of them. The one default is for a track with no model or effort: sonnet / medium, or its
+ * `agentType`'s own values when it names one.
  *
  * -----------------------------------------------------------------------------
  * ARGS CONTRACT
@@ -39,15 +30,6 @@
  *                              every track is one unit of the same plan, so builders write
  *                              no SUMMARY.md (they would all write the same file) and return
  *                              `summary_md: "not-committed"`. Their report is the record.
- * routing            object    optional. `{ track: {model?, effort?} }` — decided
- *                              caller-side by `model-route.mjs --batch`
- *                              and forwarded verbatim. SURFACE C FALLBACK ONLY: spread
- *                              into every track's opts before that track's own declared
- *                              `model`/`effort`, which win when present (the plan's
- *                              declared values stay authoritative per SKILL.md/gate-
- *                              plan-review). A missing key or a missing `routing` arg
- *                              leaves `model`/`effort` absent entirely (inherit), never
- *                              defaulted.
  * tracks             array     REQUIRED, non-empty. One object per track in THIS wave:
  *   track.name             string  REQUIRED. Logical track label, used in labels and logs.
  *   track.branch           string  REQUIRED. The branch this track creates from
@@ -56,8 +38,8 @@
  *                                  is the orchestrator's authoritative merge list.
  *   track.briefPath        string  REQUIRED. Task brief file the track reads first.
  *   track.reportPath       string  REQUIRED. File the track writes its full report to.
- *   track.model            string  optional. Omit/null => inherit session model
- *                                  (correct when the plan's map says `inherit`).
+ *   track.model            string  optional. The map's Model column. `inherit` runs the track
+ *                                  on the session's model.
  *   track.effort           string  optional. low|medium|high; xhigh|max only when
  *                                  the operator named it.
  *   track.skillId          string  optional. Domain skill the SUBAGENT loads itself.
@@ -249,8 +231,6 @@ function buildPrompt(track) {
   );
   lines.push("");
   lines.push(`You are the ${track.name} subagent for this sprint.`);
-  lines.push(`Model: ${track.model || "inherit (session model)"}`);
-  lines.push(`Effort level: ${track.effort || "inherit"}`);
   lines.push(`Skill: ${track.skillId || "none"}`);
   lines.push(`Branch: ${track.branch}`);
   lines.push("");
@@ -312,19 +292,15 @@ function buildPrompt(track) {
 
 function buildOpts(track) {
   const opts = {
-    // SURFACE C FALLBACK ONLY (see header): the routing entry is spread first so the
-    // plan-declared `track.model`/`track.effort` below always win when present. Absent
-    // `routing` (or absent `track` key) contributes nothing here.
-    ...(args.routing?.track ?? {}),
+    ...(track.agentType ? { agentType: track.agentType } : { model: "sonnet", effort: "medium" }),
+    ...(track.model ? { model: track.model } : {}),
+    ...(track.effort ? { effort: track.effort } : {}),
     label: `w${wave}/${track.name}`,
     phase: PHASE_TITLE,
     isolation: "worktree",
     schema: HANDOVER_SCHEMA,
   };
-  // Omitted, never defaulted: an absent `model` means inherit the session model.
-  if (track.model) opts.model = track.model;
-  if (track.effort) opts.effort = track.effort;
-  if (track.agentType) opts.agentType = track.agentType;
+  if (track.model === "inherit") delete opts.model;
   return opts;
 }
 

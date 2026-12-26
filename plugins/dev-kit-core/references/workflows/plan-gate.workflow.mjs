@@ -46,9 +46,6 @@
  *   - WHAT to do about a failed gate — decided by the CALLER, from `next_action`.
  * The only computation this script performs is a boolean AND and a mechanical
  * `next_action` selection. Both are stated in full below and neither involves a model call.
- * Model/effort routing for both members is likewise decided caller-side by
- * `model-route.mjs` and arrives as `args.routing` data — this script performs no judgment
- * of its own about which model or effort either member should run at.
  *
  * -----------------------------------------------------------------------------
  * ARGS CONTRACT
@@ -67,10 +64,9 @@
  *                          and omitting the arg is not.
  * obsidianPath     string  optional. gate-plan-review's optional `obsidian_path`.
  * routing          object  optional. `{ "gate-plan-review": {model?, effort?}, "analyze":
- *                          {model?, effort?} }`, decided caller-side by `model-route.mjs
- *                          --batch` and forwarded verbatim. An absent key (or an absent
- *                          `routing` altogether) means "inherit" for that member, never a
- *                          guessed default.
+ *                          {model?, effort?} }`. Name only a member that differs from its
+ *                          default: gate-plan-review's agent file, or opus / medium for the
+ *                          analyze member, which has none (references/model-routing.md).
  * constitutionPath string  optional. Passed to the analyze member for its constitution
  *                          passes (D). Omit to let the skill use its documented default; a
  *                          missing constitution is explicitly not fatal to that skill.
@@ -353,25 +349,21 @@ function analyzePrompt() {
   return lines.join("\n");
 }
 
-// Opts builders. Keys that are absent are OMITTED, never defaulted — an omitted `model`
-// means "inherit the session model", and member 2 has no `agentType` at all.
 function gateOpts() {
-  const opts = {
+  return {
     ...(routing?.["gate-plan-review"] ?? {}),
     label: `plan-gate:${phaseId}:gate-review`,
     phase: PHASE_PAIR,
+    agentType: gateAgentType,
     schema: GATE_SUMMARY_SCHEMA,
   };
-  // `model`/`effort` come from routing?.["gate-plan-review"] when the caller-side router
-  // supplied them, else stay absent (inherit) — this script does not second-guess the
-  // gate agent's cost profile itself. `agentType` is the one key that must be set — it is
-  // what makes agents/gate-plan-review.md the source of truth for this member.
-  opts.agentType = gateAgentType;
-  return opts;
 }
 
 function analyzeOpts() {
   return {
+    // No agent file for this member, so its default model and effort are here.
+    model: "opus",
+    effort: "medium",
     ...(routing?.analyze ?? {}),
     label: `plan-gate:${phaseId}:analyze`,
     phase: PHASE_PAIR,

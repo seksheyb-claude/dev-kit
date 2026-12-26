@@ -23,8 +23,8 @@
  *                         frozenSha, so that previousSha..frozenSha is exactly the fixes.
  *   risk         string   optional, "small" | "normal" | "high". Default "normal".
  *   shippedUi    boolean  optional, default false. True when the phase shipped UI.
- *   routing      object   optional, { <lens>: {model?, effort?} } from `model-route.mjs --batch`,
- *                         one key per lens. A missing key leaves both absent (inherit).
+ *   routing      object   optional, { <lens>: {model?, effort?} }, only for a lens that differs
+ *                         from its agent file's defaults (references/model-routing.md).
  *
  * ROUND 1 ROSTER, checked before dispatch
  *   code-review-gate always; ui-auditor and qa exactly when the phase shipped UI;

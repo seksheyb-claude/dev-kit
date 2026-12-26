@@ -2,6 +2,8 @@
 name: ui-auditor
 description: Retroactive 6-pillar visual audit of implemented frontend code. Produces scored UI-REVIEW.md. Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Bash, Grep, Glob
+model: sonnet
+effort: medium
 ---
 
 > **Path derivation.** `PHASE_DIR` is derived by this agent itself from `references/doc-sitemap.md` plus ids — it is not something the caller needs to supply: `PHASE_DIR` = `docs/milestones/<M>/phases/<NN>-<slug>/`. Read `<M>` and the current phase `<NN>` from `docs/state/STATE.md`'s Current Position if present; otherwise use the highest-numbered `docs/milestones/<M>/` directory on disk and, inside it, the highest-numbered `phases/<NN>-<slug>/` directory. A path passed explicitly in the dispatch prompt is honored only as an **override** of this derived default.

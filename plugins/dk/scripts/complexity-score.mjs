@@ -41,15 +41,13 @@
  * signal bullet carries `operator-effort: <level>`, which the planner writes only when the operator
  * named that level. The Effort column alone is model-written and is not an operator request.
  *
- * The scales, glob matcher, bucketing, band lookup and rank machinery are NOT owned here — they
- * live in `routing-engine.mjs` (dev-kit's model router core) and are imported below. This file is
- * the plan-map front-end onto that engine: parsing the table and signal bullets, the dependency
- * graph and blast radius, calibration, CLI flags and rendering.
+ * The scales, glob matcher, bucketing, band lookup and rank machinery live in `routing-engine.mjs`
+ * and are imported below. This file is the plan-map front-end onto them: parsing the table and
+ * signal bullets, the dependency graph and blast radius, calibration, CLI flags and rendering.
  *
  * then, in order: capability floors (raw enums only) -> effort floors -> critical-path effort floor
  * -> ceiling / operator-effort -> haiku context guard. There is deliberately NO effort-driven model
- * floor; see `_onInexpressibleEffort_note` in
- * complexity.config.json.
+ * floor: the two axes are independent, so a mechanical but risky track can be haiku/high.
  *
  * USAGE
  *   node complexity-score.mjs <plan.md>                 human-readable table
@@ -81,18 +79,7 @@ const die = (msg) => { process.stderr.write(`complexity-score: ${msg}\n`); proce
 // ---------------------------------------------------------------------------
 // Config
 // ---------------------------------------------------------------------------
-// Plugin default for `onInexpressibleEffort`, injected for a config that predates the router.
-const LEGACY_ON_INEXPRESSIBLE_EFFORT = 'prompt-text';
-
-/**
- * The plugin default for `effortParamSupport`, injected for a config that predates the router: every
- * model expresses every effort level as a real parameter.
- */
-function defaultEffortParamSupport() {
-  return { haiku: [...EFFORT_LEVELS], sonnet: [...EFFORT_LEVELS], opus: [...EFFORT_LEVELS] };
-}
-
-function loadConfig(planPath) {
+function loadConfig() {
   // Project copy wins; the plugin's own copy is the fallback so the scorer runs before bootstrap
   // has been re-run. Both are validated identically.
   const candidates = [
@@ -106,29 +93,8 @@ function loadConfig(planPath) {
   try { cfg = JSON.parse(readFileSync(path, 'utf8')); }
   catch (e) { die(`${path} is not valid JSON: ${e.message}`); }
 
-  // MIGRATION HAZARD: a `.claude/bin/complexity.config.json` copied before the router landed has
-  // neither key `validateConfig` now requires. Missing effortBands/modelBands is still a hard
-  // config error (die below, via validateConfig) — but these two keys have a safe, named default,
-  // so the scorer keeps running rather than breaking every project's gate the moment this ships.
-  let usedDefaults = false;
-  if (cfg.effortParamSupport === undefined) {
-    cfg.effortParamSupport = defaultEffortParamSupport();
-    usedDefaults = true;
-  }
-  if (cfg.onInexpressibleEffort === undefined) {
-    cfg.onInexpressibleEffort = LEGACY_ON_INEXPRESSIBLE_EFFORT;
-    usedDefaults = true;
-  }
-  if (usedDefaults) {
-    process.stderr.write(
-      'complexity-score: config predates the model router; using default effortParamSupport/onInexpressibleEffort — re-run /dk:bootstrap:init to refresh .claude/bin/complexity.config.json\n'
-    );
-  }
-
-  // Validate loudly. A silently-wrong config produces silently-wrong routing, which is worse than
-  // no scorer at all — the gate would report a confident PASS derived from nonsense. validateConfig's
-  // messages are this script's own minus the `complexity-score: ` prefix, so `die(e.message)`
-  // reproduces today's output verbatim.
+  // Validate loudly: a silently-wrong config would let the gate report a confident PASS derived
+  // from nonsense.
   try { validateConfig(cfg); }
   catch (e) { die(e.message); }
 
@@ -202,11 +168,8 @@ function parseSignalBullets(raw) {
 }
 
 // ---------------------------------------------------------------------------
-// Scoring — the arithmetic itself (SCALES, glob matching, bucketing, bands, rank) lives in
-// routing-engine.mjs and is imported above; this function is the plan-map front-end onto it: it
-// turns a parsed track row + signal bullet into the same capability/risk sums and floor pipeline
-// as the engine's own score(), including the calibration deltas the engine deliberately doesn't
-// apply (score() has no plan-map/calibration concept, so that clamp stays local to the adapter).
+// Scoring — the arithmetic lives in routing-engine.mjs; this turns a parsed track row plus its signal
+// bullet into the capability and risk sums, then applies calibration, floors and the ceiling.
 // ---------------------------------------------------------------------------
 function scoreTrack(row, sig, graph, cfg, calibration) {
   const errors = [];
@@ -330,7 +293,7 @@ const rawPlan = readFileSync(planPath, 'utf8');
 if (!/^##\s+Parallel Execution Map\s*$/m.test(rawPlan))
   die(`no "## Parallel Execution Map" in ${planPath} — score the lowest-numbered plan of the set, the one the map lives in`);
 
-const cfg = loadConfig(planPath);
+const cfg = loadConfig();
 const calibration = loadCalibration();
 const rows = parseMapTable(rawPlan);
 if (!rows.length) die('the Parallel Execution Map has no track rows (expected a leading `track-` cell)');

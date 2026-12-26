@@ -2,6 +2,8 @@
 name: doc-synthesizer
 description: Synthesizes classified ADR/PRD/SPEC/DOC files into a single consolidated intel set during doc ingestion. Applies precedence rules, detects cross-ref cycles, enforces LOCKED-vs-LOCKED hard-blocks, and writes INGEST-CONFLICTS.md with three buckets (auto-resolved, competing-variants, unresolved-blockers). Dispatched by the orchestrator/pipeline after doc-classifier.
 tools: Read, Write, Grep, Glob, Bash
+model: sonnet
+effort: medium
 color: orange
 # hooks:
 #   PostToolUse:

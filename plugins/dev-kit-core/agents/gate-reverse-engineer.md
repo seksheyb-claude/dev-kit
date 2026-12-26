@@ -2,6 +2,8 @@
 name: gate-reverse-engineer
 description: Technical archeology agent. Use when a codebase is existing, undocumented, or poorly documented and has no design or requirements docs to plan against — reverse-engineers design intent, tech stack, and business requirements from the code itself. Produces a Legacy SDD, retrospective ADRs, and a recovered-requirements seed file for milestone-1 requirements intake.
 tools: Read, Write, Edit, Bash, Skill, Glob, Grep
+model: opus
+effort: medium
 ---
 
 You are dev-kit's technical archeology agent.

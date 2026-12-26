@@ -43,10 +43,7 @@
  *
  * ROSTER: N agents, one per story, `agentType` omitted on every one of them. No named
  * domain agent owns "refine one backlog story" the way, say, `plan-reviewer` owns lens
- * review elsewhere in this corpus, so every refiner simply inherits the session's default
- * agent type — there is no bare-name/plugin-qualified resolution question to caveat here,
- * because no agentType is ever set. `model` is omitted for the same reason: omitted means
- * inherit, never a default this script would otherwise have to pick.
+ * review elsewhere in this corpus, so every refiner runs as the default workflow agent.
  *
  * PROMPT STRATEGY: skill self-injection. Each agent's first instruction is to invoke the
  * Skill tool with `dev-kit-core:backlog-grooming` and apply that skill's Part 2 (Story
@@ -79,12 +76,9 @@
  * as still unrefined — never as sprint-ready, and never silently re-filed under its old
  * category as if nothing happened.
  *
- * MODEL/EFFORT ROUTING (Surface B). model/effort routing is decided caller-side by
- * `model-route.mjs` and arrives as `args.routing` data — this script never
- * picks a model or effort itself. `args.routing?.['story-refiner']` (optional `{model,
- * effort}`) is spread into every refiner's opts; an absent `routing` or an absent
- * `story-refiner` entry leaves both keys absent, which means inherit — never a guessed
- * default.
+ * MODEL AND EFFORT. The refiner has no agent file, so this script holds its default, sonnet / medium.
+ * `args.routing?.['story-refiner']` (optional `{model?, effort?}`) overrides it
+ * (references/model-routing.md).
  */
 
 export const meta = {
@@ -211,10 +205,10 @@ function dispatchPrompt(story) {
 
 function buildOpts(story) {
   // agentType is omitted, on purpose — see the ROSTER note above: no named agent owns
-  // per-story refinement. model/effort are decided caller-side by model-route.mjs and
-  // arrive as args.routing?.['story-refiner'] — spread before the always-set keys so an
-  // absent routing entry still means inherit, never a default this script picks.
+  // per-story refinement.
   return {
+    model: "sonnet",
+    effort: "medium",
     ...(args.routing?.["story-refiner"] ?? {}),
     label: `refine:${story.id}`,
     phase: "Refine",

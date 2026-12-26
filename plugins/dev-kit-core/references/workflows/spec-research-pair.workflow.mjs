@@ -33,9 +33,7 @@
  *     pitfall, or a UI-SPEC dimension verdict — decided INSIDE each dispatched agent's own
  *     documented procedure. This script never re-derives any of it.
  * The only computation this script performs is unit-count validation and a mechanical
- * coverage-gap log per dropped member. Neither involves a model call. Model/effort routing
- * is decided caller-side by `model-route.mjs` and arrives as `args.routing` data — this
- * script never picks a model or effort itself.
+ * coverage-gap log per dropped member. Neither involves a model call.
  *
  * -----------------------------------------------------------------------------
  * ARGS CONTRACT
@@ -55,13 +53,9 @@
  *                            is silent about the whole UI chain, not when this script is
  *                            told the chain is active but given no path.
  * routing           object   optional. `{ 'domain-researcher': {model?, effort?},
- *                            'ai-researcher': {model?, effort?}, 'ui-checker': {model?,
- *                            effort?} }` — decided caller-side by
- *                            `model-route.mjs --batch` and forwarded
- *                            verbatim. Each opts builder spreads its key's entry before
- *                            `agentType`; a missing key or a missing `routing` arg leaves
- *                            `model`/`effort` absent entirely (inherit the session model),
- *                            never defaulted.
+ *                            'ai-researcher': {…}, 'ui-checker': {…} }`, only for a member that
+ *                            differs from its agent file's defaults
+ *                            (references/model-routing.md).
  *
  * -----------------------------------------------------------------------------
  * WHY DOMAIN-RESEARCHER + AI-RESEARCHER CAN SAFELY RUN CONCURRENTLY WITH UI-CHECKER
@@ -292,8 +286,6 @@ function uiCheckPrompt() {
   ].join("\n");
 }
 
-// Opts builders. Keys that are absent are OMITTED, never defaulted — an omitted
-// `model`/`effort` means "inherit the session model."
 function domainOpts() {
   return {
     ...(args.routing?.["domain-researcher"] ?? {}),

@@ -2,6 +2,8 @@
 name: research-synthesizer
 description: Synthesizes STACK.md, FEATURES.md, ARCHITECTURE.md, and PITFALLS.md from parallel research dispatches into a single SUMMARY.md with roadmap implications. Dispatched by the orchestrator/pipeline after the 4 parallel research files complete, before roadmap creation.
 tools: Read, Write, Bash
+model: sonnet
+effort: medium
 color: purple
 # hooks:
 #   PostToolUse:

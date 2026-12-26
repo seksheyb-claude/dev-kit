@@ -16,15 +16,10 @@
  * prompt text, makes no design or model choice, and does not build the comparison board.
  * The comparison-board join is the orchestrator's turn, after this script returns.
  *
- * ── OPERATOR PASSTHROUGH, NOT A PIN ──────────────────────────────────────────────────
- * `args.operatorModel` is the model the *operator* (the human, via the protocol's Step 1
- * question) chose for this invocation — every variant in the run uses the same answer, so
- * it is a single top-level arg, not a per-variant field. When present, it is passed through
- * to `agent()`'s `model` option verbatim; when absent, `model` is omitted entirely so the
- * dispatch inherits the session model, and `args.routing['variant-builder']`'s model (if any)
- * applies instead. This script itself never invents `effort` — the only `effort` that can
- * reach a dispatch is whatever `args.routing['variant-builder']` carries (see MODEL/EFFORT
- * ROUTING below).
+ * ── OPERATOR'S MODEL ─────────────────────────────────────────────────────────────────
+ * `args.operatorModel` is the model the operator chose for this invocation, through the
+ * protocol's Step 1 question. Every variant in the run uses the same answer, so it is one
+ * top-level arg and is passed to `agent()` verbatim.
  *
  * ── NO WORKTREE ──────────────────────────────────────────────────────────────────────
  * Every variant subagent works entirely inside the shared Claude Design MCP project (its
@@ -51,7 +46,7 @@
  *   operatorModel: "sonnet" | "opus" | "fable"   optional. The operator's Step-1 model
  *                                   choice for this run, per
  *                                   claude-design-mcp-protocol.md. Applied identically to
- *                                   every variant. Omit to inherit the session model.
+ *                                   every variant. Omit to use the default.
  * }
  *
  * Returns: { variants[], dropped[], blocked[] } — see the bottom of this file. `variants`
@@ -59,13 +54,9 @@
  * separately-named failure lists that must never be conflated with each other or with a
  * successful variant.
  *
- * MODEL/EFFORT ROUTING (Surface B). model/effort routing is decided caller-side by
- * `model-route.mjs` and arrives as `args.routing` data — this script never
- * picks a model or effort itself. `args.routing?.['variant-builder']` (optional `{model,
- * effort}`) is spread into every variant's opts BEFORE `operatorModel`, so the operator's own
- * explicit Step-1 model choice keeps outranking the router (model-routing.md §7's precedence
- * note); an absent `routing` or an absent `variant-builder` entry leaves both keys absent,
- * which means inherit — never a guessed default.
+ * MODEL AND EFFORT. The variant builder has no agent file, so this script holds its default,
+ * sonnet / medium. `args.routing?.['variant-builder']` (optional `{model?, effort?}`) overrides
+ * it, and `operatorModel` overrides both (references/model-routing.md).
  */
 
 export const meta = {
@@ -134,21 +125,20 @@ if (malformed.length > 0) {
 phase("Variant fan-out");
 log(
   `design-variants: dispatching ${variants.length} variant(s) — ${variants.map((v) => v.name).join(", ")}.` +
-    (args.operatorModel ? ` Model: ${args.operatorModel} (operator choice).` : " Model: session default (inherited).")
+    (args.operatorModel ? ` Model: ${args.operatorModel} (operator choice).` : " No operatorModel passed — variants use the default model.")
 );
 
 const raw = await parallel(
   variants.map((v) => () => {
     const opts = {
-      // model/effort routing, spread first so the operator passthrough below still wins —
-      // see MODEL/EFFORT ROUTING in the header.
+      model: "sonnet",
+      effort: "medium",
       ...(args.routing?.["variant-builder"] ?? {}),
       label: v.name,
       phase: "Variant fan-out",
       schema: VARIANT_RESULT_SCHEMA,
     };
-    // Operator passthrough — never a pin, never defaulted by this script — and it outranks
-    // args.routing per model-routing.md §7.
+    // The operator's choice outranks everything else.
     if (args.operatorModel) opts.model = args.operatorModel;
     return agent(v.prompt, opts);
   })

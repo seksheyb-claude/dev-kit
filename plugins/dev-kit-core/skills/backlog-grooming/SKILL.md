@@ -60,7 +60,7 @@ regardless of batch size.
 | **2 or more** | **Workflow script — mandatory.** `@references/workflows/backlog-groom.workflow.mjs` |
 | Exactly 1 | Plain inline `Agent` call — a Workflow for one agent is pure overhead |
 
-**Model routing (mandatory, before dispatch).** Per references/model-routing.md § The routing step: build one descriptor for the `story-refiner` role, surface "workflow", profile `writing`, signals declared per that doc's profile tables; write it keyed by role to a temp JSON; run `model-route.mjs --caller backlog-grooming --batch <file>`; forward the output verbatim as `args.routing` on the Workflow call. "inherit" is a router decision — never skip the step to get it.
+Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 
 ```
 Workflow({

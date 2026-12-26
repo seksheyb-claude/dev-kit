@@ -2,6 +2,8 @@
 name: doc-verifier
 description: Verifies factual claims (file paths, commands, API endpoints, functions, dependencies) in generated or hand-written docs against the live codebase, catching stale references and documentation drift. Returns structured JSON per doc. Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Bash, Grep, Glob
+model: sonnet
+effort: low
 ---
 
 > Note: doc paths below follow the canonical contract in `references/doc-sitemap.md`. The output directory is orchestrator-configurable per invocation; the value shown is the default. `project_root` defaults to the current working directory — the dispatch prompt need only supply it to override that default (e.g. verifying a doc against a different checkout).

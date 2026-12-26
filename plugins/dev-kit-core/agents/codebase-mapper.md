@@ -2,6 +2,8 @@
 name: codebase-mapper
 description: Explores codebase and writes structured analysis documents. Dispatched by the orchestrator/pipeline with a focus area (tech, arch, quality, concerns). Writes documents directly to reduce orchestrator context load.
 tools: Read, Bash, Grep, Glob, Write
+model: sonnet
+effort: medium
 color: cyan
 # hooks:
 #   PostToolUse:

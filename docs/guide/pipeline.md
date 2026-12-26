@@ -18,11 +18,12 @@ same fact instead of drifting apart:
 
 | Class | Declared as | What decides it | Example |
 |---|---|---|---|
-| **A — repo predicate** | `gate: auto` + `precondition:` | The state of the repo itself | "no design system exists yet" |
+| **A — repo predicate** | `gate: auto` + `precondition:` | The state of the repo, including the milestone's options | "no design system exists yet" |
 | **B — prior verdict** | `gate: verdict` + `on:` | What the previous command returned | "verify came back `gaps_found`" |
 | **C — operator judgment** | `gate: operator` + `asks:` | A human call, not derivable from either | "is a product-direction call genuinely open?" |
 
-`/dk:run --auto` resolves Class A and B on its own and stops only at Class C. `/dk:run
+`/dk:run --auto` resolves Class A and B on its own and stops only at Class C, or at a Class A
+condition it cannot evaluate, such as a milestone option nobody has answered. `/dk:run
 --sleep` resolves Class C from `.claude/dk-policy.yml` when an answer exists, and hard-stops
 when it doesn't. `blocking: true` on any of the three means a bad verdict — `REVISE`,
 `UNSOUND`, `gate_passed: false`, `human_needed` — halts every mode, sleep included. There
@@ -32,62 +33,64 @@ shares.
 ## Part A — once per milestone
 
 ### Bootstrap
-Commands: `/dk:bootstrap:init`, `/dk:bootstrap:constitution`, `/dk:bootstrap:intake`
-*(conditional)*, `/dk:bootstrap:baseline` *(conditional)*.
+Commands: `/dk:bootstrap:init`, `/dk:bootstrap:constitution`, `/dk:bootstrap:intake` *(once per repo,
+only with existing code or documents)*, `/dk:bootstrap:converge` *(after a plugin update)*.
 
 In: a product idea, or an existing repo to adopt (`--here`). Out: `docs/global/project/PROJECT.md`
-(identity, goals, decisions), `docs/global/project/constitution.md` (versioned governing
-principles), and — when the repo has undocumented code or stray ADRs/PRDs — a recovered
-spec written into the milestone tree plus a security baseline via `cso`.
+(identity, goals, product principles), `docs/global/project/constitution.md` (versioned governing
+principles), `docs/global/project/SECURITY.md` (threat model) and `docs/milestones/<M>/OPTIONS.md`. An
+adopted repo also gets its recovered SDD and ADRs, seed requirements, a code graph when that option is
+on, and one full security baseline from `cso`.
 
-Business value: this is the only stage that turns "we have an idea" or "we have a
-codebase nobody wrote down" into something the rest of the pipeline can actually check
-work against. Skipping it means every later gate is grading against nothing.
+**Milestone options.** You are asked once per milestone which optional steps you want: `market`,
+`premortem`, `product-loop` and `followups` are `on` or `off`, and `graph` is `on`, `off` or `compare`,
+which alternates phases so that the effect of the code graph can be measured. An option with no answer
+is asked when its step comes up. A command you type yourself always runs.
 
-### Requirements & product framing
-Commands: `/dk:requirements:brainstorm`, `/dk:requirements:specify`,
-`/dk:requirements:market` *(conditional)*, **the scope gate** —
-`/dk:requirements:scope-gate` (**blocking**), `/dk:requirements:premortem` *(conditional)*.
+Business value: this stage turns "we have an idea", or "we have a codebase nobody wrote down", into
+something the later gates can check work against.
 
-In: a one-line product framing. Out: `docs/milestones/<M>/REQUIREMENTS.md`, an assumption
-map, and — when a product-direction call is genuinely open — competitive/market research
-under `docs/milestones/<M>/research/`.
+### Requirements
+Commands: `/dk:requirements:specify`, `/dk:requirements:market` *(option)*, **the scope gate** —
+`/dk:requirements:scope-gate` (**blocking**), `/dk:requirements:premortem` *(option)*.
 
-Business value: the scope gate is the only product/strategy gate in the whole pipeline.
-It stops you building the wrong thing before a line of code exists. A `REVISE` or any
-`BLOCKER` verdict here is cheaper than the same finding six stages later.
+In: one line about the product, or the backlog's Now and Next items. Out:
+`docs/milestones/<M>/specs/<NNN>-<slug>/spec.md`, approved by you. One interview covers the problem, the
+premises, the approach and the requirements; a product diagnostic or a go/no-go validation is there when
+the idea itself is in doubt. Assumption mapping and backlog grooming run when the spec needs them.
+Market research goes to `docs/milestones/<M>/research/`.
 
-### Architecture & tech stack
-Commands: `/dk:arch:design`, **the architecture gate** — `/dk:arch:gate` (**blocking**),
-`/dk:arch:lanes`.
+Business value: the scope gate is the only product and strategy gate in the pipeline. It stops you
+building the wrong thing before a line of code exists. A `REVISE` or `BLOCKER` here is cheaper than the
+same finding six stages later.
 
-In: the approved spec. Out: `docs/global/architecture/SDD.md` (internal system design) and
-ADRs under `docs/global/architecture/adr/`, plus the lane plugins enabled for this stack.
+### Architecture
+Commands: `/dk:arch:design`, **the architecture gate** — `/dk:arch:gate` (**blocking**).
 
-Business value: the architecture gate is the only architecture/technical-strategy gate.
-An `UNSOUND` verdict means the technical foundation itself is wrong, and every phase built
-on it would inherit that. Catching it here is a design-doc edit; catching it in stage 8
-is a rewrite.
+In: the approved spec. Out: `docs/global/architecture/SDD.md` (internal system design) and ADRs under
+`docs/global/architecture/adr/`, plus the lane plugins enabled for this stack.
 
-### Research & roadmap
-Command: `/dk:roadmap:build <M>`. Four project-researchers fan out across stack,
-features, architecture, and pitfalls, then a synthesis barrier, then the roadmapper.
+Business value: an `UNSOUND` verdict means the technical foundation is wrong, and every phase built on it
+would inherit that. Here it is a design-doc edit; in stage 8 it is a rewrite.
+
+### Roadmap
+Command: `/dk:roadmap:build <M>`. For a new product, a new domain or an unproven technology, four
+project-researchers cover stack, features, architecture and pitfalls first. Otherwise the roadmapper
+works alone.
 
 Out: `docs/milestones/<M>/ROADMAP.md`, the milestone split into phases, each with a risk level.
 
-Business value: turns a single large goal into a sequence of shippable phases, each small
-enough to plan, gate, and verify independently. That phase is the unit the rest of the
-pipeline operates on.
+Business value: turns a large goal into shippable phases, each small enough to plan, gate and verify on
+its own. The rest of the pipeline works on that unit.
 
 ### Design system
-*(Only if this project has UI and no design system exists yet; runs once ever, not per
-phase.)* Commands: `/dk:design:system`, `/dk:design:bind` *(conditional)*.
+*(Only if this project has UI and no design system yet; runs once ever.)* Command: `/dk:design:system`.
+If it stops at a system-creation prompt, run it again with the id of the created system.
 
-Out: `docs/global/design/DESIGN.md`, the design system source of truth every later UI
-phase builds against.
+Out: `docs/global/design/DESIGN.md`, the source of truth for every later UI phase.
 
-Business value: one design system decision instead of one per phase means every screen
-this milestone ships looks like it came from the same product.
+Business value: one design decision instead of one per phase, so that every screen looks like the same
+product.
 
 ## Part B — the per-phase loop (repeats once per phase)
 
@@ -98,7 +101,7 @@ files with no sensitive path; the rest is `normal`.
 
 | | `small` | `normal` | `high` |
 |---|---|---|---|
-| Discovery | skipped | one mapper, one researcher | full set, both waves |
+| Discovery | skipped | a researcher or mappers, only if needed | full set, both waves |
 | Plan checks | none | the plan gate | the plan gate and the engineering lens |
 | Review | one review | one review, one re-check | review plus security, up to 3 rounds |
 
@@ -106,17 +109,18 @@ A diff that touches a critical sensitive path is reviewed as `high` whatever the
 scope, architecture and final gates block at every level.
 
 ### Discover
-Commands: `/dk:discover:graph-update` *(conditional, from phase 2 onward)*,
-`/dk:discover:map` *(not on `small`)*, `/dk:discover:research` *(on `high`, or when the first wave
-found an open decision that needs it)*.
+Command: `/dk:discover:phase <NN>` *(not on `small`)*.
 
-In: the phase's slice of the roadmap. Out: `docs/milestones/<M>/phases/<NN>-<slug>/CONTEXT.md`,
-`RESEARCH.md` and, on a `high` phase, `PATTERNS.md` — what the codebase looks like where this
-phase lands, what's assumed, and what's already been solved elsewhere.
+In: the phase's slice of the roadmap. It refreshes the code graph first, when the graph is on for this
+phase. On `normal`, a researcher runs when the phase needs outside knowledge, such as a new library, and
+mappers run when the repo is large and this part has not been mapped. `high` runs four mappers, the
+assumptions analyzer and the researcher, then the pattern mapper and one advisor per open decision.
 
-Business value: a plan written against a codebase nobody actually looked at re-discovers
-problems the team already hit last phase. This stage is what makes the plan step informed
-instead of guessed.
+Out: `docs/milestones/<M>/phases/<NN>-<slug>/CONTEXT.md`, `RESEARCH.md` and, on a `high` phase,
+`PATTERNS.md`, for the parts that ran.
+
+Business value: planning knows what the codebase looks like where the phase lands, without paying for
+research that a familiar change does not need.
 
 ### Phase specs
 *(Only if the phase builds an AI/LLM system needing an eval contract, or ships UI.)*
@@ -141,15 +145,14 @@ Business value: the most expensive rework this pipeline prevents is a wave built
 nobody checked. A `small` phase skips the check because redoing it costs less than checking it.
 
 ### Build
-Commands: `/dk:build:waves`, `/dk:build:adhoc` *(conditional)*, `/dk:build:tracks`,
-`/dk:build:ui` *(conditional)*.
+Commands: `/dk:build:waves`, `/dk:build:adhoc` *(conditional)*.
 
-Out: the phase's code, plus per-track summaries at `PHASE/<NN>-<MM>-SUMMARY.md`.
+Out: the phase's code, plus per-track summaries at `PHASE/<NN>-<MM>-SUMMARY.md`. Each track's brief names
+the lane skill for its surface, and you see that mapping before dispatch. When the phase ships UI, the
+screens and their handoff are made beside the first wave, and UI tracks wait for them.
 
-Business value: this is the only stage that produces working software. Everything before
-it de-risks what gets built here; everything after it checks that what got built here is
-actually right. The builder runs the tests on each task and after each merge; review happens once,
-in its own stage.
+Business value: this is the only stage that produces working software. The builder runs the tests on each
+task and after each merge; review happens once, in its own stage.
 
 ### Debug
 *(As needed — any time a step reports a failure.)* Command: `/dk:debug:run <symptom>`.
@@ -178,7 +181,9 @@ when the phase has an AI eval contract.
 
 Out: `PHASE/VERIFICATION.md` with a verdict of `passed`, `gaps_found` or `human_needed`. Gaps go to
 `/dk:verify:remediate`, which builds them and verifies again; the same gap surviving two cycles comes
-to you.
+to you. When the phase passes, `dk-measure.mjs` adds a line to
+`docs/state/baselines/phase-metrics.jsonl`: time, tokens, agents, findings, gaps, risk, and whether the
+code graph was on.
 
 Business value: this is the stage that converts "the tasks in the plan are marked done"
 into "the goal the phase was written to achieve is actually met, with evidence."
@@ -202,50 +207,42 @@ that re-checks everything at once, not per phase, because a set of individually-
 phases can still combine into an unsafe milestone.
 
 ### Ship
-Commands: `/dk:ship:safety`, `/dk:ship:deploy-setup` *(conditional)*, `/dk:ship:infra`
-*(conditional)*, then exactly one of `/dk:ship:pr` (manual) or `/dk:ship:auto` (automated).
+Commands: `/dk:ship:infra` *(only if infrastructure or deployment changed)*, `/dk:ship:pr`.
 
-Out: an open pull request. Stops at the PR; it does not merge yet. Ship does not review again: it
-checks that the last review covers the commits it pushes, and has `code-review-gate` look once at any
-code no review has seen.
+Out: an open pull request, not merged yet, with the version and changelog entry in it. It asks before it
+pushes, and the first time also for the deploy settings. Ship does not review again: it checks that the
+last review covers the commits it pushes, and has `code-review-gate` look once at any code no review has
+seen.
 
-Business value: separates "the code is ready to ship" from "the code is merged and
-deployed," so the doc stage below can document the milestone against the real diff before
-it lands.
+Business value: separates "ready to ship" from "merged and deployed", so that the next stage can document
+the real diff before it lands.
 
-### Docs
-Commands: `/dk:docs:sync`, `/dk:docs:api` *(conditional)*, `/dk:docs:release`,
-`/dk:docs:verify`, then `/dk:docs:land` (automated path) or `/dk:docs:merge` (manual path).
+### Document and deploy
+Commands: `/dk:docs:update` on the open PR, then `/dk:ship:deploy`.
 
-Out: `CHANGELOG.md`, the version file, API docs, release notes, and the merged, deployed
-PR.
+Out: docs that match the diff, public API docs included, each claim checked against the code; then, after
+your yes, the merged and deployed PR with production health checked, or a revert.
 
-Business value: the milestone's public-facing story — what shipped and why — gets written
-and verified while the PR is still open, not reconstructed from memory after the fact.
+Business value: the docs are written and checked while the PR is still open, not reconstructed from
+memory, and nothing merges without a readiness report.
 
-### Close / operate
-Commands: `/dk:close:health`, `/dk:close:operate`, `/dk:close:retro`,
-`/dk:close:product-loop` *(conditional)*, `/dk:close:incident` *(conditional)*,
-`/dk:close:followups` *(conditional)*, finally `/dk:close:milestone <M>`.
+### Operate and close
+Commands: `/dk:close:operate`, `/dk:close:product-loop` *(option)*, `/dk:close:incident` *(only during an
+incident)*, `/dk:close:followups` *(option)*, `/dk:close:routines` *(to schedule maintenance)*, finally
+`/dk:close:milestone <M>`.
 
-Out: `docs/state/baselines/health-history.jsonl`, `docs/milestones/<M>/RETROSPECTIVE.md`,
-and the milestone pointer moved forward.
+Out: an SLO review on real traffic, `docs/milestones/<M>/RETROSPECTIVE.md` in one page with the
+milestone's measurements, a checked vault, and the milestone pointer moved forward. The health report is a
+weekly routine, beside the Sonar check, not a step.
 
-Business value: closes the loop from "we shipped it" to "we know whether it's healthy in
-production and what we'd do differently," and only moves the milestone pointer once
-nothing is actively on fire.
+Business value: closes the loop from "we shipped it" to "we know whether it is healthy and what we would
+do differently", and moves the pointer only once nothing is on fire.
 
 ## Cost & model economics
 
-Every dispatch in this pipeline is routed by the model router described in
-[`docs/guide/architecture.md`](architecture.md) and specified in full in
-[`references/model-routing.md`](../../plugins/dev-kit-core/references/model-routing.md):
-mechanical, cheaply-verified work (a classification label, a claim check against the
-repo, a formula over other tools' output) is routed to a cheap tier, while judgment and
-gate-feeding work — anything that can block a phase, milestone, or ship — stays on the
-strong tier by default. A fixed pin list (`code-review-gate`, `security-auditor`,
-`verifier`, `plan-reviewer`, and others that feed a blocking gate) cannot be silently
-downgraded off that tier by a lazily-written dispatch, regardless of what a cost-driven
-change elsewhere in the corpus might otherwise compute. The result is that the pipeline's
-expensive reasoning is spent where a wrong answer is expensive to catch, and its cheap
-reasoning is spent where a wrong answer is cheap to catch and cheap to re-run.
+Each agent file sets a default model and effort: finding or moving information uses haiku at low effort,
+clear steps use sonnet at medium, and deciding, planning or judging uses opus at medium. The phase's risk
+then adjusts the effort: `small` lowers it one step, `high` raises it one step, and nothing goes above
+`high`. The security agents, `verifier` and `code-review-gate` are never lowered. A model or effort that
+you name wins over all of this. Build tracks are scored one by one from the signals in the plan. The rules
+are in [`references/model-routing.md`](../../plugins/dev-kit-core/references/model-routing.md).

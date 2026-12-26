@@ -107,13 +107,9 @@
  * level (named in `notDispatched`, not a gap) or dropped (named in `missingUnits`, COVERAGE GAP
  * logged); `mappers` only ever contains units that actually returned.
  *
- * MODEL/EFFORT ROUTING (Surface B). model/effort routing is decided caller-side by
- * `model-route.mjs` and arrives as `args.routing` data — this script never
- * picks a model or effort itself. Each dispatch's `args.routing?.[agentType]` (keyed by the
- * same bare agentType name as `AGENT_TYPES` above — `codebase-mapper`, `assumptions-analyzer`,
- * `phase-researcher`; optional `{model, effort}`) is spread into that unit's opts; an absent
- * `routing` or an absent entry for that key leaves both keys absent, which means inherit —
- * never a guessed default.
+ * MODEL AND EFFORT. Each agent's file sets its default. `args.routing` (optional, `{model, effort}`
+ * per agent type: `codebase-mapper`, `assumptions-analyzer`, `phase-researcher`) carries only the values
+ * that `references/model-routing.md` changes for this phase; an absent entry means the default.
  */
 
 export const meta = {
@@ -310,9 +306,8 @@ function buildResearcherPrompt(roadmapPath, phaseDescription) {
 }
 
 function buildOpts(label, agentType, schema) {
-  // model/effort are decided caller-side by model-route.mjs and arrive as
-  // args.routing?.[agentType] — spread first so the always-set keys below win, and so an
-  // absent routing entry still means inherit, never a default this script picks.
+  // args.routing?.[agentType] holds only values that differ from the agent file; spread first so the
+  // always-set keys below win.
   return {
     ...(args.routing?.[agentType] ?? {}),
     label,

@@ -80,24 +80,6 @@
  *     returns. This script writes nothing.
  *
  * -----------------------------------------------------------------------------
- * MODEL: NO hardcode — both units are scored, not pinned
- * -----------------------------------------------------------------------------
- * `advisor-researcher` used to run on an explicit `model: sonnet` override (call-site
- * constant `ADVISOR_MODEL`, per an earlier version of `references/agent-model-tiers.md`'s
- * "Operator override" section). That override is removed: every agent in this corpus,
- * `advisor-researcher` included, is scored from its dispatch descriptor's real signals —
- * see `agent-model-tiers.md`'s "Model pinning removed" sections for why a name-based
- * override was judged not to be a better signal than the descriptor's own
- * novelty/logic/ambiguity. `pattern-mapper` was already unpinned the same way (its
- * frontmatter's own `model: sonnet` was removed earlier in the same change).
- *
- * Neither unit gets a hardcoded `model` or `effort` key from this script. The only model
- * or effort that reaches either dispatch is whatever `args.routing['advisor-researcher']` /
- * `args.routing['pattern-mapper']` carries (see MODEL/EFFORT ROUTING below) — an absent
- * `routing` or an absent entry for either key leaves both keys absent, which means
- * "inherit," never a guessed default.
- *
- * -----------------------------------------------------------------------------
  * AGENT RESOLUTION — read before running
  * -----------------------------------------------------------------------------
  * Both units dispatch by bare `agentType` ("advisor-researcher", "pattern-mapper") so that
@@ -127,13 +109,9 @@
  * `unresolvedGrayAreas` is the still-open-decision list, and `patterns` is null when the
  * pattern-mapper did not come back at all, or was not dispatched.
  *
- * MODEL/EFFORT ROUTING (Surface B). model/effort routing is decided caller-side by
- * `model-route.mjs` and arrives as `args.routing` data — this script never
- * picks a model or effort itself. `args.routing?.['advisor-researcher']` /
- * `args.routing?.['pattern-mapper']` (optional `{model, effort}` each) are spread into
- * their respective opts alongside the always-set keys (`agentType`/`schema`/`label`/
- * `phase`). An absent `routing` or an absent entry for either key leaves both keys absent,
- * which means inherit — never a guessed default.
+ * MODEL AND EFFORT. Each agent's file sets its default. `args.routing` (optional, `{model, effort}`
+ * per agent type: `advisor-researcher`, `pattern-mapper`) carries only the values
+ * that `references/model-routing.md` changes for this phase; an absent entry means the default.
  */
 
 export const meta = {
@@ -327,10 +305,7 @@ function patternPrompt() {
 }
 
 function advisorOpts(area) {
-  // No hardcoded `model` key: args.routing?.['advisor-researcher'] (if present) is free to
-  // apply, since the router scores this agent from its own descriptor's signals like any
-  // other — spread first, then the always-set keys. No `isolation` key exists on this
-  // object at all — omitted means inherit.
+  // Routing entry first, then the always-set keys. No `isolation` key: omitted means inherit.
   return {
     ...(args.routing?.["advisor-researcher"] ?? {}),
     label: `advisor:${area.name}`,
@@ -341,9 +316,6 @@ function advisorOpts(area) {
 }
 
 function patternOpts() {
-  // No hardcoded `model` key here either: args.routing?.['pattern-mapper'] (if present) is
-  // free to apply, since neither the agent's frontmatter nor the config pins this agent
-  // any more — spread first, then the always-set keys.
   return {
     ...(args.routing?.["pattern-mapper"] ?? {}),
     label: "pattern-mapper",

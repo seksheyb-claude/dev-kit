@@ -56,6 +56,13 @@ vault query nudge and both ends of the wiki save queue. Omit them unless switchi
 off — absent means on. Nothing else reads them, and no other flag key may be added here: a flag is
 part of the closed key set, so it needs a consumer before it needs a name.
 
+**Milestone options are not state.** Which optional steps a milestone wants, and whether it uses the
+code graph, is in `docs/milestones/<M>/OPTIONS.md`: one `name: value` line each for `market`,
+`premortem`, `product-loop`, `followups` (`on` or `off`) and `graph` (`on`, `off` or `compare`).
+`/dk:bootstrap:constitution` writes it, the matching commands read it in their `precondition:`, and a
+missing line is asked, never skipped. `graphify: off` above only silences the hooks. Phase
+measurements go to `docs/state/baselines/phase-metrics.jsonl`, written by `dk-measure.mjs`.
+
 ## `next:` is a pointer, not a payload
 
 One line stating the next action. When history is needed to act on it, **name the journal file**

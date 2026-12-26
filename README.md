@@ -1,9 +1,9 @@
 # dev-kit
 
 A Claude Code marketplace of **`dev-kit-core`, 7 stack-lane plugins, and `dk`, the
-orchestration layer**: 143 skills, 39 agents, and 57 pipeline commands that walk a project
+orchestration layer**: 140 skills, 39 agents, and 40 pipeline commands that walk a project
 from idea to shipped milestone through a 16-stage pipeline with blocking gates, parallel
-agent waves, and deterministic model routing. It merges six upstream libraries
+agent waves, and a set model and effort for each agent. It merges six upstream libraries
 (superpowers, spec-kit, gstack, get-shit-done, claude-skills,
 awesome-claude-code-subagents) into one de-duplicated architecture; see
 [ATTRIBUTION.md](ATTRIBUTION.md). Install is one line:
@@ -21,31 +21,27 @@ sitting on. dev-kit adds seven things on top, each of which you can verify in th
   marked `blocking: true`: a `REVISE`, `UNSOUND`, `gate_passed: false` or `human_needed`
   verdict halts the run in every mode. What reaches those gates isn't a guess — a roster of
   specialized researchers (`phase-researcher`, `project-researcher`, `market-researcher`,
-  `domain-researcher`, `advisor-researcher`) hits docs, the web, and the codebase before
-  `/dk:requirements:specify` writes the spec, and `/dk:verify:phase` verifies the phase goal
-  independently of whoever built it.
-- **Deterministic model routing.** Every dispatch is described by a signal descriptor and
-  scored by [`plugins/dk/scripts/model-route.mjs`](plugins/dk/scripts/model-route.mjs): two 0–12
-  sums, capability → model and risk → effort. The LLM declares the signals; code alone
-  converts them to a decision, so the same descriptor always yields the same
-  `{model, effort}`. Mechanical work lands on haiku at low effort; judgment work lands on
-  the higher tier arithmetically, rather than on whichever model you launched.
-- **No agent is special-cased — none, anywhere, including the gate agents.** No agent
-  definition's frontmatter, no entry in `plugins/dk/scripts/complexity.config.json`, and no
-  workflow script carries a hardcoded model for any agent. `code-review-gate`,
-  `security-auditor`, `advisor-researcher` and every other agent get their model from the
-  same signal score. The 13 gate/review agents do keep an effort floor: `high` for
-  `security-auditor` and `penetration-tester`, `medium` for the rest. Scoring never goes
-  above `high`; `xhigh` and `max` are used only when you name them.
+  `domain-researcher`, `advisor-researcher`) reads docs, the web, and the codebase when the work needs
+  it, `/dk:requirements:specify` ends in a spec you approved, and `/dk:verify:phase` verifies the
+  phase goal independently of whoever built it.
+- **A model and effort for each job.** Every agent file sets its own default: haiku at low effort for
+  finding things, sonnet for clear steps, opus for planning and judging. The phase's risk raises or lowers
+  the effort one step, never above `high`, and never lowers a security agent, `verifier` or
+  `code-review-gate`. A model or effort you name wins. Build tracks are scored by
+  [code](plugins/dk/scripts/complexity-score.mjs) from the signals in the plan, so the same signals always
+  give the same tier.
+- **Measured, not assumed.** Each verified phase records its time, tokens, agents, findings and gaps. With
+  `graph: compare`, phases alternate with and without the code graph, so you can see whether it pays.
 - **Parallel execution instead of one serial context.** `/dk:build:waves` runs a phase's
-  tracks as waves of subagents in their own git worktrees; `/dk:discover:map` fans out up to
+  tracks as waves of subagents in their own git worktrees; `/dk:discover:phase` fans out up to
   six agents in a single wave. Independent work happens side by side, not sequentially in one
   context window.
 - **Lane-scoped context.** Install `dev-kit-core` everywhere and add lanes per project, so
-  a Spring + React project loads 88 skills, not all 143. The skill listing stays small
+  a Spring + React project loads 85 skills, not all 140. The skill listing stays small
   enough that the model still picks the right one.
 - **Effort that follows risk.** The roadmap gives each phase a level: `small`, `normal` or `high`. A
-  small phase skips discovery and the plan gate; a high-risk one gets the full set. The scope,
+  small phase skips discovery and the plan gate; a high-risk one gets the full set. Optional steps are
+  chosen once per milestone. The scope,
   architecture and final security gates block at every level.
 - **Resumable orchestration, and one home for each check.** `/dk:run --sleep` runs unattended through
   session boundaries, resuming from `.dk-state`, a ≤15-line marker file whose `next:` line points at
@@ -84,7 +80,7 @@ and stops on anything needing a decision.
 
 | Plugin | Skills | Agents | Install when |
 |---|---|---|---|
-| **dev-kit-core** | 51 | 35 | Always — the pipeline spine, quality gates, and process skills every project needs regardless of stack |
+| **dev-kit-core** | 48 | 35 | Always — the pipeline spine, quality gates, and process skills every project needs regardless of stack |
 | **dev-kit-backend** | 26 | — | Server-side work (Java, Python, Node, Go, Rust, PHP, Ruby, .NET, SQL) |
 | **dev-kit-specialized** | 19 | — | Niche domains (embedded, games, Salesforce, blockchain, fintech, healthcare, legal, SEO) |
 | **dev-kit-infra** | 14 | — | Infra-heavy work (K8s, Terraform, Docker, cloud, SRE, PowerShell) |
@@ -93,7 +89,7 @@ and stops on anything needing a decision.
 | **dev-kit-product** | 5 | — | Product analytics and compliance (A/B, cohorts, growth, GDPR, HIPAA) |
 | **dev-kit-mobile** | 4 | — | Mobile (Flutter, React Native, Swift, Kotlin) |
 
-Plus **`dk`**: 57 commands and the RUNBOOK, installed at user level rather than per
+Plus **`dk`**: 40 commands and the RUNBOOK, installed at user level rather than per
 project. Lane presets: `LANE_A` web app → core + web + backend · `LANE_M` mobile → core +
 mobile + backend · `LANE_B` SaaS → core + web + backend + product · `LANE_C` AI → + data-ai.
 Every skill and agent is documented one by one in the
@@ -106,14 +102,14 @@ milestone.
 
 | Stages | What you get out of it |
 |---|---|
-| 0 Bootstrap | A project with governance, doc tiers, a repo graph and a security baseline — or an existing repo adopted, with the spec and ADRs it never wrote down recovered |
-| 1–2 Requirements, architecture | An approved spec with its assumptions mapped, then a technical design, each past its own blocking gate |
-| 3–4 Roadmap, design system | The milestone split into phases off four-axis research; a design system, established once ever |
-| 5–7 Discover, plan | Codebase map, research and plan checks sized to the phase's risk, then a wave/track plan |
+| 0 Bootstrap | A project with governance, doc tiers and the milestone's options — or an existing repo adopted, with the SDD and ADRs it never wrote down recovered and a security baseline |
+| 1–2 Requirements, architecture | An approved spec from one interview, then a technical design and its lane plugins, each past its own blocking gate |
+| 3–4 Roadmap, design system | The milestone split into phases, researched first when the ground is new; a design system, established once ever |
+| 5–7 Discover, plan | Discovery and plan checks sized to the phase's risk, then a wave/track plan |
 | 8–9 Build, debug | The phase built by parallel tracks in worktrees, with failures root-caused and covered by regression tests |
 | 10–11 Review, verify | One review, one fix pass and a re-check, 3 rounds at most; the phase goal verified in one pass and remaining gaps remediated |
 | 12–13 Final review, ship | Security, UI, devex and compliance lanes cleared; a PR open and deliberately unmerged |
-| 14–15 Document, operate | Docs, changelog and release notes written against the real diff, then merge, health, SLO review, retro, and the milestone closed |
+| 14–15 Document, deploy, close | Docs updated against the real diff and checked, then merge, deploy, SLO review, retrospective with measurements, and the milestone closed |
 
 Stage-by-stage detail: **[docs/guide/pipeline.md](docs/guide/pipeline.md)**.
 
@@ -123,7 +119,7 @@ Stage-by-stage detail: **[docs/guide/pipeline.md](docs/guide/pipeline.md)**.
 |---|---|
 | [docs/guide/getting-started.md](docs/guide/getting-started.md) | Install, first run, greenfield and brownfield paths |
 | [docs/guide/pipeline.md](docs/guide/pipeline.md) | What each of the 16 stages delivers, and its gates |
-| [docs/guide/architecture.md](docs/guide/architecture.md) | Skills, agents, commands, model routing, state files |
+| [docs/guide/architecture.md](docs/guide/architecture.md) | Skills, agents, commands, model and effort, state files |
 | [docs/catalog/README.md](docs/catalog/README.md) | Every skill and agent, by plugin and by role |
 | [plugins/dk/RUNBOOK.md](plugins/dk/RUNBOOK.md) | The operational map — order, conditions, gates, loop structure |
 | [CHANGELOG.md](CHANGELOG.md) | Release history; plugins version independently, so each entry lists what it publishes |

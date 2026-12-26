@@ -63,6 +63,7 @@ docs/
 │       └── postmortems/                 # incident postmortems
 │
 ├── milestones/<M>/                      # one directory per milestone
+│   ├── OPTIONS.md                       # optional steps chosen for this milestone, `name: value`
 │   ├── ROADMAP.md
 │   ├── REQUIREMENTS.md
 │   ├── RETROSPECTIVE.md
@@ -100,6 +101,7 @@ docs/
     ├── journal/                         # wave, gate and round history — <NN>-<slug>.md, read on demand
     ├── baselines/                       # cross-milestone trend data
     │   ├── design-baseline.json · qa-baseline.json · health-history.jsonl
+    │   └── phase-metrics.jsonl          # one line per phase, written by dk-measure.mjs
     ├── intel/                           # doc-ingest synthesis (SYNTHESIS.md, decisions.md, …)
     │                                    #   requirements.md, recovered-requirements.md
     ├── graphs/                          # graph.json, GRAPH_REPORT.md

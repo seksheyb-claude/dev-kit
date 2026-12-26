@@ -11,6 +11,8 @@ State which rule you applied for every file you touch, so a re-run is auditable.
 `.claude/settings.json`, `docs/SITEMAP.md` and the three doc tiers. These become project content the
 moment they land: the operator edits them, and a re-run that clobbered them would destroy real work.
 If one already exists, leave it and report it as skipped. Re-running `init` never refreshes them.
+`docs/milestones/<M>/OPTIONS.md` is not scaffolded: `/dk:bootstrap:constitution` writes it from the
+operator's answers, because a template with default values would skip steps nobody declined.
 
 **2. Plugin artifacts copied into the project — overwrite every run, as a set.**
 `hooks/dk-context.js` and `hooks/lib/dk-common.js` → `.claude/hooks/`. These carry zero project

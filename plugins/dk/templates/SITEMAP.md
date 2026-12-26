@@ -67,6 +67,7 @@ docs/
 │       └── postmortems/                 # incident postmortems
 │
 ├── milestones/<M>/                      # one directory per milestone
+│   ├── OPTIONS.md                       # optional steps chosen for this milestone, `name: value`
 │   ├── ROADMAP.md
 │   ├── REQUIREMENTS.md
 │   ├── RETROSPECTIVE.md
@@ -103,6 +104,7 @@ docs/
     ├── config.json
     ├── baselines/                       # cross-milestone trend data
     │   ├── design-baseline.json · qa-baseline.json · health-history.jsonl
+    │   └── phase-metrics.jsonl          # one line per phase, written by dk-measure.mjs
     ├── journal/<NN>-<slug>.md           # append-only per-step narrative, one file per phase;
     │                                    #   written by /dk:run, read only when `next:` points into it
     ├── intel/                           # doc-ingest synthesis (SYNTHESIS.md, decisions.md, …)

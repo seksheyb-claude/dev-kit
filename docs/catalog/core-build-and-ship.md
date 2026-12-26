@@ -313,34 +313,16 @@
 - **Why not vanilla Claude Code:** Vanilla Claude Code writing docstrings or API docs on request has no default step that actually executes/type-checks the examples it writes — this skill's mandatory validation step (Step 5) is what catches "compiles" claims that are actually false.
 - **When to use:** "Use when adding docstrings to functions or classes, creating API documentation, building documentation sites, or writing tutorials and user guides."
 - **Then what:** Documented files plus a coverage summary (or an OpenAPI spec + portal config, or a doc-site configuration, depending on the task), with every code example verified to actually run.
-- **Notes:** Distinct from `document-generate` — this skill covers inline/API-level documentation (docstrings, specs), while `document-generate` covers the four-quadrant Diataxis documentation set for a whole feature/project.
+- **Notes:** Distinct from `docs-update`, which keeps a project's pages true to the code; this skill covers docstrings, API specs and documentation sites as a task of their own.
 
-#### `content-qa` (skill)
+#### `docs-update` (skill)
 
-- **Why needed:** AI-assisted prose tends to accumulate detectable "AI-isms" (em dashes, hollow intensifiers, Tier-1 vocabulary like "delve"/"leverage"/"seamless", formulaic rule-of-three structure) that make writing read as machine-generated even when the underlying content is sound.
-- **What it does:** A two-pass audit — Pass 1 scans for AI-writing patterns across formatting, sentence structure, and a tiered vocabulary list, tagging each finding P0 (credibility killer) through P2 (stylistic polish), with strictness varying by content-type profile (blog vs. technical vs. investor email vs. casual); Pass 2 applies editorial judgment (passive-voice chains, "There is/are" openers, restating headers) that pattern-matching alone can't catch.
-- **Why not vanilla Claude Code:** Vanilla Claude Code writing or editing prose has no systematic detection list for AI-writing tells and no content-type-aware strictness dial — without this skill, "make this sound more human" is a vague instruction with no defined pass/fail bar.
-- **When to use:** "Use before publishing any AI-generated or AI-assisted text, or when asked to 'humanize this', 'de-slop', 'check this for AI patterns', or 'edit before publishing'."
-- **Then what:** A findings table (severity, category, exact text, suggested fix), a fully rewritten version with issues fixed, and a brief change summary — while preserving code blocks, URLs, and the author's original meaning.
-- **Notes:** Explicitly an editing pass, not a rewrite-from-scratch — it's meant to preserve voice, and content-type profile determines how aggressively rules apply (e.g., documentation is relaxed overall; investor emails are extra strict).
-
-#### `document-generate` (skill)
-
-- **Why needed:** Documentation written without first fully understanding the code tends to describe only half a feature, or mix tutorial/reference/explanation content together in a way that serves no reader well.
-- **What it does:** Researches the codebase exhaustively first (entry points, source, tests, related modules, inline `WHY:`/`DESIGN:` comments) to build a concept map, partitions the work across the four Diataxis quadrants (tutorial/how-to/reference/explanation) per entity, writes reference docs first to establish vocabulary, then explanation, how-to, and tutorial docs each with their own template and quality rules, cross-links everything, and self-reviews against accuracy/completeness/voice gates before committing.
-- **Why not vanilla Claude Code:** Vanilla Claude Code asked to "document this feature" tends to produce one undifferentiated document mixing tutorial and reference content, without first reading tests for edge cases or verifying every code example actually runs — this skill's mandatory research phase and per-quadrant templates exist specifically to prevent that.
-- **When to use:** "Use when asked to 'document this', 'write docs', 'generate documentation', or fill documentation gaps."
-- **Then what:** New or updated documentation files (inline, standalone, or both per user choice), cross-linked and reachable within 2 clicks from the README, committed with a `docs:` message and pushed; a PR gets a `## Documentation Generated` section.
-- **Notes:** Complementary to `document-release` — this skill generates new documentation content; `document-release` audits and syncs existing docs against what a branch actually shipped.
-
-#### `document-release` (skill)
-
-- **Why needed:** Documentation drifts from reality after every merge unless something explicitly cross-references the diff against every doc file — otherwise README examples go stale, CHANGELOG entries read like commit messages instead of user-facing value statements, and new public surface ships with zero documentation.
-- **What it does:** Detects the base branch, analyzes the diff, builds a Diataxis coverage map of shipped-vs-documented public surface (flagging critical gaps and stale diagrams), audits each doc file (README/ARCHITECTURE/CONTRIBUTING/CLAUDE.md) against the diff with auto-update for clear factual corrections and user confirmation for risky/narrative changes, polishes CHANGELOG voice against a 3-point "sell test" rubric without ever clobbering existing entries, cleans up TODOS.md, asks about a VERSION bump, and runs an independent second-opinion documentation review before finishing.
-- **Why not vanilla Claude Code:** Vanilla Claude Code has no standing habit of building a coverage map of undocumented new public surface, and has no hard rule against silently rewriting CHANGELOG history — this skill's explicit "NEVER CLOBBER CHANGELOG" and "NEVER BUMP VERSION WITHOUT ASKING" rules exist because those are exactly the mistakes an unconstrained agent would make.
-- **When to use:** "Use when asked to 'update the docs', 'sync documentation', or 'post-ship docs'. Proactively suggest after a PR is merged or code is shipped."
-- **Then what:** Updated documentation files committed as `docs: update project documentation for vX.Y.Z`, a documentation health summary, and (if a PR exists) a `## Documentation` section added to its body listing doc-diff previews and any remaining documentation debt.
-- **Notes:** Runs after code ships but before the PR merges — distinct in timing from `document-generate` (which can run any time to create new docs) and from `ship` (which creates the PR this skill then documents).
+- **Why needed:** Every merge can make a page wrong or leave new public surface undocumented, and nobody notices until a reader follows a command that no longer exists.
+- **What it does:** Reads the branch's diff, lists what it made wrong and what is missing, updates those pages, public API docs included, and checks every claim on them against the code. Three or more pages go to one `doc-verifier` each. It can also write a full documentation set from nothing, or edit one text for AI writing patterns.
+- **Why not vanilla Claude Code:** Claude writes documentation well but does not by default check each path, flag and default afterwards, or record which commit the docs were checked at.
+- **When to use:** "Update the docs", "sync documentation", "document this", "write docs", "humanize this" or "edit before publishing". `/dk:docs:update` runs it on the open PR.
+- **Then what:** A `docs:` commit on the PR's branch, and a `## Documentation` section in the PR with the commit checked, the pages changed and what is still open.
+- **Notes:** The merge step compares that commit with the PR's head. The version and the changelog entry belong to `ship`; this skill may only reword the newest entry.
 
 #### `land-and-deploy` (skill)
 

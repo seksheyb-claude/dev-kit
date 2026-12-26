@@ -45,9 +45,8 @@ Lane presets (matching the bootstrap lanes `dk` scaffolds against):
 
 `dev-kit-infra` and `dev-kit-specialized` are not tied to a preset — enable them
 directly when a project is infra-heavy or sits in a niche domain (embedded, games,
-Salesforce, blockchain, fintech, and similar). `/dk:arch:lanes` (stage 2 of the
-pipeline) is what actually turns lane plugins on for a project, once architecture is
-settled; the table above is what it is choosing from.
+Salesforce, blockchain, fintech, and similar). `/dk:arch:design` (stage 2 of the
+pipeline) is what actually turns lane plugins on for a project, from the design it wrote; the table above is what it is choosing from.
 
 Install **`dk` at the user level, always on**, not per project, unlike the lane
 plugins. The reason is ordering: `dk` is what creates a project in the first place
@@ -125,15 +124,17 @@ sequence instead, and the mining has already run thin by the time they arrive.
 This is the one ordering mistake in the whole pipeline that degrades a brownfield
 run silently rather than failing loudly.
 
-From there, three **independent** sub-paths fire across two commands. A repo can
-trigger all three, some, or none; `intake`'s two halves run beside each other when
-both fire:
+`constitution` also asks for this milestone's options, in one message: which optional
+steps you want, and whether to use the code graph.
 
-| Command | Fires when | What it does |
+From there, `/dk:bootstrap:intake` runs the parts that apply. Its two halves run beside
+each other when both fire:
+
+| Part of `/dk:bootstrap:intake` | Fires when | What it does |
 |---|---|---|
-| `/dk:bootstrap:intake` (code half) | Undocumented existing code | `spec-miner` → `gate-reverse-engineer` promotes what it mined → `legacy-modernizer` records its migration-strategy choice as an ADR |
-| `/dk:bootstrap:intake` (docs half) | ADRs/PRDs/specs outside the canonical locations | Fans out one `doc-classifier` per document, then a single `doc-synthesizer` barrier |
-| `/dk:bootstrap:baseline` | Anything to index — that doc corpus, or code | `graphify`, then `cso` with no flags — the full audit, not `--diff` |
+| Code half | Undocumented existing code | `spec-miner` → `gate-reverse-engineer` promotes what it mined → `legacy-modernizer` records its migration-strategy choice as an ADR |
+| Documents half | ADRs/PRDs/specs outside the canonical locations | Fans out one `doc-classifier` per document, then a single `doc-synthesizer` barrier |
+| Baseline | The repo has code | `graphify` if the graph option is `on` or `compare`, then one full `cso` audit, if the repo never had one |
 
 The code half of `intake` **assesses and plans; it does not build.** Stage 3
 sequences the modernization work it surfaces into phases, and stage 8 is what
@@ -143,11 +144,9 @@ away skips the roadmap step that turns it into a real milestone.
 **Brownfield adoption is not the same distinction as milestone 2+.** Both re-enter
 stage 0 — "is this repo still greenfield?" gets re-asked every milestone — but a
 *continuing* project answers `continuing` rather than triggering the brownfield
-path: `constitution` runs in update mode, `graphify` runs incremental, and neither
-half of `intake` fires, because the project's own docs are already current from the
-prior milestone. `baseline` still runs the full `cso` audit regardless, since the
-repo now carries every prior milestone's shipped code; it's stage 12's security
-review that scopes down to `--diff`, just this milestone.
+path: `constitution` runs in update mode and asks for the new milestone's options, and
+`intake` does not run, because the project's own docs are already current. The full
+`cso` audit runs once per repo; after that, stage 12 checks security for each milestone.
 
 ## 5. Your first gate
 

@@ -1,6 +1,6 @@
 # Architecture — how dev-kit fits together
 
-This is the technical map of the corpus: the four asset types, model routing, parallel
+This is the technical map of the corpus: the four asset types, model and effort, parallel
 execution, plan review, and state. Read [`docs/guide/pipeline.md`](pipeline.md) first for
 what the pipeline produces; this doc is how it produces it.
 
@@ -18,54 +18,28 @@ what the pipeline produces; this doc is how it produces it.
   enforces a 12-line ceiling on every step command's body.
 - **`dk` is the cross-session sequencer** — the orchestration layer that walks the 16
   stages, survives a `/clear`, and governs manual/auto/sleep driving modes. It is
-  additive, never load-bearing: every one of its 57 commands runs standalone, cold, out of
+  additive, never load-bearing: every one of its 40 commands runs standalone, cold, out of
   order, with no state files present. Only `/dk:run` and `/dk:status` are permitted to read
   pipeline state at all.
 
-## 2. Model routing
+## 2. Model and effort
 
-One abstract router — not each dispatch site improvising — decides `{model, effort}`
-before every agent dispatch, on every surface. The full contract lives in
-[`references/model-routing.md`](../../plugins/dev-kit-core/references/model-routing.md);
-this section is the ~30-line version.
+The full contract is
+[`references/model-routing.md`](../../plugins/dev-kit-core/references/model-routing.md). In short:
 
-**The two-stage split:** the dispatching LLM declares *signals* about the work (novelty,
-logic depth, ambiguity, verifiability, breadth): a judgment call. `model-route.mjs` then
-converts that descriptor into a decision: a deterministic table lookup. The same
-descriptor always produces the same `{model, effort, effortParam}`; judgment and
-arithmetic never happen in the same step, and the arithmetic never second-guesses the
-judgment's inputs.
-
-**Three surfaces** call the same router:
-- **Inline `Agent`** (exactly 1 unit) — `--caller <asset>`, feeding the descriptor on
-  stdin; `effortParam` goes on the call as `effort`. A project on Claude Code older than
-  2.1.292 can have it sent as prompt text instead.
-- **`Workflow` `args.routing`** (2+ units) — one descriptor per agent *role*, batched
-  through `--batch`, forwarded as `args.routing = { agentKey: { model, effort } }`.
-- **Plan-declared columns** — `sprint-execution`/`bugfix-wave` tracks carry `Model`/
-  `Effort` columns the planner declared up front; `gate-plan-review` verifies those against
-  the deterministic scorer rather than calling the router fresh.
-
-**No agent has a model pin — every agent, gate-feeding or not, is scored from its
-dispatch descriptor's real signals.** `plugins/dk/scripts/complexity.config.json`'s `agents`
-block carries no `model` entry for any agent, and no agent-definition frontmatter does
-either. What a fixed **never-downgrade list** — `code-review-gate`, `security-auditor`,
-`penetration-tester`, `compliance-auditor`, `gate-automation`, `gate-plan-review`,
-`gate-reverse-engineer`, `ui-checker`, `verifier`, `design-reviewer`, `ui-auditor`,
-`eval-auditor`, and `plan-reviewer` —
-does keep is an effort floor: `high` for `security-auditor` and `penetration-tester`,
-`medium` for the rest, because each feeds a gate that can block a phase, milestone, or ship. See `references/agent-model-tiers.md` for why
-the model-axis pin these agents once carried was removed.
-
-**Scoring returns `low`, `medium` or `high`.** `medium` is the normal result. `xhigh` and
-`max` are used only when the operator names them. Whichever level the router computes, effort is
-never quietly lowered to fit a cheaper model's supported range. If a model can't express
-the computed effort as a real parameter, the router either rides it as injected prompt
-text or bumps the model up, never down.
-
-**The audit log**: every decision returns `{model, effort, effortParam, capability, risk,
-reasons}`, so any caller (or a human skimming a workflow's return value) can see which
-signals, floors, or pins drove the final numbers without re-deriving them.
+- **Each agent file sets its default** `model` and `effort` in frontmatter. Finding or moving information
+  is `haiku` / `low`, clear steps are `sonnet` / `medium`, and deciding, planning or judging is
+  `opus` / `medium`.
+- **Phase risk adjusts the effort.** `small` lowers it one step and `high` raises it one step. Nothing goes
+  above `high`. The security agents, `verifier` and `code-review-gate` are never lowered.
+- **The operator wins.** A model or effort you name overrides everything, and is the only way to get
+  `xhigh` or `max`.
+- **Workflow scripts** take `args.routing = { agentKey: { model, effort } }`, holding only the agents that
+  differ from their default. A missing entry means the agent's default.
+- **Build tracks are scored.** `sprint-execution` and `bugfix-wave` tracks carry signals (novelty, logic,
+  ambiguity, sensitivity, blast radius and so on) and declared `Model` and `Effort` columns. Declaring the
+  signals is a judgment; turning them into a tier is a table lookup in `plugins/dk/scripts/`. The plan
+  gate recomputes each track and fails one that is declared below its computed tier.
 
 ## 3. Parallel execution
 
@@ -79,14 +53,13 @@ fan-out can't run through `Workflow`, it doesn't run degraded, it doesn't run.
 **Worktree isolation is opt-in, not default.** `isolation: 'worktree'` costs real time and
 disk per agent, and is reserved for the one case that actually needs it: fanned-out
 members that commit **concurrently** to git and would otherwise race on the same ref or
-files. Of the 24 workflow scripts in the corpus, only `sprint-execution` and `bugfix-wave`
+files. Of the 23 workflow scripts in the corpus, only `sprint-execution` and `bugfix-wave`
 set it — both because their tracks commit to their own branches, and in `bugfix-wave`'s
 case, merge themselves back into the source branch. Every read-only or single-writer
-script (`plan-review`, `discovery-map`, `review-finders`, `doc-verify`, and 18 others)
+script (`plan-review`, `discovery-map`, `review-finders`, and 18 others)
 runs in the shared tree.
 
-**The 2+/exactly-1 routing convention** is the same rule model routing's Surface A/B split
-follows — unit count decides the dispatch mechanism, not a per-caller judgment call. The
+**The 2+/exactly-1 routing convention** is simple: unit count decides the dispatch mechanism, not a per-caller judgment call. The
 one documented exception is `e2e-split`, which routes on automation *surfaces spanned*
 (Playwright, Maestro) rather than unit count.
 
@@ -128,10 +101,16 @@ absence as normal, not as an error, and points back to `/dk:runbook`.
 
 ## 6. Quality machinery
 
-- **Risk scaling.** Each phase in `ROADMAP.md` carries a `**Risk:**` line. `/dk:discover:map`,
+- **Risk scaling.** Each phase in `ROADMAP.md` carries a `**Risk:**` line. `/dk:discover:phase`,
   `/dk:plan:review` and `/dk:plan:gate` read it through a shell `precondition:`, which skips only on a
   level it can read. A missing file or line runs the command, which then judges the level itself.
   A skipped step is recorded in the journal as a finished step.
+- **Milestone options.** `docs/milestones/<M>/OPTIONS.md` holds the operator's choice of optional steps.
+  A `precondition:` that reads it exits `0` on `on`, `1` on `off` and `2` when there is no answer.
+  `/dk:run` runs, skips or asks on those, so an unanswered option is never skipped silently.
+- **Measurement.** `dk-measure.mjs` writes one line per verified phase and reports over a milestone. With
+  `graph: compare`, phases alternate with and without the code graph, so its effect shows in the numbers.
+  A value that cannot be measured is `null`, never zero.
 - **One home per check.** The builder runs the tests, `/dk:review:cycle` finds bugs and security
   problems in the diff, `/dk:verify:phase` checks the goal, and `/dk:final:gate` checks security across
   the milestone. The build and ship steps have no review of their own.
@@ -139,11 +118,11 @@ absence as normal, not as an error, and points back to `/dk:runbook`.
   read-only reviewers, merge their findings, one fix pass, then a re-check by the reviewers that had
   findings. Only an open P0 or P1 starts another round. A reviewer that failed to run never counts as
   clean.
-- **The deterministic complexity scorer** (`complexity-score.mjs`) is the plan-gate
-  adapter over the same routing engine described in §2: it verifies a plan's *declared*
+- **The deterministic complexity scorer** (`complexity-score.mjs`) is the plan gate's
+  check on build tracks (§2): it verifies a plan's *declared*
   `Model`/`Effort` signals against what the scorer would compute fresh, rather than trusting
   the plan's self-report, before `gate-plan-review` will pass the plan gate.
-- **Guard scripts** under `scripts/checks/` (22 scripts) enforce the structural rules this
+- **Guard scripts** under `scripts/checks/` (23 scripts) enforce the structural rules this
   corpus depends on but can't rely on any individual asset to remember: which commands may
   read pipeline state (`pipeline-command-guards.sh`), that a review round's frozen SHA is
   respected (`review-track-guards.sh`), that a worktree merge can't race another

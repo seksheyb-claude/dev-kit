@@ -51,7 +51,7 @@ On the milestone's first phase, skip the cross-phase half. Later, cover every ea
 
 **4. Requirements and spec.** Check every requirement ID the plans claim, each acceptance scenario, edge case and buildable success criterion in the spec, plan decisions, and constitution MUSTs. Post-launch metrics do not count. Anything absent, partial or contradicted is a gap. A requirement mapped to this phase that no plan claims gets its own row: status ORPHANED, Source Plan `none`; if it is not built, it is also a gap. Code that nobody asked for is a warning.
 
-**5. Tests.** Each requirement needs an automated test that exercises the required behaviour and passes when you run it. A test of something simpler does not count. A missing test is a gap, listed in `gaps` and indexed in `validation_gaps` with a `gap_type`: `no_test_file`, `test_fails` or `no_automated_command`. Leave out a requirement that only a person can check. A test map in `RESEARCH.md` is a prediction, not evidence.
+**5. Tests.** `${CLAUDE_PLUGIN_ROOT}/references/planning/required-tests.md` says what needs an automated test. Each exercises the required behaviour and passes when you run it. A test of something simpler does not count. A missing test is a gap, listed in `gaps` and indexed in `validation_gaps` with a `gap_type`: `no_test_file`, `test_fails` or `no_automated_command`. Leave out what that page gives to a person. A test map in `RESEARCH.md` is a prediction, not evidence.
 
 **6. Markers and probes.** In files this phase changed, `TBD`, `FIXME` or `XXX` is a gap unless the same line cites follow-up work (`#123`, `DEF-*`). `TODO`, `HACK` and similar are warnings unless they mark a stub. Run every `probe-*.sh` the plans declare, and for migration or tooling phases those under `scripts/*/tests/`, from the repo root with `timeout 30s`. A declared probe that is missing is MISSING_PROBE, a gap. A failed assertion is FAILED, a gap. A probe that lacks infrastructure is COULD_NOT_RUN: a `human_verification` entry naming what is missing, not a gap.
 
@@ -67,7 +67,7 @@ On the milestone's first phase, skip the cross-phase half. Later, cover every ea
 
 - **Overrides.** A must-have with a matching `overrides` entry in the previous report counts as `PASSED (override)`. You may suggest an override when another approach meets the intent. Only the operator accepts one.
 - **Deferred.** A gap that a later phase's goal or success criteria clearly covers moves to `deferred`, with the text that covers it. A vague match stays a gap.
-- **Human items.** List only what needs a person's judgment or access you do not have, plus `<human-check>` items from the plans. Do not list what you could have checked.
+- **Human items.** List only what needs a person's judgment or access you do not have, plus `<human-check>` items from the plans and checks the review left to a person. Do not list what you could have checked, and list a check that an earlier phase of the milestone already holds only if this phase changed what it looks at. Set `needed_before: next-phase` when a later phase builds on the answer, naming it in `why_human`, or when the app or a probe could not be run. Everything else, such as looks or a real device, is `final-gate`: those are asked once, together, before the milestone's final gate.
 
 Verdict, first match wins:
 1. Any gap: `gaps_found`
@@ -78,7 +78,7 @@ Warnings do not change the verdict.
 
 ## VERIFICATION.md
 
-Omit optional keys and sections that would be empty, but always write `validation_gaps`, as `[]` when there are none. Never fill in `result`, `confirmed_by` or `confirmed_at` yourself: `/dk:verify:human` writes the person's answer there.
+Omit optional keys and sections that would be empty, but always write `validation_gaps`, as `[]` when there are none. Never fill in `result`, `confirmed_by` or `confirmed_at` yourself: the person's answer goes there, through `/dk:verify:human`.
 
 ```markdown
 ---
@@ -105,7 +105,7 @@ gaps:
 deferred:
   - {truth: "", addressed_in: "Phase N", evidence: ""}
 human_verification:
-  - {test: "What to do", expected: "What should happen", why_human: "", result: passed | failed, confirmed_by: "", confirmed_at: ""}
+  - {test: "What to do", expected: "What should happen", why_human: "", needed_before: next-phase | final-gate, result: passed | failed, confirmed_by: "", confirmed_at: ""}
 validation_gaps:
   - {gap_id: G2, task_id: "Task N", requirement: "", gap_type: no_test_file}
 ---
@@ -125,7 +125,7 @@ Status: SATISFIED | BLOCKED | NEEDS HUMAN | ORPHANED
 ### Probe Execution — Probe | Command | Result | Status
 ### Anti-Patterns Found — File | Line | Pattern | Severity | Impact
 ### Warnings
-### Human Verification Required — numbered: Test, Expected, Why human
+### Human Verification Required — numbered: Test, Expected, Why human, Needed before
 ### Gaps Summary
 ```
 
@@ -157,8 +157,8 @@ Write one task per gap, or one for several gaps with the same cause. Put constit
 </task>
 ```
 
-Continue task numbers from the highest in the phase.
+Continue task numbers from the highest in the phase. Judge the signals by `${CLAUDE_PLUGIN_ROOT}/references/complexity-signals.md`.
 
 ## Return
 
-Stop every process you started. Reply with status, score, `app_run`, the paths of the report and the gap plan, each gap in one line with its `gap_id` and `cycles`, and each human item with what to do and what to expect.
+Stop every process you started. Reply with status, score, `app_run`, the paths of the report and the gap plan, each gap in one line with its `gap_id` and `cycles`, and each human item with what to do, what to expect and when it is needed.

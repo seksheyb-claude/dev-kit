@@ -25,7 +25,7 @@ in the last step. Where a command takes a branch, it is `milestone/<M>`.
 | `gate: operator` + `asks:` | you | you decide | **stops, asks you** | policy answers, or hard stop |
 
 A precondition exits `0` to run and `1` to skip; anything else means it cannot be evaluated, so it is
-asked, like an operator gate. `blocking: true` means that no mode passes a bad or missing verdict. Sleep mode
+asked, like an operator gate. A question comes with a recommended answer. `blocking: true` means that no mode passes a bad or missing verdict. Sleep mode
 takes its answers from `.claude/dk-policy.yml`; the form is in `references/state-contract.md`.
 
 ## Milestone options
@@ -39,7 +39,8 @@ folder: `market`, `premortem`, `product-loop`, `followups` (`on` or `off`) and `
 The roadmapper writes `**Risk:** <level> — <reason>` in each phase entry; you can change it. A command
 that finds no line judges the level and says so.
 
-- `high`: authentication, payments, data migration, secrets, new architecture, or hard to undo.
+- `high`: authentication, payments, data migration, secrets, new architecture, or hard to undo. The first code of a
+  new app on its approved design is not new architecture.
 - `small`: a few files, no sensitive path, easy to undo.
 - `normal`: everything else.
 
@@ -53,6 +54,17 @@ Model and effort start from each agent's default, and the level adjusts them. A 
 sensitive path is reviewed as `high` whatever the line says. No step lowers a level. The scope,
 architecture and final gates block at every level.
 
+## Closing a phase
+
+The step of stage 11 that ends a phase does this, in the same commit as `VERIFICATION.md`:
+
+- On `passed`: set the phase's requirements to `Complete` in the milestone's `REQUIREMENTS.md`, and tick the phase
+  in `ROADMAP.md`, its Progress row included.
+- On `passed`, or on `human_needed` with only `final-gate` items open: run `dk-measure.mjs phase <M> <NN>`. If it is
+  missing or fails, note that and go on; it never changes the verdict.
+
+If a later step finds a gap in that phase, untick it and set the requirements the gap names back to `Pending`.
+
 ---
 
 # Part A — once per milestone
@@ -64,7 +76,7 @@ architecture and final gates block at every level.
 *(after a `dk` plugin update, in a project already scaffolded)* — `/dk:bootstrap:converge`. Exit `3`
 means a file needs your decision.
 
-`/dk:bootstrap:constitution <M>` — the milestone branch, governance, `PROJECT.md` and the milestone options.
+`/dk:bootstrap:constitution <M>` — the milestone branch, governance, `PROJECT.md`, the milestone options, CI and the remote.
 
 *(once per repo, only if it has existing code or documents)* — `/dk:bootstrap:intake <M>`
 
@@ -130,17 +142,19 @@ unfinished review, stops every mode and asks you.
 
 ## 11. Verify
 `/dk:verify:phase <NN> <branch>` — one read-only pass over the goal, the connections, the tests and the running
-app. Whichever step below ends in `passed` also records the phase's metrics (`dk-measure.mjs phase <M> <NN>`).
+app. Whichever step of this stage ends the phase also closes it; see Closing a phase.
 
-*(only on `human_needed`, from this step, remediation or the end-to-end step)* — `/dk:verify:human`, which records your
-answers. **Blocking**; it is never a pass.
+*(only on `human_needed` with an item marked `needed_before: next-phase`, from this step, remediation or the
+end-to-end step)* — `/dk:verify:human <NN>`, which records your answers. **Blocking.** Items marked `final-gate`, such
+as looks or a real phone, wait for stage 12. Until they are answered the phase is `human_needed`, never passed, and
+the next phase may start.
 
 *(only on `gaps_found`, an eval BLOCKER, a failing end-to-end flow, or a failed human item)* — `/dk:verify:remediate`.
 **Blocking:** the same gap surviving two cycles comes to you.
 
-*(only if primary user flows were added or changed)* — `/dk:verify:e2e <NN> <branch>`. A failing or missing flow
-is a gap and goes to remediation; a flow that could not run goes to you. Once those pass, the phase is done:
-this step does not run again.
+*(only if the phase has UI)* — `/dk:verify:e2e <NN> <branch>`, which skips itself when no primary user flow needs a
+new browser test. A failing or missing flow is a gap and goes to remediation; a flow that could not run goes to you.
+This step runs once per phase.
 
 **Session boundary** — first save lessons that outlast the phase with `vault-save`, and commit them. Then **back to step 5**; after the last phase, go to Part C.
 
@@ -149,8 +163,11 @@ this step does not run again.
 # Part C — close the milestone
 
 ## 12. Final gate
+*(only if a phase still has an unanswered human item)* — `/dk:verify:human`, first: every such item of the milestone,
+in one list. **Blocking.** An item you report as failed goes to `/dk:verify:remediate` for its phase.
+
 *(only if the milestone changed infrastructure, deployment or the runtime, or is the first to deploy)* —
-`/dk:ship:infra`, first, so that the gate covers it.
+`/dk:ship:infra`, next, so that the gate covers it.
 
 `/dk:final:gate <URL>`. **Blocking.** Security across every phase, with UI, devex, compliance and
 penetration-test lanes where they apply. Open threats, failed lanes and checks that did not run block the

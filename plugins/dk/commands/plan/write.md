@@ -9,4 +9,5 @@ it left unplanned. Record each decision per $(dev-kit-core-root)/references/cont
 changes the plan, send it back to the planner. If nobody can answer one the plan depends on, end with
 `decision_needed`. If the plan has more than one track, use the diagram skill for the wave/track
 dependency graph. Commit what the planner left uncommitted, the diagram included.
+If you name the next step, take it from `${CLAUDE_PLUGIN_ROOT}/RUNBOOK.md` for this phase's risk: a `small` phase has no plan gate.
 Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.

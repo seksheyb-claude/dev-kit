@@ -12,4 +12,4 @@ Run the sprint-execution skill on that plan and nothing else, on `milestone/<M>`
 
 Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.
 
-Commit the report after each verification. Repeat until the verdict is `passed` or `human_needed` and no eval BLOCKER is open. On `passed`, run `dk-measure.mjs phase <M> <NN>` and commit the line it adds.
+Repeat until the verdict is `passed` or `human_needed` and no eval BLOCKER is open. After each verification, do what `${CLAUDE_PLUGIN_ROOT}/RUNBOOK.md` § Closing a phase says for its verdict, and commit that with the report.

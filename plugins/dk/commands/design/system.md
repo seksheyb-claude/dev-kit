@@ -10,6 +10,6 @@ If the spec has no UI, end with `skipped: no UI` and ask nothing.
 Use the design-consultation skill for $ARGUMENTS: a product, or the id of a design system to bind.
 Offer me "Variant shotgun" mode, which compares competing directions; this is the only step where
 that choice is open. If it binds a system, use design-html for the reference implementation. If it
-gives me a system-creation prompt, stop there; I will run this again with the id. If I keep a DESIGN.md without
-Claude Design, it records that, and this step does not run again.
+gives me a system-creation prompt, stop there; I will run this again with the id. If I choose to work
+without Claude Design, DESIGN.md records that, and this step does not run again.
 Either way, commit what this step wrote.

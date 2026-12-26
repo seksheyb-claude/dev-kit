@@ -4,8 +4,9 @@ description: Where an orchestrator-driven run left off — its next action, posi
 Read `.dk-state` (the resume head). If it is absent, say so plainly — that is the normal state for
 a project driven by hand, not an error — and offer `/dk:runbook` instead.
 
-When it exists, lead with its `next:` line: that is the answer to "what now", already decided when
-the line was written, and it needs no walk of RUNBOOK.md. Then report the rest of the head —
+When it exists, check its `next:` line against the records first (state contract, "When the pointer is
+behind"). If they agree, lead with it: that is the answer to "what now", and it needs no walk of RUNBOOK.md. If
+steps were typed by hand since, lead with what the records show and say that the pointer is old. Then report the rest of the head —
 milestone, stage, phase, round, mode, last verdict — and name any gate that stopped the walk.
 
 `${CLAUDE_PLUGIN_ROOT}/references/state-contract.md` is the schema. If `.dk-state` carries keys

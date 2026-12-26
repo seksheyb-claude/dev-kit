@@ -22,7 +22,7 @@ Each command declares its gate in its frontmatter.
 those answers from `.claude/dk-policy.yml`, and stops when there is none.
 
 These stop every mode: a bad or missing verdict from a `blocking: true` command, a review that did not
-finish, a gap that survived two fix cycles, `human_needed`, a decision nobody answered, and a step that is
+finish, a gap that survived two fix cycles, `human_needed` with a check that cannot wait, a decision nobody answered, and a step that is
 `BLOCKED`.
 
 ## Branches
@@ -54,18 +54,18 @@ gate is the only product gate.
 
 Commands: `/dk:arch:design`, `/dk:arch:gate` (blocking).
 
-You get `docs/global/architecture/SDD.md`, decision records under `adr/`, and the lane plugins for this
+You get `docs/global/architecture/SDD.md`, a decision record under `adr/` for each choice that is costly to reverse, and the lane plugins for this
 stack. The plugins load in a new session.
 
 ### 3. Roadmap
 
 Command: `/dk:roadmap:build <M>`. For a new product, domain or unproven technology, four researchers run
-first. You get `ROADMAP.md`, with a risk level on each phase.
+first. You get `ROADMAP.md`, with as few phases as the work allows and a risk level on each.
 
 ### 4. Design system
 
 Command: `/dk:design:system`. It runs only for a project with a UI and no bound design system. You get
-`docs/global/design/DESIGN.md`. If it stops at a system-creation prompt, run it again with the id.
+`docs/global/design/DESIGN.md`. Without the Claude Design tools, it offers to write that file without them. If it stops at a system-creation prompt, run it again with the id.
 
 ## Part B: once per phase
 
@@ -128,15 +128,18 @@ You get `VERIFICATION.md` with a verdict:
 
 - `passed`: the phase is done. `dk-measure.mjs` records its numbers.
 - `gaps_found`: `/dk:verify:remediate` builds the gaps and verifies again.
-- `human_needed`: `/dk:verify:human` lists what you must check and records your answers.
+- `human_needed`: something only you can check is open. `/dk:verify:human` asks it at once if a later phase depends
+  on it, otherwise in one list before the final gate.
 
-`/dk:verify:e2e` adds tests when primary user flows changed. A flow that fails is a gap like any other.
+When a phase passes, its requirements become `Complete` in `REQUIREMENTS.md`.
+
+`/dk:verify:e2e` adds browser tests for changed user flows that have none, and skips itself otherwise. A flow that fails is a gap like any other.
 
 ## Part C: close the milestone
 
 ### 12. Final gate
 
-Commands: `/dk:ship:infra` (only if deploy or infrastructure changed, or on the first deploy), then
+Commands: `/dk:verify:human` (only if checks are waiting for you), `/dk:ship:infra` (only if deploy or infrastructure changed, or on the first deploy), then
 `/dk:final:gate <URL>` (blocking, at every risk level).
 
 The gate audits the security of every phase. A failed lane blocks like an open threat. It adds UI, developer experience, compliance and penetration

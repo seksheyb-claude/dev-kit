@@ -1,11 +1,8 @@
 # The `dk` state contract
 
 Read by `/dk:run` (the only writer) and `/dk:status` (read-only). No other command, agent or skill writes these
-files, and no step command reads them. Guard 2 of `scripts/checks/pipeline-command-guards.sh` enforces that, which
+files, and no step command reads them: a step takes its facts from the records below. Guard 2 of `scripts/checks/pipeline-command-guards.sh` enforces that, which
 keeps every step command runnable cold, standalone and out of order. Agents may read `STATE.md`, and work without it.
-
-Modelled on ADD-SDD's `.gwd-state` contract (`~/ADD-SDD-Initiator/project-bootstrap/
-CLAUDE.md.template:110-145`).
 
 ## Three tiers, routed by access pattern
 
@@ -72,14 +69,29 @@ rather than inlining the history:
 next: "review round 2 of 3 on branch feat/checkout — see journal/03-checkout.md §round-1"
 ```
 
-On resume, `/dk:run` reads `next:` and acts on it. It does **not** re-derive position by walking
-RUNBOOK.md — the deciding already happened when the line was written, and re-deriving a mid-loop
+On resume, `/dk:run` checks `next:` against the records, then acts on it. It does **not** re-derive position by
+walking RUNBOOK.md — the deciding already happened when the line was written, and re-deriving a mid-loop
 position from a linear spine is exactly where a resume goes wrong.
 
 RUNBOOK.md still owns the *sequence*, and each command's `gate:` frontmatter still owns the
 *decision*. `next:` records the outcome of applying those two, so it never becomes a third opinion:
 if `next:` is missing or unparseable, fall back to locating `stage`/`phase` in RUNBOOK.md and
 re-resolving the gate from frontmatter.
+
+## When the pointer is behind
+
+`.dk-state` is `/dk:run`'s own pointer. A step typed by hand does not move it, so it proves nothing about the
+project. The records do, and they win:
+
+| Fact | Record |
+|---|---|
+| Milestone | the branch, `milestone/<M>` |
+| Planned, built | the phase's plan and SUMMARY files, the ticks in `ROADMAP.md` |
+| Reviewed, verified | `reviews/round-*/findings.json`, the status in `VERIFICATION.md` |
+| Final gate | `reports/final-gate.json` |
+| PR | the branch's PR on the remote; if that cannot be read, it is unknown, not absent |
+
+If they are further than `next:`, `/dk:run` says so, goes on from the records and rewrites the file.
 
 ## Writing it
 
@@ -92,13 +104,16 @@ A stop in the middle of a step goes to the journal, with what is done, decided a
 These files hold the position. Lasting knowledge goes in the vault (`wiki/`, through `vault-save`), and
 work outside the pipeline uses the `session-handoff` skill.
 
-Driving by hand writes none of them. `/dk:status` reports their absence as normal, not as an error.
+Driving by hand writes none of them, whichever step it is. `/dk:status` reports their absence as normal, not as an error.
 
-**All three files are committed**, by `/dk:run` as the last act of each step, in a commit that holds nothing
-else. So the next step starts on a clean tree, another machine can resume once the
-branch is pushed, and a check that a review covers
-the branch can leave these commits out. The paths are exactly `.dk-state`, `docs/state/STATE.md` and
-`docs/state/journal/`; an agent that needs a clean tree ignores these and nothing more. Two exceptions:
+**All three files are committed with the step's own work.** `/dk:run` writes them as soon as the verdict is known
+and adds them to the step's last commit. When a step has nothing left to commit, they wait on disk for the next
+commit; a crash loses nothing, because a resume reads the disk. They get a commit of their own,
+`chore(dk): <command>, <verdict>`, only when they would otherwise stay behind: at a session boundary, on a
+halting verdict, and before `ship:pr` or `ship:deploy`. Never amend a commit to add them: records name its sha.
+
+The paths are exactly `.dk-state`, `docs/state/STATE.md` and `docs/state/journal/`. An agent that needs a clean
+tree ignores these and nothing more, and so does the check that a review covers the branch. Two exceptions:
 
 - On the default branch, before the milestone branch exists, they stay uncommitted.
 - `/dk:close:milestone` moves the pointer before its PR opens. `/dk:run` writes and commits the state at that
@@ -120,7 +135,6 @@ gates:
     "03": run
   build:adhoc: skip
   review:once: skip
-  verify:e2e: run
   ship:infra: run
   ship:pr: run                  # push the branch and open the PR
   ship:deploy: approve-merge    # merge if the readiness report has no blockers and no warnings

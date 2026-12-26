@@ -199,7 +199,12 @@ for word in decision_needed BLOCKED 'CHECKPOINT REACHED' 'INVESTIGATION INCONCLU
   grep -qF "$word" "$CMDS/run.md" || { bad "commands/run.md does not halt on $word"; g8=1; }
 done
 need spec/phase 'still blocked.*`BLOCKED`' "a UI spec that stays blocked goes on to planning"
-for c in verify/{phase,human,remediate,e2e}; do need "$c" 'dk-measure.mjs phase' "a passed phase is not measured"; done
+# What a passed phase needs is stated once, in RUNBOOK.md, and each step that can end in `passed` cites it.
+for c in verify/{phase,human,remediate,e2e}; do need "$c" 'RUNBOOK.md` § Closing a phase' "does not close a passed phase"; done
+closing=$(awk '/^## Closing a phase/{f=1;next} f&&/^(## |---)/{exit} f' "$RUNBOOK")
+for t in 'REQUIREMENTS.md' 'ROADMAP.md' 'dk-measure.mjs phase'; do
+  grep -qF "$t" <<<"$closing" || { bad "RUNBOOK.md § Closing a phase no longer covers $t"; g8=1; }
+done
 for f in $(grep -rl '^gate: operator' "$CMDS"); do
   key="${f#$CMDS/}"; key="${key%.md}"; key="${key/\//:}"
   grep -qE "^  $key:" "$CONTRACT" || { bad "state-contract.md's policy example has no key $key"; g8=1; }

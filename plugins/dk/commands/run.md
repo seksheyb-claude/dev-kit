@@ -2,8 +2,9 @@
 description: The orchestrator — walk the RUNBOOK from the current position. Manual stops at every step; auto stops at operator gates; sleep takes operator answers from the policy file.
 argument-hint: "[--manual | --auto | --sleep] [--from <stage>]"
 ---
-Read `.dk-state` and act on its `next:` line — that is the resume path, and it needs no walk of
-RUNBOOK.md. Only when `next:` is missing or unparseable, locate `stage`/`phase` in
+Read `.dk-state`, check its `next:` line against the records (state contract, "When the pointer is behind"),
+and act on it — that is the resume path, and it needs no walk of RUNBOOK.md. Only when `next:` is missing,
+unparseable or behind the records, locate `stage`/`phase` in
 `${CLAUDE_PLUGIN_ROOT}/RUNBOOK.md` and re-resolve the gate from frontmatter instead. Parse
 `$ARGUMENTS` for the mode; absent one, use the mode recorded in `.dk-state`, defaulting to
 `--manual`.
@@ -20,7 +21,7 @@ closed key set, ≤15 lines, overwritten never appended. Follow it exactly; do n
   and use its `asks:` (in `--sleep`, the policy answers or the run stops). A milestone option with no
   answer in `OPTIONS.md` exits `2` for this reason, so it is asked, never skipped.
 - `gate: verdict` — run only if `on:` matches the last recorded verdict in `.dk-state`.
-- `gate: operator` — see mode table below.
+- `gate: operator` — see mode table below. When you ask, give your recommended answer and the evidence for it.
 - A skip is a decided result, not a missing one. When a false precondition, or the command's own
   judgment, skips a step, note `skipped` and the reason in the journal and go on, blocking gate
   or not: a `small` phase builds without a plan gate, so do not look for `gate_passed`. Leave
@@ -36,8 +37,10 @@ closed key set, ≤15 lines, overwritten never appended. Follow it exactly; do n
 - a command that stopped before its result: `BLOCKED` (also as `ROADMAP BLOCKED` and the like), `STOP`,
   `CHECKPOINT REACHED`, `INVESTIGATION INCONCLUSIVE`, `REVERTED`, a system-creation prompt, or a plugin that has to
   load first. Point `next:` at the same step and say what it waits for;
-- `human_needed` from any command, flagged or not. Run `/dk:verify:human` first, so that the list is
-  shown; only the operator's own answers clear it;
+- `human_needed` from any command, flagged or not, when an open item has `needed_before: next-phase` or no such
+  field. Run `/dk:verify:human` first, so that the list is shown; only the operator's own answers clear it. With
+  only `final-gate` items open, go on with the phase's remaining steps and the next phase. The phase is still not
+  passed, and `/dk:verify:human` asks for all of them before step 12, where an unanswered one halts;
 - no verdict at all from a `blocking: true` command that ran.
 
 **Mode governs stop-frequency, nothing else:**
@@ -54,12 +57,12 @@ name to every command that takes a `[branch]`.
 
 **After each step:**
 
-1. Commit any document the step wrote and left uncommitted. Source changes it left mean that the step did
-   not finish; look before you commit those.
-2. Append the command, its verdict and the timestamp to `docs/state/journal/<NN>-<slug>.md`, and rewrite
-   `.dk-state`, including a fresh `next:` naming the step you just decided on. Keep `next:` a pointer:
-   when acting on it needs history, name the journal file.
-3. Commit the state files on their own: `chore(dk): <command>, <verdict>`.
+1. As soon as the verdict is known, append the command, its verdict and the timestamp to
+   `docs/state/journal/<NN>-<slug>.md`, and rewrite `.dk-state`, including a fresh `next:` naming the step you
+   just decided on. Keep `next:` a pointer: when acting on it needs history, name the journal file.
+2. Put the state files in the step's last commit, with any document it left uncommitted. If nothing else is left
+   to commit, leave them on disk for the next one; the state contract lists when they get their own. Source
+   changes a step left mean that it did not finish; look before you commit those.
 
 Commit nothing on the default branch; until `bootstrap:constitution` creates the milestone branch, leave
 the state files uncommitted. In `close:milestone`, write and commit the state, already pointing at the

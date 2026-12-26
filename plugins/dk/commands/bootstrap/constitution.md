@@ -13,6 +13,8 @@ Then ask for the milestone options in one message, with a suggestion for each, a
 - `market`, `premortem`, `product-loop`, `followups`: `on` or `off`
 - `graph`: `on`, `off`, or `compare`, which alternates phases to measure whether the code graph helps
 
-If the file exists, ask only for missing lines. Leave out a line nobody answered: its command asks later, and a missing `graph` counts as off.
+In the same message, unless the repo or an earlier answer shows it, ask with a suggestion: should CI run the tests on every PR (a constitution rule, so that a phase builds it), and which remote does the project use? If there is none, or the default branch is not pushed, offer to set that up now, and push only after my yes; staying local means no PR at the end. Record the remote in PROJECT.md.
+
+If the options file exists, ask only for missing lines. Leave out a line nobody answered: its command asks later, and a missing `graph` counts as off.
 
 Commit what this step wrote, and the scaffold if init left it uncommitted.

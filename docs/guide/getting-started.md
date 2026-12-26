@@ -32,6 +32,13 @@ You do not have to choose all lanes now. Stage 2, `/dk:arch:design`, enables the
 needs. It always enables `dev-kit-infra`. It enables `dev-kit-product` when the `product-loop` option is on.
 `dev-kit-specialized` is for niche domains.
 
+### Without a terminal session (`claude -p`)
+
+- `claude -p` ends background agents 10 minutes after the last turn. Set
+  `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` to let builders and reviewers finish.
+- The `permissions.allow` list in a project's settings is ignored until you trust the folder. Open `claude` there
+  once and accept.
+
 ## 3. Use DevKit in the cloud
 
 A cloud session does not add a marketplace that a repo's settings list. Add the plugins to your
@@ -93,6 +100,9 @@ through one small PR.
 If an answer is missing, the matching step asks you. A missing `graph` counts as `off`. A command that you
 type yourself always runs. The code graph needs the `graphify` program, which the skill installs.
 
+It also asks whether CI should run your tests on every PR, and which remote the project uses. Without a remote, the
+ship step cannot open a PR.
+
 ## 7. A first run in manual mode
 
 ```bash
@@ -121,7 +131,8 @@ Other ways to drive the pipeline:
 | `/dk:run --sleep` | Takes your answers from `.claude/dk-policy.yml`. Stops when an answer is missing |
 
 The policy file format is in the [state contract](../../plugins/dk/references/state-contract.md). You can
-also type each command yourself. Commands that you type write no run state.
+also type each command yourself. Commands that you type write no run state; `/dk:run` and `/dk:status` then go by the
+documents, the branch and the PR.
 
 ## 8. An existing repo
 
@@ -149,7 +160,8 @@ cd existing-repo && claude
 track's model and effort against the plan's signals. A track set below the computed level fails the gate.
 
 `/dk:review:cycle` also blocks. `/dk:verify:phase` returns `passed`, `gaps_found` or `human_needed`.
-`human_needed` is never a pass.
+`human_needed` is never a pass. Checks that only you can do, such as a look on a real phone, are collected and asked
+once, before the final gate. Only a check that a later phase depends on stops the run earlier.
 
 ## 10. Where files go
 

@@ -502,7 +502,7 @@ Verified patterns from official sources:
 
 ## Validation Architecture
 
-> Skip this section entirely if workflow.nyquist_validation is explicitly set to false in the orchestrator's dispatch prompt. If the setting is absent, treat as enabled.
+> Skip this section entirely if workflow.validation_architecture is explicitly set to false in the orchestrator's dispatch prompt. If the setting is absent, treat as enabled.
 
 ### Test Framework
 | Property | Value |
@@ -590,7 +590,7 @@ Load phase context natively (no init call — see `references/native-equivalents
 2. `Read` `docs/milestones/<M>/ROADMAP.md` and `docs/milestones/<M>/REQUIREMENTS.md` if present — treat missing files as "not yet produced," not an error.
 3. `commit_docs` comes from the orchestrator's dispatch prompt, not a file (default `true` if not supplied).
 
-Likewise from the dispatch prompt — include Validation Architecture section in RESEARCH.md unless `workflow.nyquist_validation` is explicitly `false`. If the setting is absent or `true`, include the section.
+Likewise from the dispatch prompt — include Validation Architecture section in RESEARCH.md unless `workflow.validation_architecture` is explicitly `false`. If the setting is absent or `true`, include the section.
 
 Then `Read` `PHASE_DIR/CONTEXT.md` if it exists (treat absence as empty — no locked decisions yet).
 
@@ -757,9 +757,9 @@ docker info 2>/dev/null | head -3
 
 For each domain: Context7 first → Official docs → WebSearch → Cross-verify. Document findings with confidence levels as you go.
 
-## Step 4: Validation Architecture Research (if nyquist_validation enabled)
+## Step 4: Validation Architecture Research (if validation_architecture enabled)
 
-**Skip if** workflow.nyquist_validation is explicitly set to false. If absent, treat as enabled.
+**Skip if** workflow.validation_architecture is explicitly set to false. If absent, treat as enabled.
 
 ### Detect Test Infrastructure
 Scan for: test config files (pytest.ini, jest.config.*, vitest.config.*), test directories (test/, tests/, __tests__/), test files (*.test.*, *.spec.*), package.json test scripts.

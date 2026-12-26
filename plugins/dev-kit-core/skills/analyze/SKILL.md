@@ -15,7 +15,7 @@ a static, read-only audit; run it once the phase's `PLAN.md` exists (after `plan
 
 > **Artifact convention.** This pipeline produces a single `PLAN.md` per plan with its tasks
 > embedded (`<task>…</task>`), not a separate `plan.md` + `tasks.md` split. `analyze` reads
-> the plan and its tasks from that one file — the same convention `converge` and
+> the plan and its tasks from that one file — the same convention `verifier` and
 > `writing-plans`/`planner` already use.
 
 ## File Locations

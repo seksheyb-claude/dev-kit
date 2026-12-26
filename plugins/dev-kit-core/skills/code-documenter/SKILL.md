@@ -53,7 +53,7 @@ remaining tiers are not consulted. The constitution is non-negotiable where it s
 Treat the constitution as silent, and fall through to Tier 2, when: the file is absent, it is
 an unfilled template, the `### Documentation Standard` slot is present but still holds its
 unreplaced `[DOCUMENTATION_STANDARD]` token, or it says nothing about documentation style. A
-missing or unfilled constitution is **not fatal** — this mirrors how `analyze`, `converge`, and
+missing or unfilled constitution is **not fatal** — this mirrors how `analyze`, `verifier`, and
 `specify` handle the same file.
 
 **Tier 2 — Existing codebase convention.** If Tier 1 is silent, match what the project already

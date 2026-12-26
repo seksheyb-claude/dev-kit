@@ -13,7 +13,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/doc-conflict-engine.md`, the report contr
 
 ## Inputs
 
-A value in the prompt overrides the default. `<M>` comes from the prompt or `docs/state/STATE.md`.
+A value in the prompt overrides the default. `<M>` comes from the prompt, else the `milestone/<M>` branch you are on, else `Milestone:` in `docs/state/STATE.md`.
 
 | Input | Default |
 |---|---|

@@ -111,14 +111,11 @@ _Note: TDD tasks may have multiple commits (test → feat → refactor)_
 
 ## User Setup Required
 
-[If USER-SETUP.md was generated:]
-**External services require manual configuration.** See [USER-SETUP.md](./USER-SETUP.md) for:
-- Environment variables to add
-- Dashboard configuration steps
-- Verification commands
+[From the plan's `user_setup`, and anything found during the build: per service, the environment variables and where each comes from, the dashboard steps, and a command that shows it works. Or "None".]
 
-[If no USER-SETUP.md:]
-None - no external service configuration required.
+## Threat Flags
+
+[New attack surface that the plan's threat model does not list, such as an endpoint, upload, webhook, stored secret or outside call: what and where (`file:line`). `security-auditor` checks each one. Or "None".]
 
 ## Next Phase Readiness
 [What's ready for next phase]
@@ -241,8 +238,5 @@ The one-liner should tell someone what actually shipped.
 
 **Decisions section:**
 - Key decisions made during execution with rationale
-- Extracted to `docs/state/STATE.md` accumulated context
 - Use "None - followed plan as specified" if no deviations
-
-**After creation:** `docs/state/STATE.md` updated with position, decisions, issues.
 </guidelines>

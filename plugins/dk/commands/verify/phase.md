@@ -12,6 +12,6 @@ Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-c
 
 <branch> defaults to `milestone/<M>`. `Workflow({ scriptPath: "<dev-kit-core>/references/workflows/verify-phase.workflow.mjs", args: { phase: "<NN>", branch } })`; replace `<dev-kit-core>` with the output of the bare command `dev-kit-core-root`. A dead run resumes with `resumeFromRunId`.
 
-Commit `VERIFICATION.md` after every pass, the first included. Tell me the verdict, the gaps and any eval BLOCKER; an open eval BLOCKER makes the verdict `gaps_found`, whatever the verifier returned. A member that did not return has checked nothing: re-run it.
+Commit `VERIFICATION.md` after every pass, the first included. Tell me the verdict, the gaps, any eval BLOCKER and each eval dimension that could not be determined; an open eval BLOCKER makes the verdict `gaps_found`, whatever the verifier returned. A member that did not return has checked nothing: re-run it.
 
 When the verdict is `passed`, run `dk-measure.mjs phase <M> <NN>` and commit the line it adds. If it is missing or fails, note that and go on: it never changes the verdict or blocks the phase.

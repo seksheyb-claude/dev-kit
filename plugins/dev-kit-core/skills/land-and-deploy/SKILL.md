@@ -127,4 +127,4 @@ Verification: <HEALTHY / DEGRADED / SKIPPED / REVERTED>  (scope, console, load t
 VERDICT: <DEPLOYED AND VERIFIED / DEPLOYED (UNVERIFIED) / STAGING VERIFIED / REVERTED>
 ```
 
-Save it to `docs/milestones/<M>/phases/<NN>-<slug>/reports/deploy/<date>-pr<number>.md` (per `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`), taking the phase from `docs/state/STATE.md`, else the branch name or PR body. Commit it, on `milestone/<M>-close` in the DevKit pipeline. If features shipped without doc updates, suggest `/docs-update`.
+Save it to `docs/milestones/<M>/phases/<NN>-<slug>/reports/deploy/<date>-pr<number>.md` (per `${CLAUDE_PLUGIN_ROOT}/references/doc-sitemap.md`), taking the milestone from the branch name and its last phase; outside a milestone, from the PR body. Commit it, on `milestone/<M>-close` in the DevKit pipeline. If features shipped without doc updates, suggest `/docs-update`.

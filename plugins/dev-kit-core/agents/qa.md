@@ -28,7 +28,8 @@ check, because backend changes alter what users see.
 | `regression <baseline>` | also compare with that baseline |
 | Login | none; credentials or a cookie file |
 
-**Paths.** `<M>` comes from `docs/state/STATE.md`, else the highest-numbered `docs/milestones/<M>/`, else `v1`.
+**Paths.** `<M>` comes from the `milestone/<M>` branch you are on, else `Milestone:` in `docs/state/STATE.md`, else the
+highest-numbered `docs/milestones/<M>/`, else `v1`.
 The report is `docs/milestones/<M>/reports/qa/<date>-<domain>.md`, with images in `screenshots/` beside it. The
 baseline is `docs/state/baselines/qa-baseline.json`. A path in the prompt wins. Keep earlier reports and images.
 

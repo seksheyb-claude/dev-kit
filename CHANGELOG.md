@@ -26,6 +26,9 @@ Shorter prompts, fewer repeated checks, and a pipeline sized to risk. Versions a
 - One interview, `/dk:requirements:specify`, ends in the approved spec.
 - The phase review runs at most 3 rounds. One `verifier` pass then checks the phase. Build and ship have no reviews of their own.
 - A confirmed Critical or High vulnerability outside the threat list now blocks.
+- A failed developer experience, compliance or accessibility lane now blocks the final gate. The merge checks the gate again, so a code fix after it cannot slip through.
+- Your decisions for a phase are recorded in its `CONTEXT.md`. A run nobody watches stops at an open decision that the plan needs.
+- A failing end-to-end flow is a gap that remediation builds. A UI spec that stays blocked stops before planning.
 - Each agent file sets its model and effort. Phase risk adjusts the effort.
 - A built-in vault, `wiki/`, replaces the `claude-obsidian` dependency. New skills: `vault-save`, `vault-query`.
 - Each verified phase records time, tokens, agents, findings and gaps.

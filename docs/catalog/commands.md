@@ -18,7 +18,7 @@ The [RUNBOOK](../../plugins/dk/RUNBOOK.md) gives the order and conditions of the
 - **`/dk:arch:design`**: Writes the design and enables the lane plugins it needs.
 - **`/dk:arch:gate`**: The architecture gate. Blocking.
 - **`/dk:roadmap:build`**: Splits the milestone into phases with a risk level each.
-- **`/dk:design:system`**: Creates or binds the design system, once per project.
+- **`/dk:design:system`**: Creates or binds the design system, until one is bound.
 
 ## Phase loop
 

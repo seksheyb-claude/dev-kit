@@ -34,7 +34,7 @@ closed key set, ≤15 lines, overwritten never appended. Follow it exactly; do n
 - a verification gap or eval BLOCKER still open after two remediation cycles;
 - `decision_needed`, from any command: nobody answered an open decision that the plan depends on;
 - a command that stopped before its result: `BLOCKED` (also as `ROADMAP BLOCKED` and the like), `STOP`,
-  `CHECKPOINT REACHED`, `INVESTIGATION INCONCLUSIVE`, a system-creation prompt, or a plugin that has to
+  `CHECKPOINT REACHED`, `INVESTIGATION INCONCLUSIVE`, `REVERTED`, a system-creation prompt, or a plugin that has to
   load first. Point `next:` at the same step and say what it waits for;
 - `human_needed` from any command, flagged or not. Run `/dk:verify:human` first, so that the list is
   shown; only the operator's own answers clear it;
@@ -66,7 +66,7 @@ the state files uncommitted. In `close:milestone`, write and commit the state, a
 next milestone, when it moves the pointer: nothing may be written after its PR merges.
 
 **At a session boundary** — only where RUNBOOK.md marks one — write and commit
-`docs/state/STATE.md` first, in every mode, with the open decisions and concerns that no other document holds. Then:
+`docs/state/STATE.md` first, in every mode, in the form of `$(dev-kit-core-root)/references/state-template.md`. Then:
 
 - `--manual` and `--auto`: **stop.** Tell the operator to `/clear` and re-run `/dk:run`.
 - `--sleep`: continue on automatic compaction, except after step 2 when `arch:design` enabled a plugin

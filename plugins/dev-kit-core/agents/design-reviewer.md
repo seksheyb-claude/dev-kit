@@ -45,8 +45,8 @@ judgment gets `needs_human_review: true`. Return the fields the dispatch prompt 
 
 ## Full mode
 
-This is the one whole-surface pass of the milestone. `<M>` comes from the prompt, else the most
-recently modified `docs/milestones/*/`. Output goes to `docs/milestones/<M>/reports/design/`
+This is the one whole-surface pass of the milestone. `<M>` comes from the prompt, else the
+`milestone/<M>` branch you are on, else the most recently modified `docs/milestones/*/`. Output goes to `docs/milestones/<M>/reports/design/`
 (screenshots in `screenshots/`, ignored by git as above) unless the prompt names another folder.
 
 **Clean tree.** Before changing anything, from the repo root:

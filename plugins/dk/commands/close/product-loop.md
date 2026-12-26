@@ -9,6 +9,7 @@ Close the loop back to step 1's assumption bank with real evidence, using the pr
 no usage data yet, say so and stop; do not estimate it.
 
 In order, each feeding the next: ab-test-analysis on any experiment this milestone ran, then
-cohort-analysis, then growth-loops. Then mark each assumption from step 1 validated, invalidated, or
-still unknown, where step 1 recorded them. The result is input to the next milestone's scope.
+cohort-analysis, then growth-loops. Then set the Status of each assumption in this milestone's
+research/ASSUMPTIONS.md to `validated`, `invalidated` or `unknown`, with the evidence. If step 1 wrote no
+such file, mark the spec's own Assumptions instead and say so. The result is input to the next milestone's scope.
 Commit it on `milestone/<M>-close`.

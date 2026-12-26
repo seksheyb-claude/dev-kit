@@ -12,7 +12,7 @@ shows, also when a document or the operator's wish says something else.
 
 ## Read
 
-If `spec-miner` has already run, start from the spec it wrote in `docs/milestones/<M>/specs/` and check it
+If `spec-miner` has already run, start from the spec it wrote, `docs/state/intel/mined-spec-*.md`, and check it
 against the code. Otherwise use its method yourself, first for the architecture and then for the behaviour and
 edge cases. You cannot start its per-module workflow from here. If the system has several modules and no mined spec,
 take them one at a time, and name any module you did not reach.

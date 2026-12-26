@@ -20,7 +20,7 @@ Read the spec, `docs/global/project/constitution.md`, the other specs in `docs/m
 recent git log. A conflict with a MUST principle is a BLOCKER.
 
 If they exist, use `docs/milestones/<M>/research/MARKET.md` and the scored assumptions from
-`assumption-mapping` instead of researching again. Either input is a floor, not a ceiling. If a figure looks
+`assumption-mapping`, `ASSUMPTIONS.md` beside it, instead of researching again. Either input is a floor, not a ceiling. If a figure looks
 old or something here contradicts it, say so and weigh it accordingly. In the premise verdict, name the source and
 say whether you confirmed it or only carried it forward.
 

@@ -1,12 +1,12 @@
 ---
 name: sprint-execution
-description: Use when executing a written plan with multiple tasks or parallel tracks, or one large mechanical change across many files. Covers wave-based dispatch of builders in isolated git worktrees, briefs and handovers, orchestrator merges with a test run after each, state writes, and recovery after a dead run. Trigger when asked to "execute the plan", "run the sprint", "dispatch the waves", "migrate every X to Y", or when a plan file with a parallel execution map exists.
+description: Use when executing a written plan with multiple tasks or parallel tracks, or one large mechanical change across many files. Covers wave-based dispatch of builders in isolated git worktrees, briefs and handovers, orchestrator merges with a test run after each, a progress ledger, and recovery after a dead run. Trigger when asked to "execute the plan", "run the sprint", "dispatch the waves", "migrate every X to Y", or when a plan file with a parallel execution map exists.
 ---
 
 # Sprint Execution
 
 Run a written plan in waves. Each track gets one builder, one worktree and one branch. You are the
-orchestrator: you merge, run the tests after merging, and write state. A sequential plan is a sprint
+orchestrator: you merge, run the tests after merging, and keep the ledger. A sequential plan is a sprint
 with one track per wave. A few independent tasks with no plan need no sprint: start one agent per task.
 
 The build has no review or verification agents. Builders test their own work and you test the merged
@@ -17,13 +17,14 @@ result; review is step 10 and verification is step 11.
 | `PHASE/<NN>-<MM>-PLAN.md`, `PHASE/<NN>-<MM>-SUMMARY.md` | A plan, and its builder's record |
 | `docs/state/sprint/progress.md` | The ledger you recover from |
 | `docs/state/sprint/<plan-id>-brief.md`, `<plan-id>-report.md` | Handoffs to and from a builder |
-| `docs/state/STATE.md`, `docs/milestones/<M>/ROADMAP.md` | Progress; only you write these |
+| `docs/milestones/<M>/ROADMAP.md` | Plan checkboxes; only you tick these |
 
 A path given in the plan or in `CLAUDE.md` wins.
 
 ## 1. Before the first wave
 
-- Read the plan set and the ledger. Never re-dispatch a task that the ledger marks complete.
+- Read the plan set and the ledger. Never re-dispatch a task that the ledger marks complete
+  under the same milestone and plan ID; task and phase numbers repeat.
 - Look for tasks that contradict each other or the constraints. Ask about those together with every
   `Ask first` item and `checkpoint:decision` you can settle now, in one message. If there are none,
   start.
@@ -88,7 +89,7 @@ Workflow({
 })
 ```
 
-The script header lists the optional args. The script only dispatches: it cannot merge, write state or
+The script header lists the optional args. The script only dispatches: it cannot merge, write the ledger or
 ask a question. It takes one wave and throws on `waves`. Put the `runId` in the ledger.
 
 Creating several worktrees at once may fail on `.git/config.lock`. If a wave fails that way, run it
@@ -113,7 +114,7 @@ Rules for every builder:
 - Commit each task on the track branch.
 - Before returning, commit the report and the SUMMARY (`${CLAUDE_PLUGIN_ROOT}/references/summary-template.md`). The worktree
   is deleted on return, and anything not committed goes with it.
-- Leave the state file, roadmap, ledger and metrics alone.
+- Leave the roadmap, ledger, metrics and `docs/state/STATE.md` alone.
 - At an `Ask first` item or checkpoint, commit what is done and return `NEEDS_CONTEXT` with the question.
 
 ## 5. Handover
@@ -164,9 +165,9 @@ Work on the integration branch, in the tree that has it checked out.
      and the report are committed. If not, the track is not done, whatever it says.
 3. **Clean up** only after step 2 passes: remove the wave's worktrees (`git worktree unlock` first if
    needed) and delete the merged branches.
-4. **Record** progress in the state file and roadmap, metrics if the project has a command for them, and
-   one ledger line per task:
-   `Task N: complete (commits <base7>..<head7>, tests <command>: <result>, concerns: <one line or none>)`.
+4. **Record** progress in the roadmap, metrics if the project has a command for them, and one ledger line
+   per task (for a large mechanical change, the unit's track name in place of `Task N`):
+   `<M> <plan-id> Task N: complete (commits <base7>..<head7>, tests <command>: <result>, concerns: <one line or none>)`.
    List open concerns in your final report so the review can look at them. Commit these files.
 5. Start the next wave as a new run.
 

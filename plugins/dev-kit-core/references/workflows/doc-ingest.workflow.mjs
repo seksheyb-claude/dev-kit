@@ -40,7 +40,7 @@
  *                            its `EXISTING_CONTEXT` docs are already on disk.
  *   milestone       string  optional. Synthesizer-only `MILESTONE` override, verbatim.
  *                            Omit to let the synthesizer read the active milestone from
- *                            `docs/state/STATE.md` itself.
+ *                            the branch or `docs/state/STATE.md` itself.
  *   routing         object  optional. `{ <key>: {model?, effort?} }` keyed by `doc-classifier`
  *                            and `doc-synthesizer`, only for an agent that differs from its
  *                            file's defaults (references/model-routing.md).

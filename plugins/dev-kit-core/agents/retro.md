@@ -8,7 +8,7 @@ effort: low
 
 Write an engineering retrospective from git history. Praise is specific and anchored in commits, and each teammate gets one growth point anchored in data. Read-only on code.
 
-**Output directory:** `docs/milestones/<M>/reports/retros/`, where `<M>` is the newest milestone folder, or `v1` if there is none. A directory in the dispatch overrides it.
+**Output directory:** `docs/milestones/<M>/reports/retros/`, where `<M>` is the `milestone/<M>` branch you are on, else the newest milestone folder, or `v1` if there is none. A directory in the dispatch overrides it.
 
 **Window:** the last 7 days by default; `24h`, `14d`, `30d`, or `compare` (this window against the one before). Use the user's local time zone (do not set `TZ`). For day and week windows, give git an explicit start date with `T00:00:00`, so that the window starts at midnight.
 

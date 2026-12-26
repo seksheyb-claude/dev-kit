@@ -49,7 +49,7 @@ a skill. There is no scope lens, because the scope gate settles scope before pla
 | File | Holds | Read |
 |---|---|---|
 | `.dk-state` | The next action and position, at most 15 lines | on every resume |
-| `docs/state/STATE.md` | Progress across stages | at stage and phase boundaries |
+| `docs/state/STATE.md` | Milestone, phase and open decisions | at session boundaries |
 | `docs/state/journal/<NN>-<slug>.md` | History of waves, gates and rounds | only when needed |
 
 The schema and the `--sleep` policy file are in the

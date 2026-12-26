@@ -66,4 +66,4 @@ Rank only after all four are back, in this turn: "riskiest" is a claim across th
 
 ## Output
 
-A table (Assumption, Category, Importance, Evidence, Priority), then the top 3 to 5 with their experiments and decision rules.
+Write `docs/milestones/<M>/research/ASSUMPTIONS.md`: a table (ID `A-01` and on, Assumption, Category, Importance, Evidence, Priority, Status), then the top 3 to 5 with their experiments and decision rules. Status starts as `unknown`; `/dk:close:product-loop` changes it to `validated` or `invalidated`. In an existing file, keep the IDs and update the rows.

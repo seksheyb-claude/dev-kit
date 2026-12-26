@@ -1,9 +1,9 @@
 # Gap closure
 
-Plans that close what verification or user testing found.
+Plans that close what verification found, including items a person tested and reported as failed.
 
-1. Read the `gaps:` list in `PHASE/VERIFICATION.md`, and `PHASE/UAT.md` if its status is `diagnosed`.
-   Each gap says what failed, why, where, and what is missing. Ignore `deferred:`; a later phase has it.
+1. Read the `gaps:` list in `PHASE/VERIFICATION.md`. Each gap says what failed, why,
+   where, and what is missing. Ignore `deferred:`; a later phase has it.
 2. Read the phase's SUMMARY files to see what was built.
 3. Find the cause of each gap: the plan was wrong, the build missed it, or something it relied on
    changed. Plan for the cause.
@@ -21,7 +21,7 @@ Return:
 ## GAP CLOSURE PLANS CREATED
 
 **Phase:** {phase-name}
-**Closing:** {N} gaps from {VERIFICATION|UAT}.md
+**Closing:** {N} gaps from VERIFICATION.md
 
 | Plan | Gaps addressed | Files |
 |------|----------------|-------|

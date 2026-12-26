@@ -21,7 +21,7 @@ Standard planning needs no extra file. Otherwise read the one that applies:
 
 | Trigger | Read |
 |---|---|
-| `--gaps`, or asked to close verification or UAT gaps | `${CLAUDE_PLUGIN_ROOT}/references/planning/planner-gap-closure.md` |
+| `--gaps`, or asked to close verification gaps | `${CLAUDE_PLUGIN_ROOT}/references/planning/planner-gap-closure.md` |
 | `<revision_context>` in the prompt | `${CLAUDE_PLUGIN_ROOT}/references/planning/planner-revision.md` |
 | `--reviews`, or replanning from lens reviews | `${CLAUDE_PLUGIN_ROOT}/references/planning/planner-reviews.md` |
 | `CHUNKED_MODE=true` | `${CLAUDE_PLUGIN_ROOT}/references/planning/planner-chunked.md` |

@@ -14,7 +14,7 @@
  * ── args contract ────────────────────────────────────────────────────────────────────
  *   milestone            string    REQUIRED. The milestone id (`<M>`, e.g. "v1"). Passed
  *                                  verbatim to every dispatch so no agent has to re-derive
- *                                  it from `docs/state/STATE.md` or a directory glob.
+ *                                  it from the branch or a directory glob.
  *   context               string   REQUIRED. Project context plus open questions — the same
  *                                  text handed to all four researchers verbatim (project
  *                                  name/description, PROJECT.md highlights, REQUIREMENTS.md
@@ -311,7 +311,7 @@ phase("Roadmap");
 log(`Splitting milestone ${milestone} into phases from ${summary.summaryPath}.`);
 
 // Inputs only — `roadmapper.md` owns its inputs, phase rules,
-// success criteria, coverage validation, and ROADMAP.md/STATE.md/REQUIREMENTS.md.
+// success criteria, coverage validation, and ROADMAP.md/REQUIREMENTS.md.
 function roadmapperPrompt() {
   return [
     `Split milestone ${milestone} into phases.`,
@@ -322,7 +322,7 @@ function roadmapperPrompt() {
     "",
     "Follow your own instructions at full depth: requirement coverage, vertical slices, the roadmap " +
       "template, and writing " +
-      "ROADMAP.md / STATE.md / REQUIREMENTS.md. You are non-interactive: return the roadmap; operator " +
+      "ROADMAP.md / REQUIREMENTS.md. You are non-interactive: return the roadmap; operator " +
       "approval happens in the caller's turn, not yours.",
     "",
     "Return exactly: roadmapPath (where you wrote ROADMAP.md), phaseCount (number of phases), " +

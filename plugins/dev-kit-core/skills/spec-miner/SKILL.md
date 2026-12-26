@@ -52,7 +52,7 @@ Workflow({
 
 ## Output Templates
 
-Save to `docs/milestones/<M>/specs/<NNN>-<slug>/spec.md`, the path `specify` writes, with the next free `<NNN>`. Title `# Reverse-Engineered Specification: <name>`, then:
+Save to `docs/state/intel/mined-spec-<slug>.md`. It says what the code does, which nobody has asked for or approved, so it never goes in a milestone's `specs/`. Title `# Reverse-Engineered Specification: <name>`, then:
 
 1. Technology stack and architecture
 2. Module and directory structure

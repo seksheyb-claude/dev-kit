@@ -1,8 +1,8 @@
 # The `dk` state contract
 
-Read by `/dk:run` (the only writer) and `/dk:status` (read-only). No other command may touch these
-files — guard 2 of `scripts/checks/pipeline-command-guards.sh` enforces it, which is what keeps
-every step command runnable cold, standalone and out of order.
+Read by `/dk:run` (the only writer) and `/dk:status` (read-only). No other command, agent or skill writes these
+files, and no step command reads them. Guard 2 of `scripts/checks/pipeline-command-guards.sh` enforces that, which
+keeps every step command runnable cold, standalone and out of order. Agents may read `STATE.md`, and work without it.
 
 Modelled on ADD-SDD's `.gwd-state` contract (`~/ADD-SDD-Initiator/project-bootstrap/
 CLAUDE.md.template:110-145`).
@@ -15,7 +15,7 @@ frequency**, and putting them in one file makes the cheap reads expensive.
 | What | Where | Read |
 |---|---|---|
 | Next action, loop position | `.dk-state` | **every resume** |
-| Progress, "where are we" across stages | `docs/state/STATE.md` | stage/phase boundaries |
+| Milestone, phase, and what no other document holds (form: `dev-kit-core`'s `references/state-template.md`) | `docs/state/STATE.md` | session boundaries |
 | Narrative — wave, gate and round history | `docs/state/journal/<NN>-<slug>.md` | **on demand only** |
 
 The **journal is append-only and is never read on a normal resume.** Open it only when `next:`
@@ -84,7 +84,7 @@ re-resolving the gate from frontmatter.
 ## Writing it
 
 `/dk:run` rewrites `.dk-state` after **every** step, appends one line to the journal, and writes
-`docs/state/STATE.md` only at stage and phase boundaries. In `--sleep` it writes all three at a
+`docs/state/STATE.md` only at session boundaries and when a milestone closes. In `--sleep` it writes all three at a
 session boundary and then continues through it; in `--manual` and `--auto` it writes them and stops.
 A stop in the middle of a step goes to the journal, with what is done, decided and already tried, and
 `next:` points at that entry.

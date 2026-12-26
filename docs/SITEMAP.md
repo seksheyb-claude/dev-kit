@@ -72,7 +72,8 @@ docs/
 │   ├── REQUIREMENTS.md
 │   ├── RETROSPECTIVE.md
 │   ├── research/                        # SUMMARY.md, STACK.md, FEATURES.md, PITFALLS.md,
-│   │                                    #   ARCHITECTURE.md, MARKET.md, FEASIBILITY.md, COMPARISON.md
+│   │                                    #   ARCHITECTURE.md, MARKET.md, ASSUMPTIONS.md,
+│   │                                    #   FEASIBILITY.md, COMPARISON.md
 │   ├── specs/<NNN>-<slug>/
 │   │   ├── spec.md
 │   │   ├── AI-SPEC.md                   # AI-lane phases only
@@ -89,7 +90,7 @@ docs/
 │       ├── <NN>-<MM>-PLAN.md            # the ONLY plan path
 │       ├── <NN>-<MM>-SKELETON.md · <NN>-PLAN-OUTLINE.md
 │       ├── <NN>-<MM>-SUMMARY.md
-│       ├── VERIFICATION.md · UAT.md · USER-SETUP.md
+│       ├── VERIFICATION.md
 │       ├── reviews/
 │       │   ├── <plan>.<lens>-review.md  # plan-review lens outputs (+ <plan>.review-summary.json)
 │       │   ├── REVIEW.md                # code-review gate verdict
@@ -102,7 +103,7 @@ docs/
 │           └── automation/authoring-report.{md,json}
 │
 └── state/                               # machine state — pipeline-internal
-    ├── STATE.md                         # always-open position pointer
+    ├── STATE.md                         # milestone and phase position, written by /dk:run
     ├── config.json
     ├── baselines/                       # cross-milestone trend data
     │   ├── design-baseline.json · qa-baseline.json · health-history.jsonl
@@ -111,12 +112,13 @@ docs/
     │                                    #   written by /dk:run, read only when `next:` points into it
     ├── intel/                           # doc-ingest synthesis (SYNTHESIS.md, decisions.md, …)
     │   │                                #   requirements.md, constraints.md, context.md,
-    │   │                                #   recovered-requirements.md (legacy-code recovery)
+    │   │                                #   recovered-requirements.md, mined-spec-<slug>.md
+    │   │                                #   (legacy-code recovery, not approved)
     │   └── classifications/             # per-document classification records
     │       └── <slug>-<source_hash>.json  # one file per ingested doc (doc-classifier output)
     ├── graphs/                          # graph.json, GRAPH_REPORT.md
     ├── debug/                           # knowledge-base.md, <slug>.md, resolved/
-    ├── sprint/                          # progress.md, task-N-brief.md, task-N-report.md
+    ├── sprint/                          # progress.md, <plan-id>-brief.md, <plan-id>-report.md
     └── tmp/                             # scratch, verify-*.json, INGEST-CONFLICTS.md
 ```
 
@@ -137,7 +139,8 @@ docs/
 
 | Old path(s) | Canonical path |
 |---|---|
-| `spec.md`, `docs/specs/NNN-*/spec.md`, `specs/*_reverse_spec.md`, `specs/*_design.md` | `docs/milestones/<M>/specs/<NNN>-<slug>/spec.md` |
+| `spec.md`, `docs/specs/NNN-*/spec.md`, `specs/*_design.md` | `docs/milestones/<M>/specs/<NNN>-<slug>/spec.md` |
+| `specs/*_reverse_spec.md` | `docs/state/intel/mined-spec-<slug>.md` |
 | `AI-SPEC.md` | `docs/milestones/<M>/specs/<NNN>-<slug>/AI-SPEC.md` |
 | `SDD.md`, `docs/architecture/SDD.md` | `docs/global/architecture/SDD.md` |
 | `ARCHITECTURE.md` (repo root) | `docs/global/architecture/ARCHITECTURE.md` |

@@ -14,8 +14,9 @@ Implementation files are read-only. Write only your report. Report gaps; never p
 
 ## Inputs
 
-`PHASE` = `docs/milestones/<M>/phases/<NN>-<slug>/`. Take `<M>` and `<NN>` from `docs/state/STATE.md`, else use
-the highest-numbered directories on disk. Your report is `PHASE/reviews/SECURITY.md`. A path in the prompt
+`PHASE` = `docs/milestones/<M>/phases/<NN>-<slug>/`. Take `<M>` and `<NN>` from the prompt; else `<M>` from the
+`milestone/<M>` branch you are on, and both from `docs/state/STATE.md`. If neither names the phase, use the
+highest-numbered folder of that milestone and say so. Your report is `PHASE/reviews/SECURITY.md`. A path in the prompt
 overrides either one. Read everything in a `<required_reading>` block first.
 
 | Read | Use |

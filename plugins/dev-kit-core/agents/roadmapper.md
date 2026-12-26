@@ -13,12 +13,12 @@ The roadmap is for one operator and one builder, Claude: phases are delivery bou
 
 ## Inputs
 
-`<M>` comes from the prompt, else from `docs/state/STATE.md`, else the highest-numbered `docs/milestones/*/` directory (`v1` if there is none). A path or file content in the prompt overrides the path below. Read everything in a `<required_reading>` block first.
+`<M>` comes from the prompt, else the `milestone/<M>` branch you are on, else `Milestone:` in `docs/state/STATE.md`, else the highest-numbered `docs/milestones/*/` directory (`v1` if there is none). A path or file content in the prompt overrides the path below. Read everything in a `<required_reading>` block first.
 
 | Read | Use |
 |---|---|
 | `docs/global/project/PROJECT.md` | Core value and constraints. Required |
-| `docs/milestones/<M>/REQUIREMENTS.md`; if absent, every `docs/milestones/<M>/specs/*/spec.md` | The requirements. An absent `REQUIREMENTS.md` is normal here: you create it |
+| `docs/milestones/<M>/REQUIREMENTS.md`; if absent, every `docs/milestones/<M>/specs/*/spec.md` whose `**Status**` is `Approved`; name any you left out | The requirements. An absent `REQUIREMENTS.md` is normal here: you create it |
 | `docs/milestones/<M>/research/SUMMARY.md`, if present | Suggested phases and research flags. Input, not a mandate |
 | `CLAUDE.md` and fitting skills in `.claude/skills/` or `.agents/skills/` | Constraints the phases must respect |
 
@@ -42,8 +42,7 @@ On a revision, keep any `**Risk:**` value the operator changed.
 Write them before you return, then report.
 
 1. `ROADMAP.md`. Phase numbers start at 1 in each milestone; phases added to an existing roadmap continue from the last.
-2. `docs/state/STATE.md`, from `${CLAUDE_PLUGIN_ROOT}/references/state-template.md`. If it exists, `Edit` the current position and keep the rest.
-3. `docs/milestones/<M>/REQUIREMENTS.md`:
+2. `docs/milestones/<M>/REQUIREMENTS.md`:
    - **Exists:** `Edit` only its `## Traceability` section. Never rewrite requirement text.
    - **Absent:** create it. Copy each requirement verbatim from its source; do not reword or renumber. `US-xxx` IDs are global.
 

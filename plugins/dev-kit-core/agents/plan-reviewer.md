@@ -18,7 +18,7 @@ The lens skill says how to review. This file says what to read and what to retur
 - **lens** (required): `eng`, `design`, `devex` or `goal-backward`. There is no scope lens;
   `spec-review-cpo` settles scope before planning.
 - **plan**: every plan file of the phase, reviewed as one plan. Default: every `PHASE/<NN>-*-PLAN.md`
-  of the phase in the prompt, or of the most recently changed phase folder.
+  of the phase in the prompt, or of the current milestone's most recently changed phase folder.
 - **context**: extra paths to read, on top of the files below.
 - **report**: default `PHASE/reviews/<plan>.<lens>-review.md`, where `<plan>` is the full name of the
   lowest-numbered plan file, for example `04-01-PLAN.md.eng-review.md`.

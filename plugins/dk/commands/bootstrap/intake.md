@@ -7,7 +7,7 @@ asks: "Does this repo have undocumented existing code, ADRs/PRDs/specs outside t
 ---
 Run the halves that apply, concurrently when both do. Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.
 
-**Code.** Needs the dev-kit-backend plugin, which `init --here` enables. If legacy-modernizer is not available, enable the plugin and stop: it loads in a new session. Then the spec-miner skill, gate-reverse-engineer to promote what it mined, and legacy-modernizer on that recovered picture, recording its migration strategy as an ADR. Assess and plan only; step 8 builds.
+**Code.** Needs the dev-kit-backend plugin, which `init --here` enables. If legacy-modernizer is not available, enable the plugin and stop: it loads in a new session. Then the spec-miner skill, which writes a mined spec and never a milestone spec, gate-reverse-engineer to promote what it mined, and legacy-modernizer on that recovered picture, recording its migration strategy as an ADR. Assess and plan only; step 8 builds.
 
 **Documents.** With 2 or more, run the Workflow. With one, dispatch doc-classifier inline, then doc-synthesizer.
 ```

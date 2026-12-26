@@ -18,7 +18,7 @@ If this project's constitution (`docs/global/project/constitution.md`) declares 
 
 ## Version facts
 
-- 3.10 reached end of life in October 2026. 3.11 is supported until October 2027. New projects target 3.13 or later.
+- 3.10 reached end of life in October 2026. 3.11 is supported until October 2027. New projects target 3.12 or later; 3.11 is the floor for existing ones.
 - 3.14: annotations are evaluated lazily (read them through `annotationlib`); `asyncio.get_event_loop()` raises `RuntimeError` with no current loop; `multiprocessing` starts with `forkserver`, not `fork`, on Linux; free-threaded builds are officially supported; template strings (`t"..."`).
 - 3.14 deprecates `asyncio.iscoroutinefunction` and the event loop policy system, both to be removed in 3.16.
 - 3.15: UTF-8 is the default encoding; `lazy import`; `frozendict` and `sentinel` built-ins.

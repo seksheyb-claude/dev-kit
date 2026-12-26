@@ -1,12 +1,15 @@
 ---
-description: The retro's follow-ups — codify a hand-repeated workflow, rehearse an unrehearsed failure mode.
-gate: verdict
-on: "the retro surfaced a workflow this project keeps repeating by hand, or the postmortem named a failure mode nobody had rehearsed"
+description: Codify a workflow this milestone repeated by hand; rehearse a failure mode nobody had rehearsed.
+gate: auto
+precondition: 'case "$(awk "/^followups:/{print \$2}" docs/milestones/<M>/OPTIONS.md 2>/dev/null)" in on) true;; off) false;; *) echo "no followups answer in OPTIONS.md: ask the operator" >&2; exit 2;; esac'
+asks: "Run the follow-ups for this milestone: turn a workflow we kept repeating by hand into a skill, and rehearse a failure mode nobody had rehearsed?"
 ---
-Run whichever halves their verdicts triggered, beside each other — they share nothing.
+Look through this milestone's record (retrospective if written, phase summaries, postmortems) for the two
+triggers below. Run the halves that have one, side by side. If neither does, say so and stop.
 
-**Codify half.** Use the writing-skills skill to turn that repeated workflow into a real dev-kit
-skill.
+**A workflow repeated by hand.** Use Anthropic's `skill-creator` skill to turn it into a skill in this
+project's `.claude/skills/`. If it is not installed, tell me how to add it and give me the workflow as a
+short outline instead.
 
-**Game-day half.** Use the chaos-engineer skill in its game-day mode to rehearse that failure mode,
-and verify the alerting and recovery you just tuned actually fire under it.
+**An unrehearsed failure mode.** Use the chaos-engineer skill in its game-day mode to rehearse it, and
+verify that the alerting and recovery you just tuned fire under it.

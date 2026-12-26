@@ -4,7 +4,7 @@ Plugin: `dev-kit-backend`.
 
 ## APIs and architecture
 
-- **`api-designer`**: REST and GraphQL API design and OpenAPI specs.
+- **`api-designer`**: REST and OpenAPI design: versions, errors, pagination, deprecation.
 - **`graphql-architect`**: GraphQL schemas, Apollo Federation and subscriptions.
 - **`microservices-architect`**: Service boundaries, communication patterns and resilience.
 - **`websocket-engineer`**: Real-time messaging with WebSockets or Socket.IO.
@@ -12,9 +12,9 @@ Plugin: `dev-kit-backend`.
 
 ## Databases
 
-- **`sql-pro`**: SQL queries, schema design and query plans.
+- **`sql-pro`**: SQL traps across databases, and differences between dialects.
 - **`postgres-pro`**: PostgreSQL tuning, replication and advanced features.
-- **`database-optimizer`**: Slow-query analysis and indexing for PostgreSQL and MySQL.
+- **`database-optimizer`**: How to measure and fix a slow database, with MySQL specifics.
 
 ## Languages and frameworks
 
@@ -26,7 +26,7 @@ Plugin: `dev-kit-backend`.
 - **`golang-pro`**: Concurrent Go, gRPC and performance.
 - **`rust-engineer`**: Idiomatic Rust, ownership and tokio.
 - **`cpp-pro`**: Modern C++20/23 and performance.
-- **`java-architect`**: Enterprise Java with Spring Boot 4.
+- **`java-architect`**: JDK upgrades, JPA performance and virtual threads.
 - **`spring-boot-engineer`**: Spring Boot 4 controllers, security and data.
 - **`csharp-developer`**: C# with .NET 10, ASP.NET Core and Blazor.
 - **`dotnet-core-expert`**: .NET 10 minimal APIs and cloud-native services.
@@ -34,5 +34,5 @@ Plugin: `dev-kit-backend`.
 - **`php-pro`**: Modern PHP 8.4+.
 - **`laravel-specialist`**: Laravel 10 to 13.
 - **`symfony-specialist`**: Symfony 6 to 8, Doctrine and Messenger.
-- **`rails-expert`**: Rails 7+ with Hotwire and background jobs.
+- **`rails-expert`**: Rails versions, defaults and traps.
 - **`elixir-expert`**: Elixir, OTP, Phoenix and LiveView.

@@ -82,30 +82,12 @@ else
 fi
 
 echo
-echo "== Check 3: Constraints and Output Templates no longer demand an unconditional independent selection =="
-if [ ! -f "$RAG_FILE" ]; then
-  echo "FAIL: $RAG_FILE not found"
-  fail=1
+echo "== Check 3: choosing an embedding model is conditional on AI-SPEC.md too =="
+if [ -f "$RAG_FILE" ] && grep -E '^4\. \*\*Retrieval Pipeline' "$RAG_FILE" | grep -Fq 'when `AI-SPEC.md` provided it'; then
+  echo "PASS: the retrieval step uses the recorded embedding decision when there is one"
 else
-  ct_fail=0
-
-  must_do="$(awk '/^### MUST DO/{f=1;next} f&&/^### /{exit} f' "$RAG_FILE")"
-  echo "$must_do" | grep -Fq 'Evaluate multiple embedding models' || {
-    echo "FAIL: MUST DO no longer mentions evaluating embedding models"; ct_fail=1; }
-  echo "$must_do" | grep -Fq 'AI-SPEC.md' || {
-    echo "FAIL: MUST DO's embedding-model bullet no longer conditions on AI-SPEC.md"; ct_fail=1; }
-
-  output_templates="$(awk '/^## Output Templates/{f=1;next} f&&/^## /{exit} f' "$RAG_FILE")"
-  echo "$output_templates" | grep -Fq 'Vector database selection with trade-off analysis' || {
-    echo "FAIL: Output Templates no longer has the vector database selection deliverable"; ct_fail=1; }
-  echo "$output_templates" | grep -Fq 'AI-SPEC stack decision plus validation' || {
-    echo "FAIL: Output Templates no longer offers the AI-SPEC-deferred deliverable alternative"; ct_fail=1; }
-
-  if [ "$ct_fail" -eq 0 ]; then
-    echo "PASS: Constraints and Output Templates describe the AI-SPEC-deferring path, not just an unconditional independent selection"
-  else
-    fail=1
-  fi
+  echo "FAIL: the retrieval step picks an embedding model without regard to AI-SPEC.md"
+  fail=1
 fi
 
 echo

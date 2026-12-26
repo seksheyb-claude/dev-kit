@@ -34,6 +34,7 @@ Shorter prompts, fewer repeated checks, and a pipeline sized to risk. Versions a
 - Each verified phase records time, tokens, agents, findings and gaps.
 - New: `/dk:close:routines` for scheduled maintenance, the `verify-app` skill, and a project `SECURITY.md` threat model.
 - Plugins now keep scripts in `scripts/`, so claude.ai can install them.
+- The seven language and framework packs are over 90% shorter. Each skill now holds current version facts, traps and house rules. The version facts were checked on 26 December 2026, most of them against vendor documentation. Tutorials are gone; no skill was removed.
 
 ### Breaking changes
 

@@ -54,7 +54,7 @@ Show the report with blockers and warnings counted, and ask: merge, hold and fix
 gh pr merge --auto --squash --delete-branch --match-head-commit <head>
 ```
 
-Use the configured merge method in place of `--squash`. If auto-merge is not enabled, run it without `--auto`. Always keep `--match-head-commit`. If the head moved, go back to Step 2; the old approval does not cover the new head. When the head is `milestone/<M>`, leave out `--delete-branch`: it would also delete the local branch, which may hold unpushed commits.
+Use the configured merge method in place of `--squash`. For `milestone/<M>` prefer `--merge` when the repository allows it, because the review records and the vault point to its commits. If auto-merge is not enabled, run it without `--auto`. Always keep `--match-head-commit`. If the head moved, go back to Step 2; the old approval does not cover the new head. When the head is `milestone/<M>`, leave out `--delete-branch`: it would also delete the local branch, which may hold unpushed commits.
 
 After a non-zero exit, do not retry the merge. Read `gh pr view --json state,mergeCommit,mergedAt,autoMergeRequest`:
 - `MERGED` → the merge happened; take the SHA and continue.

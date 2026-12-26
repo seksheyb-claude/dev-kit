@@ -131,7 +131,7 @@ const DOMAIN_RESEARCH_SCHEMA = {
   },
 };
 
-// DERIVED FROM `ai-researcher.md`'s <success_criteria> and section template, on exactly the same
+// DERIVED FROM `ai-researcher.md`'s section list, on exactly the same
 // terms as the schema above: that agent documents no structured return either, so the fields are
 // asked for in aiResearchPrompt() and `frameworkDocsFetched` stays out of `required`.
 // `additionalProperties` stays open for the same reason as above.

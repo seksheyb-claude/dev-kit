@@ -24,6 +24,11 @@ Mostly automated. Do NOT ask for confirmation except at:
 
 Never stop for: choosing the merge method (auto-detect from repo settings) or timeout warnings (warn and continue).
 
+**When nobody can answer** (an unattended run), the questions become stops:
+- Setup missing → stop before the merge and report it.
+- The merge needs an approval given in advance for this step, such as a policy entry. It counts only when the readiness report has no blockers and no warnings; otherwise stop with the PR open.
+- A failed deploy or an unhealthy site → stop and report the evidence with the exact revert commands from Step 8. An approval to merge is not an approval to revert.
+
 **Voice:** narrate what's happening now; explain why before asking; be specific ("your Fly.io app 'myapp' is healthy", not "deploy looks good"). First run = teacher mode, explain every check. Subsequent runs = efficient mode, brief status updates.
 
 ## Step 0: Detect platform and base branch
@@ -39,7 +44,7 @@ Determine the base branch (the branch the PR targets, or the repo default):
 
 Print the detected base branch. Substitute it wherever the steps below say `<base>`.
 
-**If the platform is GitLab or unknown, STOP:** "GitLab support for land-and-deploy isn't implemented yet — the merge-queue and CI-polling logic below is GitHub-specific. Run `/ship` to create the MR, then merge manually via the GitLab web UI." This skill only proceeds on GitHub.
+**If the platform is GitLab or unknown,** the `gh` commands, merge-queue wait and CI polling below do not apply. Work by hand and say so: confirm the pipeline passed on the current head (`glab ci status`, or ask the user), do the docs check in Step 2 and the readiness gate in Step 3, and after the user's yes have them merge in the web UI. Then get the merge commit from `<base>` and continue at Step 5.
 
 ## First-run setup (one-time deploy configuration)
 
@@ -55,7 +60,7 @@ Check for platform config files: `fly.toml` (Fly.io), `render.yaml` (Render), `v
 - **Render:** extract the service name from render.yaml; infer `https://{service}.onrender.com`. Render auto-deploys on push — deploy-wait means polling the URL until it responds.
 - **Vercel/Netlify:** auto-deploy on push (preview on PR, production on merge). Health check = the production URL from project settings.
 - **GitHub Actions only:** read the workflow to understand the deploy target; ask the user for the production URL.
-- **Nothing detected:** ask — how are deploys triggered (auto on push / Actions workflow / deploy script / manual / this project doesn't deploy)? What's the production URL? How can success be checked (HTTP health URL / CLI command / workflow status / just check the URL loads)? Any pre- or post-merge hooks?
+- **Nothing detected:** ask — how are deploys triggered (auto on push / Actions workflow / deploy script / manual / this project doesn't deploy)? What's the production URL? How can success be checked (HTTP health URL / CLI command / workflow status / just check the URL loads)? Any pre- or post-merge hooks? If the project does not deploy, still write the section with `Platform: none`, so the question is not asked again; later runs merge and skip Steps 5 to 7.
 
 ### 3. Persist to CLAUDE.md
 
@@ -92,7 +97,9 @@ If deploy config exists but the `## Deploy Configuration` section or the deploy 
 `gh pr checks --json name,state,status,conclusion`:
 - Required checks FAILING → **STOP**: list them; never merge code that hasn't passed CI.
 - PENDING → wait with `gh pr checks --watch --fail-fast`, 15-minute timeout; record the wait for the report. Timeout → **STOP** ("something may be stuck — check the Actions tab").
-- All passing → continue.
+- All passing → continue. Record the head commit these checks ran on (`gh pr view --json headRefOid -q .headRefOid`) as `<head>`.
+
+**Docs check.** The `## Documentation` section of the PR body names the commit its docs were checked at. If that commit is not `<head>`, something was pushed since: **STOP**, list the commits, and re-run `docs-update`. If the PR has no such line, the docs were not checked; count that as a warning in Step 3.
 
 `gh pr view --json mergeable`: CONFLICTING → **STOP** ("resolve conflicts and push, then re-run").
 
@@ -102,7 +109,7 @@ If the project tracks a VERSION file: compare this PR's VERSION against the base
 
 **The critical safety check before an irreversible merge.** Gather evidence, build a readiness report, and get explicit confirmation.
 
-- **Review staleness:** find the most recent code review evidence on this branch (review commits, PR review approvals, review notes). Compare its commit against HEAD: 0 commits since → CURRENT; 1-3 → RECENT; 4+ → STALE. If commits after the review say "fix"/"refactor"/"rewrite" or touch 5+ files, flag STALE (significant changes since review). If STALE or NOT RUN, offer: A) quick inline diff review now (~2 min scan for SQL safety, race conditions, security gaps — if fixes get committed, STOP and re-run to pick them up); B) stop and run a full review first; C) skip, user is confident.
+- **Review staleness:** find the most recent code review evidence on this branch (review commits, PR review approvals, review notes). Compare its commit against HEAD, not counting commits that change only docs, comments, the version or the changelog: 0 commits since → CURRENT; 1-3 → RECENT; 4+ → STALE. If commits after the review say "fix"/"refactor"/"rewrite" or touch 5+ files, flag STALE (significant changes since review). If STALE or NOT RUN, offer: A) quick inline diff review now (~2 min scan for SQL safety, race conditions, security gaps — if fixes get committed, STOP and re-run to pick them up); B) stop and run a full review first; C) skip, user is confident.
 - **Tests:** run the project's test command (from CLAUDE.md) now. Failing tests are a **BLOCKER**. Note whether E2E/eval suites have recent results; none today → warning.
 - **PR body accuracy:** compare the PR body against `git log <base>..HEAD --oneline`. Missing features, stale descriptions, wrong version → warning.
 - **Docs:** if the branch adds features but CHANGELOG.md and VERSION weren't touched → warning.
@@ -111,7 +118,7 @@ Present a readiness report (reviews / tests / documentation / PR body, with warn
 
 ## Step 4: Merge the PR
 
-Record the start time. Try auto-merge first (respects repo settings and merge queues): `gh pr merge --auto --delete-branch`. If auto-merge isn't enabled, merge directly: `gh pr merge --squash --delete-branch`.
+Record the start time. Use the merge method from the deploy configuration, `--squash` if it names none, and always pass `--match-head-commit <head>` so that GitHub refuses the merge if anything was pushed after the checks. Try auto-merge first (respects repo settings and merge queues): `gh pr merge --auto --squash --delete-branch --match-head-commit <head>`. If auto-merge isn't enabled, run the same command without `--auto`. If the head has moved, go back to Step 2; do not merge the new head on the old approval.
 
 **After ANY non-zero exit from `gh pr merge`, query authoritative state before anything else — never retry the merge command:** `gh pr view --json state,mergeCommit,mergedAt`.
 - `MERGED` → the server-side merge succeeded (or a concurrent merge landed). Say "PR is merged on GitHub", capture the merge SHA, continue.
@@ -190,7 +197,7 @@ VERDICT: <DEPLOYED AND VERIFIED / DEPLOYED (UNVERIFIED) / STAGING VERIFIED / REV
 
 Save a copy under `PHASE/reports/deploy/<date>-pr<number>.md` — the canonical path from `references/doc-sitemap.md`, where `PHASE/` = `docs/milestones/<M>/phases/<NN>-<slug>/` for the phase this branch's work belongs to (read the current position from `docs/state/STATE.md`; fall back to the branch name or PR body if it's stale or absent). This is a tracked project doc, not scratch output — commit it with the rest of the phase's artifacts.
 
-**Follow-ups:** verified → "Your changes are live. Nice ship." Unverified → "Merged and deploying — check the site manually when you can." Reverted → "Changes are off {base}; the branch is still there to fix and re-ship." If new features shipped without a CHANGELOG/VERSION update, suggest `/document-release` to sync docs with what just went out.
+**Follow-ups:** verified → "Your changes are live. Nice ship." Unverified → "Merged and deploying — check the site manually when you can." Reverted → "Changes are off {base}; the branch is still there to fix and re-ship." If new features shipped without a CHANGELOG/VERSION update, suggest `/docs-update` to bring the docs in line with what just went out.
 
 ## Important Rules
 

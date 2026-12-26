@@ -1,10 +1,12 @@
 ---
 description: Close the loop back to step 1's assumption bank with real usage evidence.
-gate: operator
-asks: "Did this milestone ship user-facing changes with usage data behind them?"
+gate: auto
+precondition: 'case "$(awk "/^product-loop:/{print \$2}" docs/milestones/<M>/OPTIONS.md 2>/dev/null)" in on) true;; off) false;; *) echo "no product-loop answer in OPTIONS.md: ask the operator" >&2; exit 2;; esac'
+asks: "Run the product loop for this milestone? It needs user-facing changes with usage data behind them."
 ---
-Close the loop back to step 1's assumption bank with real evidence, using the product lane. In
-order, each feeding the next: ab-test-analysis on any experiment this milestone ran, then
-cohort-analysis, then growth-loops. Then mark each assumption from step 1 validated, invalidated,
-or still-unknown, writing the result where step 1 recorded them — the input to the next milestone's
-scope.
+Close the loop back to step 1's assumption bank with real evidence, using the product lane. If there is
+no usage data yet, say so and stop; do not estimate it.
+
+In order, each feeding the next: ab-test-analysis on any experiment this milestone ran, then
+cohort-analysis, then growth-loops. Then mark each assumption from step 1 validated, invalidated, or
+still unknown, where step 1 recorded them. The result is input to the next milestone's scope.

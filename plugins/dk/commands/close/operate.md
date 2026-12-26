@@ -5,7 +5,7 @@ gate: always
 Dispatch the performance-engineer agent over what this milestone shipped, and wait for it — the SLO
 review needs its real performance data, so nothing runs beside it. Once it returns, route the pair.
 
-**Model routing (mandatory, before dispatch).** Per references/model-routing.md § The routing step: build one descriptor per agent role — `sre-engineer`, `monitoring-expert` — surface "workflow", profile ops, signals declared per that doc's profile tables; write them keyed by role to a temp JSON; run `model-route.mjs --caller close:operate --batch <file>`; forward the output verbatim as `args.routing` on the Workflow call. "inherit" is a router decision — never skip the step to get it.
+Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 
 | SLO pair | Dispatch |
 | --- | --- |

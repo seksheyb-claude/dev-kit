@@ -59,9 +59,9 @@ branch's HEAD sha and the wave number in the ledger as the base commit.
 the session starts, so without the reset it misses the plan and earlier merges. A new worktree has no
 commits to lose.
 
-**Model and effort** come from the map's columns, which the plan gate has checked. Leave `model` out for
-`inherit`. For a row without values, declare its signals and route it with `model-route.mjs` per
-`@references/model-routing.md`; pass the result as `args.routing.track`.
+**Model and effort** come from the map's columns, which the plan gate has checked. Pass `inherit`
+to the script as it is; on an inline call, leave `model` out. For a row without values, judge its signals
+with `@references/complexity-signals.md` and pass the result.
 
 **Two or more tracks: use the workflow script.** A plan with a map is the request for it.
 

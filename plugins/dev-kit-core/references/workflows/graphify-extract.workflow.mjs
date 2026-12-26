@@ -61,14 +61,9 @@
  *                    into every prompt string; setting this flag does not turn it on and
  *                    clearing it does not turn it off. It exists so the run log says which
  *                    mode produced the graph.
- * routing   object   optional. `{ "chunk-extractor": {model?, effort?} }`, decided
- *                    caller-side by `model-route.mjs --batch` and forwarded verbatim. An
- *                    absent key (or an absent `routing` altogether) means "inherit", never
- *                    a guessed default. NOTE the key is the ROLE (`chunk-extractor`), not
- *                    the `agentType` (`general-purpose`): per model-routing.md §7 there is
- *                    one descriptor per agent ROLE, and `general-purpose` is a harness
- *                    dispatch mechanism, not a role. `skills/graphify/SKILL.md` builds its
- *                    descriptor under this same `chunk-extractor` key.
+ * routing   object   optional. `{ "chunk-extractor": {model?, effort?} }`, overriding this
+ *                    script's default of haiku / low for the extraction agent
+ *                    (references/model-routing.md). The key is the role, not the `agentType`.
  *
  * -----------------------------------------------------------------------------
  * PROMPT STRATEGY 3 — the orchestrator pre-renders, the script never composes
@@ -91,12 +86,7 @@
  * dispatch returns a plausible-looking summary while SILENTLY DROPPING the extraction —
  * the chunk JSON never appears, and Part C's disk check is the only thing that catches it.
  * general-purpose has the Write and Bash access the subagent needs. `agentType` is
- * therefore always set here, never omitted-to-inherit. Model/effort routing is decided
- * caller-side by `model-route.mjs` and arrives as `args.routing` data — see ARGS CONTRACT —
- * and is omitted entirely (omitted = inherit) whenever `routing` carries no
- * `chunk-extractor` entry. The routing key and the agentType are deliberately different
- * names: `chunk-extractor` is the ROLE this fan-out routes as, `general-purpose` is the
- * harness agent type that role is dispatched through.
+ * therefore always set here.
  *
  * AGENT RESOLUTION — `general-purpose` is a built-in harness agent type, not a plugin
  * agent, so it carries no plugin namespace and there is nothing to qualify. If a future
@@ -230,13 +220,10 @@ if (malformed.length > 0) {
 const chunks = rawChunks
 
 // agentType is SET, not inherited — Explore silently drops chunk files (see header).
-// model/effort are decided caller-side by model-route.mjs and arrive as args.routing data,
-// keyed by the ROLE name 'chunk-extractor' (NOT by the agentType 'general-purpose' — one
-// descriptor per role, per model-routing.md §7); routing?.['chunk-extractor'] is spread
-// first so an absent key still means "inherit the session default" rather than "pick
-// something".
 function buildOpts(chunk) {
   return {
+    model: 'haiku',
+    effort: 'low',
     ...(routing?.['chunk-extractor'] ?? {}),
     label: `chunk-${chunk.chunkNum}`,
     phase: PHASE_TITLE,

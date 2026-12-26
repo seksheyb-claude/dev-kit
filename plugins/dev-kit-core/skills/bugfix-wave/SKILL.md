@@ -398,12 +398,8 @@ yours, your detach does not free it and nothing else will. Dispatch anyway — e
 track to return `Merged: no`, and reconcile them centrally in Phase 3.1 step 1. Say so in the
 §2.1 announcement so the wave-wide `Merged: no` is read as predicted, not as breakage.
 
-**Model routing (Surface C — no batch router call here).** Per references/model-routing.md
-§ Surface C: each track's `model`/`effort` come from the finding's declared columns (severity
-etc., verified upstream by the review loop's scorer, per that pattern), and are carried into
-`tracks[].model` / `tracks[].effort` below as plain data — there is no second router call at
-dispatch time. `args.routing` (or an explicit per-track `model`/`effort`) is only a fallback for
-a track whose upstream finding carried no declared value.
+**Model and effort** are the track's values from §1.3, passed as `tracks[].model` and
+`tracks[].effort`.
 
 **Workflow route.** Phase 1 completes in your turn first — the script carries zero judgment.
 You classify (§1.2), group (§1.3), wave-order (§1.4), and render each track's §2.3 prompt in
@@ -453,8 +449,8 @@ Workflow({
 your turn after it returns. Run Phase 3 even when the workflow fails — and note you are still
 on a detached HEAD until you re-check-out the source branch there.
 
-**Inline route (1 track only).** A single `Agent` call with `isolation: "worktree"`, `model`
-set to the track's model, and the same §2.3 prompt. Phase 3 still applies.
+**Inline route (1 track only).** A single `Agent` call with `isolation: "worktree"`, the
+track's `model` and `effort`, and the same §2.3 prompt. Phase 3 still applies.
 
 ### 2.3 — Subagent prompt template
 
@@ -462,13 +458,6 @@ Every subagent prompt must follow this structure:
 
 ```
 You are the {track-name} subagent for the {context} bug-fix wave.
-Model: {model-id}
-Effort level: {effort}
-
-Effort level meaning:
-- low:    Execute literally. Follow plan steps mechanically. No deliberation.
-- medium: Standard quality. Use judgement on minor details. No second-guessing.
-- high:   Think carefully before each step. Surface edge cases. Prefer correctness.
 
 ## Your task
 

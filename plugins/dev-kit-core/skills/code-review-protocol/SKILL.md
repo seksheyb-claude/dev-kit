@@ -36,8 +36,9 @@ defect at two line numbers looks like two, and a fixed one looks open.
 `qa` runs with `report_only`. Its full mode installs a test framework, fixes and commits, which would
 change the tree under the other reviewers. Settle the framework before round 1.
 
-Route effort per `references/model-routing.md`, one descriptor per reviewer (surface `workflow`,
-profile `review`, caller `code-review-protocol`), and pass the output as `routing`. Then run the
+Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
+
+Run the
 workflow for every round, even with one reviewer, because it computes the verdict:
 
 ```
@@ -50,8 +51,7 @@ Workflow({
       { lens: "code-review-gate", inputs: { branch: "<branch>", diffBase: "<base ref>", priorRoundsGlob: "PHASE/reviews/round-*/findings.json" } }
       // { lens: "ui-auditor", inputs: { uiSpecPath } }, { lens: "qa", inputs: { appUrl } },
       // { lens: "security-auditor", inputs: { threatModelPath } }
-    ],
-    routing: { /* model-route.mjs --batch output */ }
+    ]
   }
 })
 ```

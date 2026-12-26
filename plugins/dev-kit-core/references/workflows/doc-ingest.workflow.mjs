@@ -9,43 +9,6 @@
  * turns. A Workflow for a single classifier + a barrier of one is pure overhead.
  *
  * -----------------------------------------------------------------------------
- * ROUTING CONTRACT — for the later unit that owns the routing edit
- * -----------------------------------------------------------------------------
- * This script carries NO routing edit of its own (see unit spec). The combined command
- * that eventually owns dispatch should carry a table shaped like:
- *
- * | **2 or more** | **Workflow script — mandatory.** `@references/workflows/doc-ingest.workflow.mjs` |
- * | Exactly 1 | Plain inline `Agent` call — a Workflow for one agent is pure overhead |
- *
- * followed by a fenced dispatch block:
- *
- * ```
- * Workflow({
- *   scriptPath: "<dev-kit-core>/references/workflows/doc-ingest.workflow.mjs",
- *   args: {
- *     docs: [                    // REQUIRED, length >= 2 — one entry per document
- *       { path: "docs/adr/0007-cache.md" },              // path REQUIRED
- *       { path: "legacy/prd.md", manifestType: "PRD" },  // manifestType optional
- *       // manifestPrecedence optional (integer; lower = higher precedence)
- *     ],
- *     outputDir: null,      // optional — classifier OUTPUT_DIR override; omit for the
- *                           // agent's own default (docs/state/intel/classifications/)
- *     intelDir: null,       // optional — synthesizer INTEL_DIR override, passed verbatim
- *     conflictsPath: null,  // optional — synthesizer CONFLICTS_PATH override, verbatim
- *     mode: null,           // optional — synthesizer MODE override ("new" | "merge")
- *     milestone: null,      // optional — synthesizer-only MILESTONE override
- *     routing: null,        // optional — { doc-classifier: {model?, effort?},
- *                           // doc-synthesizer: {model?, effort?} }, decided caller-side
- *                           // by model-route.mjs --batch and forwarded verbatim
- *   },
- * })
- * ```
- *
- * `scriptPath` needs a real filesystem path — resolve `<dev-kit-core>` to the installed
- * plugin directory, not a symbolic reference. A dead run resumes with
- * `Workflow({ scriptPath, resumeFromRunId: "<runId>" })` rather than a fresh dispatch.
- *
- * -----------------------------------------------------------------------------
  * ARGS CONTRACT
  * -----------------------------------------------------------------------------
  *   docs            array   REQUIRED, length >= 2. One entry per document to ingest:
@@ -78,11 +41,9 @@
  *   milestone       string  optional. Synthesizer-only `MILESTONE` override, verbatim.
  *                            Omit to let the synthesizer read the active milestone from
  *                            `docs/state/STATE.md` itself.
- *   routing         object  optional. `{ <key>: {model?, effort?} }` keyed by
- *                            `doc-classifier` and `doc-synthesizer` — decided caller-side
- *                            by `model-route.mjs --batch` and forwarded verbatim. An
- *                            absent key (or an absent `routing` altogether) means
- *                            "inherit" for that agent, never a guessed default.
+ *   routing         object  optional. `{ <key>: {model?, effort?} }` keyed by `doc-classifier`
+ *                            and `doc-synthesizer`, only for an agent that differs from its
+ *                            file's defaults (references/model-routing.md).
  *
  * -----------------------------------------------------------------------------
  * ZERO JUDGMENT LIVES HERE
@@ -97,9 +58,7 @@
  * decision the script DOES make — dispatching phase 2 even on partial phase-1 coverage —
  * is deliberately zero-judgment too: it is a mechanical "dispatch if anything survived",
  * not an assessment of whether the surviving coverage is good enough. That assessment is
- * the caller's, using the `unclassifiedDocs` list this script returns. Model/effort
- * routing for both agent types is likewise decided caller-side by `model-route.mjs` and
- * arrives as `args.routing` data — this script neither computes nor overrides it.
+ * the caller's, using the `unclassifiedDocs` list this script returns.
  *
  * -----------------------------------------------------------------------------
  * ISOLATION
@@ -283,9 +242,6 @@ function classifierPrompt(doc) {
 }
 
 function classifierOpts(doc, i) {
-  // model/effort/agentType are omitted whenever absent — omitted means "inherit", and for
-  // doc-classifier that inherited value is haiku, per its own frontmatter. This script
-  // never overrides it.
   return {
     ...(routing?.["doc-classifier"] ?? {}),
     label: `classify:${doc.path.split("/").pop()}`,

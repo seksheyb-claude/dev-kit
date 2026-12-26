@@ -8,8 +8,8 @@ gate: always
 | No | One inline `Agent` call to `verifier`: "Verify phase <NN>" |
 | Yes: `verifier` and `eval-auditor` | **Workflow script — mandatory.** `@references/workflows/verify-phase.workflow.mjs` |
 
-**Model routing (before dispatch).** Per references/model-routing.md § The routing step, profile review: for the inline call, run `model-route.mjs --caller verify:phase --json` with `surface: "agent"` and pass `model` (unless `"inherit"`) and `effortParam` as `effort`; for the script, use surface "workflow", one descriptor per role, `--batch <file>`, and forward the output as `args.routing`.
+Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 
-`Workflow({ scriptPath: "<dev-kit-core>/references/workflows/verify-phase.workflow.mjs", args: { phase: "<NN>", branch, routing } })`; replace `<dev-kit-core>` with the output of the bare command `dev-kit-core-root`. A dead run resumes with `resumeFromRunId`.
+`Workflow({ scriptPath: "<dev-kit-core>/references/workflows/verify-phase.workflow.mjs", args: { phase: "<NN>", branch } })`; replace `<dev-kit-core>` with the output of the bare command `dev-kit-core-root`. A dead run resumes with `resumeFromRunId`.
 
 Tell me the verdict, the gaps and any eval BLOCKER. A member that did not return has checked nothing: re-run it.

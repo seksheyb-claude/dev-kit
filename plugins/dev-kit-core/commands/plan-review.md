@@ -8,7 +8,7 @@ There is intentionally **no `ceo`/scope lens** here: scope and product strategy 
 
 **2 or more lenses → run the Workflow. Mandatory, not an option** — the default set (all 4, or a configured subset of 2+) is always a Workflow. It fans out one `plan-reviewer` per lens in parallel and consolidates:
 
-**Model routing (mandatory, before dispatch).** Per references/model-routing.md § The routing step: build one descriptor for the agent role — `plan-reviewer` — surface "workflow", profile review, signals declared per that doc's profile tables; write it keyed by role to a temp JSON; run `model-route.mjs --caller plan-review --batch <file>`; forward the output verbatim as `args.routing` on the Workflow call. "inherit" is a router decision — never skip the step to get it.
+Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 
 ```
 Workflow({

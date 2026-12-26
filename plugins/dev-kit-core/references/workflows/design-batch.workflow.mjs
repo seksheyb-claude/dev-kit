@@ -35,34 +35,20 @@
  *                                     the AI-slop blacklist, and the report-back
  *                                     instruction (project_id, path(s), open_url, model
  *                                     used). Passed through untouched.
- *       agentType: string             optional. Defaults to the session default.
+ *       agentType: string             optional. Defaults to the default workflow agent.
  *     }
  *   ]
- *   operatorModel: string             optional. THE ONE SANCTIONED MODEL-SHAPED CODE PATH
- *                                     in this script: the model the operator chose at
- *                                     design-html Step 0, forwarded verbatim to every
- *                                     page's dispatch so the whole batch renders under one
- *                                     chosen model, per SKILL Step 0 ("every subagent
- *                                     dispatch for this invocation ... uses that same
- *                                     chosen model"). This is an operator's own explicit
- *                                     choice being passed through, not a value this script
- *                                     invents, defaults, or upgrades/downgrades — when
- *                                     absent, `model` is omitted entirely so the session
- *                                     default applies. This script itself never invents an
- *                                     `effort` value — the only `effort` that can reach a
- *                                     dispatch is whatever `args.routing['page-builder']`
- *                                     carries (see MODEL/EFFORT ROUTING below).
+ *   operatorModel: string             optional. The model the operator chose at design-html
+ *                                     Step 0, forwarded verbatim to every page so the whole
+ *                                     batch renders under one chosen model.
  * }
  *
  * Returns: { results[], dropped[] } — see the bottom of this file.
  *
- * MODEL/EFFORT ROUTING (Surface B). model/effort routing is decided caller-side by
- * `model-route.mjs` and arrives as `args.routing` data — this script never
- * picks a model or effort itself. `args.routing?.['page-builder']` (optional `{model,
- * effort}`) is spread into every page's opts BEFORE `operatorModel`, so the operator's own
- * explicit Step-0 model choice keeps outranking the router (model-routing.md §7's
- * precedence note); an absent `routing` or an absent `page-builder` entry leaves both keys
- * absent, which means inherit — never a guessed default.
+ * MODEL AND EFFORT. The page builder has no agent file, so this script holds its default,
+ * sonnet / medium. `args.routing?.['page-builder']` (optional `{model?, effort?}`) overrides it,
+ * and `operatorModel` overrides both (references/model-routing.md). When a page names an
+ * `agentType`, that agent's own file sets the default instead.
  */
 
 export const meta = {
@@ -112,22 +98,18 @@ if (malformed.length > 0) {
 }
 
 log(
-  `design-batch: ${pages.length} page(s) — ${pages.map((p) => p.name).join(', ')}. ${operatorModel ? `Operator-chosen model: ${operatorModel} (forwarded to every page).` : 'No operatorModel passed — every page inherits the session model.'} screens.json is not touched by this script or any dispatched subagent; the skill upserts it for the whole batch after this run returns.`,
+  `design-batch: ${pages.length} page(s) — ${pages.map((p) => p.name).join(', ')}. ${operatorModel ? `Operator-chosen model: ${operatorModel} (forwarded to every page).` : 'No operatorModel passed — pages use the default model.'} screens.json is not touched by this script or any dispatched subagent; the skill upserts it for the whole batch after this run returns.`,
 )
 
 const opts = (page) => {
   const built = {
-    // model/effort routing, spread first so the operator passthrough below still wins —
-    // see MODEL/EFFORT ROUTING in the header.
+    ...(page.agentType ? { agentType: page.agentType } : { model: 'sonnet', effort: 'medium' }),
     ...(args.routing?.['page-builder'] ?? {}),
     label: page.name,
     phase: 'Batch build',
     schema: PAGE_RESULT_SCHEMA,
   }
-  if (page.agentType) built.agentType = page.agentType
-  // OPERATOR PASSTHROUGH — the one sanctioned model-shaped code path in this script, and it
-  // outranks args.routing per model-routing.md §7. Set only when the operator's Step-0
-  // choice was forwarded; otherwise the routing-supplied (or absent) model applies.
+  // The operator's choice outranks everything else.
   if (operatorModel) built.model = operatorModel
   return built
 }

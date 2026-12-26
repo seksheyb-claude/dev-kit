@@ -101,11 +101,10 @@
  * routing                 object   optional. `{ <laneName>: {model?, effort?} }`, keyed by
  *                                  `design-reviewer`, `devex-review`, `compliance-auditor`,
  *                                  `accessibility-tester`, `penetration-tester`, and
- *                                  `security-auditor` (forwarded to the security child).
- *                                  Decided caller-side by `model-route.mjs --batch` and
- *                                  forwarded verbatim. An absent key (or an absent `routing`
- *                                  altogether) means "inherit" for that lane, never a guessed
- *                                  default.
+ *                                  `security-auditor` (forwarded to the security child). Name
+ *                                  only a lane that differs from its default: its agent file,
+ *                                  or opus / medium for `devex-review`, which has none
+ *                                  (references/model-routing.md).
  *
  * -----------------------------------------------------------------------------
  * ZERO JUDGMENT LIVES HERE
@@ -123,15 +122,6 @@
  * - CLASSIFICATION AND SCOPE. Which regimes and jurisdictions apply is `compliance-auditor`'s
  *   own documented step 1, not an arg and not a branch here. Which pages, flows and phases
  *   design-reviewer walks is its own. Which surface devex-review discovers is its Step 0.
- * - MODEL AND EFFORT. Model/effort routing is decided caller-side by `model-route.mjs` and
- *   arrives as `args.routing` data, keyed by lane name (`design-reviewer`, `devex-review`,
- *   `compliance-auditor`, `accessibility-tester`, `penetration-tester`, and `security-auditor`
- *   for the child). Each opts builder spreads `routing?.[laneName] ?? {}` BEFORE the keys this
- *   script itself sets, so an absent key still means "inherit the session model" — never a
- *   guessed default — and this script performs no judgment of its own about which model or
- *   effort any lane should run at. All of these feed a gate that can block a ship; a cheaper
- *   model that misses a finding returns a false clean bill of health, which is exactly why the
- *   router (not this script) decides.
  * - PROMPT AUTHORING. Inputs only. `agents/design-reviewer.md`,
  *   `agents/compliance-auditor.md`, `agents/accessibility-tester.md` and
  *   `agents/penetration-tester.md` each own their procedure and their output contract, and
@@ -872,12 +862,8 @@ function pentestPrompt(appUrl) {
   ].join("\n");
 }
 
-// Opts builders. Each spreads `routing?.[laneName] ?? {}` FIRST so the caller-side router's
-// model/effort decision wins; when routing carries no entry for a lane, `model`/`effort` stay
-// OMITTED entirely — omitted means inherit the session model (see ZERO JUDGMENT above), never
-// a guessed default. `label`, `phase` and `schema` are always set; `agentType` is set for the
-// four agent lanes and deliberately absent for devex, which is a general subagent that loads
-// its own skill.
+// Opts builders. A lane with no `routing` entry gets no `model` or `effort`, so its agent file's values
+// apply. The devex lane is a general subagent that loads its own skill, so its default is here.
 function agentOpts(laneName, agentType, phaseTitle, schema) {
   return {
     ...(routing?.[laneName] ?? {}),
@@ -890,6 +876,8 @@ function agentOpts(laneName, agentType, phaseTitle, schema) {
 
 function devexOpts() {
   return {
+    model: "opus",
+    effort: "medium",
     ...(routing?.["devex-review"] ?? {}),
     label: `final-gate:${milestone}:devex-review`,
     phase: PHASE_LANES,
@@ -909,12 +897,7 @@ const waveLanes = [];
 waveLanes.push({
   name: "security-gate",
   // ONE thunk that runs the whole child fan-out. `securityGateArgs` goes through verbatim,
-  // with exactly one addition: this run's own `routing` (keyed by lane name, including the
-  // child's own `security-auditor` key) is forwarded to the child workflow's args, guarded
-  // with `?? {}` so a caller with no routing data at all still passes an empty object
-  // rather than `undefined`. The child script (security-gate.workflow.mjs) looks up its own
-  // `security-auditor` key inside whatever `routing` object it receives, same as any other
-  // Surface B script — nothing is rekeyed or re-derived here.
+  // with one addition: this run's own `routing`, in which the child looks up `security-auditor`.
   run: () => workflow({ scriptPath: securityGateScriptPath }, { ...securityGateArgs, routing: routing ?? {} }),
   // The child carries its own meta.phases, its own per-auditor labels and its own
   // coverage-gap logging; nothing about it is re-stated or re-derived here. No `label`/`phase`

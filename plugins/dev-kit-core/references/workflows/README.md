@@ -83,11 +83,10 @@ fails any line as unfinished, not stylistically different:
 - **The thunk layer** — `parallel(units.map((u) => () => agent(prompt(u), opts(u))))`.
   Thunks, not already-invoked promises, so `parallel()` controls concurrency and its
   barrier semantics hold.
-- **An opts builder that omits absent `model`/`effort`/`agentType` — and consumes
-  `args.routing` when present — rather than defaulting them; an absent `model` still means
-  "inherit the session model."** Every script's args pseudo-type documents
-  `routing?: {role: {model?, effort?}}`, decided caller-side by
-  `model-route.mjs` per `references/model-routing.md`.
+- **An opts builder that spreads `args.routing?.[role]`** and otherwise passes no `model` or
+  `effort` for a named agent, so the values in its agent file apply. A role with no agent file
+  gets a default in the script, placed before the spread
+  (`references/model-routing.md`). `agentType` is omitted when absent.
 - **`label` and `phase` on every dispatched call** — every agent in every wave/fan-out is
   individually identifiable in the progress display and in the return value.
 - **`COVERAGE GAP` logging for every dropped unit** — a unit whose agent returned nothing
@@ -122,9 +121,6 @@ themselves back into the source branch — real concurrent git writes that a sha
 cannot safely serve.
 
 ## 5. Script index
-
-The record of which inline fan-outs were converted into these scripts is in
-[`CONVERSIONS.md`](CONVERSIONS.md).
 
 All 24 `Workflow` scripts in the corpus, their owning asset (the file carrying the
 routing table that decides whether a run reaches this script), and what each fans out

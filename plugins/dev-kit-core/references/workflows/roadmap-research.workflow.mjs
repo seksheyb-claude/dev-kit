@@ -37,13 +37,9 @@
  *   roadmapperAgentType    string   optional. Default "roadmapper". See AGENT RESOLUTION
  *                                  below.
  *   routing                object   optional. `{ 'project-researcher': {model?, effort?},
- *                                  'research-synthesizer': {model?, effort?}, roadmapper:
- *                                  {model?, effort?} }` — decided caller-side by
- *                                  `model-route.mjs --batch` and forwarded
- *                                  verbatim. Each opts builder spreads its key's entry
- *                                  before setting `agentType`; a missing key or a missing
- *                                  `routing` arg leaves `model`/`effort` absent entirely
- *                                  (inherit the session model), never defaulted.
+ *                                  'research-synthesizer': {…}, roadmapper: {…} }`, only for a
+ *                                  role that differs from its agent file's defaults
+ *                                  (references/model-routing.md).
  *
  * ── ZERO JUDGMENT LIVES HERE ─────────────────────────────────────────────────────────
  * Every decision that shapes the research itself — which axes matter for this milestone,
@@ -54,9 +50,7 @@
  * sequences three barriers (fan-out, then two solo dispatches) and reports what came back.
  * `axes` filtering below is a validity check against the fixed 4-name roster, not a
  * judgment call about which axes are worth researching — that call already happened before
- * this script was invoked. Model/effort routing is decided caller-side by
- * `model-route.mjs` and arrives as `args.routing` data — this script never picks a model
- * or effort itself.
+ * this script was invoked.
  *
  * ── NO WORKTREE ISOLATION ────────────────────────────────────────────────────────────
  * None of this workflow's dispatches — up to 4 researchers, then 1 synthesizer, then 1

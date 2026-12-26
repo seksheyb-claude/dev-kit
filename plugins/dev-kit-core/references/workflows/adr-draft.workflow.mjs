@@ -54,12 +54,9 @@
  *
  * Returns: { drafted, blocked, dropped, totals } — see the bottom of this file.
  *
- * MODEL/EFFORT ROUTING (Surface B). model/effort routing is decided caller-side by
- * `model-route.mjs` and arrives as `args.routing` data — this script never
- * picks a model or effort itself. `args.routing?.['adr-drafter']` (optional `{model, effort}`)
- * is spread into every drafting agent's opts before the always-set `label`/`phase`/`schema`
- * keys; an absent `routing` or an absent `adr-drafter` entry leaves both keys absent, which
- * means inherit — never a guessed default.
+ * MODEL AND EFFORT. The drafting agent has no agent file, so this script holds its default, sonnet / medium.
+ * `args.routing?.['adr-drafter']` (optional `{model?, effort?}`) overrides it
+ * (references/model-routing.md).
  */
 
 export const meta = {
@@ -129,6 +126,8 @@ log(`Drafting ${adrs.length} ADR(s) in parallel: ${adrs.map((a) => `${a.nnnn}-${
 const raw = await parallel(
   adrs.map((adrItem) => () =>
     agent(adrItem.prompt, {
+      model: "sonnet",
+      effort: "medium",
       ...(args.routing?.["adr-drafter"] ?? {}),
       label: `adr:${adrItem.nnnn}`,
       phase: "ADR drafting",

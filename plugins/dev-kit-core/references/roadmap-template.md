@@ -112,7 +112,7 @@ Phases execute in numeric order: 2 → 2.1 → 2.2 → 3 → 3.1 → 4
 **Initial planning (v1.0):**
 - Phase count depends on granularity setting (coarse: 3-5, standard: 5-8, fine: 8-12)
 - Each phase delivers something coherent
-- Phases can have 1+ plans (split if >3 tasks or multiple subsystems)
+- Phases can have 1+ plans
 - Plans use naming: {phase}-{plan}-PLAN.md (e.g., 01-02-PLAN.md)
 - No time estimates (this isn't enterprise PM)
 - Progress table updated by execute workflow
@@ -122,6 +122,15 @@ Phases execute in numeric order: 2 → 2.1 → 2.2 → 3 → 3.1 → 4
 - `high`: authentication, payments, data migration, secrets, new architecture, or hard to undo
 - `small`: a few files, no sensitive path, easy to undo
 - `normal`: everything else
+
+**Both phase forms are required:** the checklist under `## Phases` and a `### Phase N: Name` section
+under `## Phase Details`. Phase lookups read the headings, not the checklist.
+
+**UI hint:** when a phase builds user interface (screen, page, form, component, layout, styling,
+navigation), add `**UI hint**: yes` after `**Plans**`. Leave the line out otherwise; never write `no`.
+
+**Mode:** add `**Mode:** mvp` to a phase only when the operator asks for MVP mode. Its goal is then a
+user story: `As a [role], I want to [capability], so that [outcome].`
 
 **Success criteria:**
 - 2-5 observable behaviors per phase (from user's perspective)
@@ -149,76 +158,9 @@ Phases execute in numeric order: 2 → 2.1 → 2.2 → 3 → 3.1 → 4
 - `Deferred` - Pushed to later (with reason)
 </status_values>
 
-## New Milestone Roadmap (After v1.0 Ships)
+## Later milestones
 
-Each milestone owns its own `ROADMAP.md` at `docs/milestones/<M>/ROADMAP.md`. v1.0's
-roadmap stays put at `docs/milestones/v1/ROADMAP.md`, untouched and unarchived. Starting
-v1.1 means creating a brand-new file at `docs/milestones/v1.1/ROADMAP.md` that covers only
-v1.1's phases — it does not repeat or collapse v1.0's:
-
-```markdown
-# Roadmap: [Project Name] — v1.1 [Name]
-
-## Overview
-
-[One paragraph: what this milestone delivers, building on the prior milestone]
-
-## Phases
-
-**Phase Numbering:**
-- Integer phases (1, 2, 3): Planned milestone work
-- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
-
-Numbering restarts at 1 for this milestone — see Notes below.
-
-- [ ] **Phase 1: [Name]** - [One-line description]
-- [ ] **Phase 2: [Name]** - [One-line description]
-
-## Phase Details
-
-### Phase 1: [Name]
-**Goal**: [What this phase delivers]
-**Depends on**: Nothing (first phase of this milestone)
-**Risk:** [small | normal | high] — [reason]
-**Requirements**: [REQ-01, REQ-02]
-**Success Criteria** (what must be TRUE):
-  1. [Observable behavior from user perspective]
-**Plans**: [Number of plans]
-
-Plans:
-- [ ] 01-01: [Brief description]
-
-### Phase 2: [Name]
-**Goal**: [What this phase delivers]
-**Depends on**: Phase 1
-**Risk:** [small | normal | high] — [reason]
-**Requirements**: [REQ-03, REQ-04]
-**Success Criteria** (what must be TRUE):
-  1. [Observable behavior from user perspective]
-**Plans**: [Number of plans]
-
-Plans:
-- [ ] 02-01: [Brief description]
-- [ ] 02-02: [Brief description]
-
-[... remaining phases for this milestone ...]
-
-## Progress
-
-| Phase | Plans Complete | Status | Completed |
-|-------|----------------|--------|-----------|
-| 1. [Name] | 0/1 | Not started | - |
-| 2. [Name] | 0/2 | Not started | - |
-```
-
-**Notes:**
-- Phase numbering restarts at 01 for each new milestone. Paths are already namespaced by
-  `<M>` (`docs/milestones/<M>/phases/<NN>-<slug>/`), so there's no collision risk, and each
-  milestone's roadmap reads cleanly on its own instead of accumulating dozens of phases.
-- Cross-milestone history lives in the milestone directories themselves, not in this file —
-  the prior milestone's phases, plans, and progress stay exactly where they were, at its own
-  `docs/milestones/<prior-M>/ROADMAP.md`. Nothing gets copied forward or collapsed.
-- `REQUIREMENTS.md` and `RETROSPECTIVE.md` are likewise one-per-milestone, living alongside
-  `ROADMAP.md` under `docs/milestones/<M>/`.
-- US-xxx IDs (when specs use the Theme→Pillar→US-xxx hierarchy) are the one thing that keeps
-  climbing across milestones — see the guidelines above.
+Each milestone owns `docs/milestones/<M>/ROADMAP.md`, in the format above, covering only its own
+phases. Title it `# Roadmap: [Project Name] — v1.1 [Name]`. Phase numbering restarts at 1; earlier
+roadmaps stay where they are, and nothing is copied forward. `REQUIREMENTS.md` and
+`RETROSPECTIVE.md` are also one per milestone, beside it.

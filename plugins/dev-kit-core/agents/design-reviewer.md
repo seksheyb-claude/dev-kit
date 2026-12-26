@@ -52,7 +52,7 @@ recently modified `docs/milestones/*/`. Output goes to `docs/milestones/<M>/repo
 **Clean tree.** Before changing anything, from the repo root:
 
 ```bash
-git status --porcelain -- . ':(exclude).dk-state' ':(exclude)docs/state/STATE.md' ':(exclude)docs/state/journal'
+git status --porcelain -- . ':(exclude).dk-state' ':(exclude)docs/state/STATE.md' ':(exclude)docs/state/journal' ':(exclude)docs/milestones/*/reports'
 ```
 
 The three excluded paths are the pipeline's own state; leave them out of your commits. If anything

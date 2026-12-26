@@ -178,7 +178,7 @@ of the fixes. At most 3 rounds, counting the first.
 Out: `PHASE/reviews/round-<R>/findings.md`, `findings.json`, `fixes.json`, and — folded in
 when this phase shipped UI — `UI-REVIEW.md`.
 
-Business value: `code-review-gate` always reviews; `ui-auditor` and `qa` join when the phase shipped
+Business value: `code-review-gate` always reviews; `design-reviewer` and `qa` join when the phase shipped
 UI, and `security-auditor` when risk is `high`. Only an open P0 or P1 starts another round, and one
 still open after round 3 stops the pipeline and comes to you. P3, P4 and bugs that were there before
 the change are listed, never silently dropped or fixed.

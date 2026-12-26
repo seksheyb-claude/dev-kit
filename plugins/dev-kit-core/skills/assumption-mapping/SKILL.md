@@ -14,114 +14,56 @@ metadata:
 
 # Assumption Mapping
 
-Risk-driven product validation methodology. Surface the hidden assumptions baked into any product idea and prioritize which ones to test first — before wasting engineering effort building on a shaky foundation.
+Find what must be true for the idea to succeed, and which of those to test before engineering effort goes in.
 
-## The 4 Risk Categories (VUBF)
+## Categories (VUBF)
 
-### Value Risk
-Will customers want this? Will it solve a real problem?
-- "Users will pay for this"
-- "This solves a problem users actually have"
-- "Users will switch from their current solution"
+- **Value**: will customers want it?
+- **Usability**: can they work out how to use it?
+- **Business viability**: can it sustain a business (cost, pricing, who buys)?
+- **Feasibility**: can we build it (data, latency, team, timeline)?
 
-### Usability Risk
-Can customers figure out how to use it?
-- "Users will understand the onboarding"
-- "The interface is intuitive without training"
-- "Users can complete the core task in under 2 minutes"
+## Scoring and ranking
 
-### Business Viability Risk
-Can we build a sustainable business around this?
-- "Our CAC will be below $X"
-- "Enterprises will buy this, not just use the free tier"
-- "The margin after infrastructure costs is positive"
+Score each assumption for importance to success and for the evidence we have now, each H/M/L.
 
-### Feasibility Risk
-Can we actually build it?
-- "We can get the data we need"
-- "The latency will be acceptable"
-- "We can build this with our current team in the timeline"
+| Importance | Evidence | Action |
+|---|---|---|
+| High | Weak | Test immediately |
+| Low | Weak | Test eventually |
+| High | Strong | Monitor |
+| Low | Strong | Ignore for now |
 
-## Prioritization Grid
-
-Map each assumption on 2 axes:
-- **X-axis**: Importance to the idea succeeding (Low -> High)
-- **Y-axis**: Evidence we have right now (Strong -> Weak)
-
-| Quadrant | Action |
-|---|---|
-| High importance + Weak evidence | **Test immediately** — highest priority |
-| Low importance + Weak evidence | Test eventually |
-| High importance + Strong evidence | Monitor |
-| Low importance + Strong evidence | Ignore for now |
-
-## For Each Priority Assumption, Define
-
-1. The assumption stated clearly
-2. The riskiest version of this assumption
-3. The cheapest/fastest experiment to test it
-4. What "validated" looks like (success metric)
-5. What "invalidated" means for the product direction
-
-## Assumption Extraction Process
-
-When given a product idea or feature:
-1. Ask: What must be true for this to succeed?
-2. Extract assumptions across all 4 VUBF categories
-3. Score each: Importance (H/M/L) x Evidence (H/M/L)
-4. Rank and identify the top 3-5 to test first
-5. Suggest the cheapest experiment for each
+Pick the top 3 to 5. For each give the assumption, its riskiest form, the cheapest experiment, the metric that means validated, and what invalidation means for the product.
 
 ## Parallel Extraction
 
-Step 2 of that process is four independent passes over the same input — the VUBF categories share
-no evidence and no ordering between them. For a spec longer than about a page, dispatch one
-subagent per category in a single message, each returning its assumptions with an importance
-score, an evidence score, and the source backing each score.
+For a spec longer than about a page, extract the four categories in parallel; for a single feature or short spec, do it inline.
 
-| VUBF categories | Dispatch |
-| --- | --- |
-| All 4 categories (the normal case) | **Workflow script — mandatory.** `Workflow({ scriptPath: "<dev-kit-core>/references/workflows/assumption-map.workflow.mjs", args: { categories } })` |
-| Fewer than 4 (re-running 1-3 dropped categories) | Plain inline `Agent` call per category — a Workflow for a partial roster is refused by the script |
+| Categories | Dispatch |
+|---|---|
+| All 4 | The Workflow below, mandatory |
+| Re-running 1 to 3 dropped ones | One inline `Agent` call each; the script refuses a partial set |
 
-Render each category's complete extraction prompt yourself, in this turn, before dispatching —
-the workflow script performs no judgment and carries no VUBF definitions or scoring rubric of its
-own, only whatever prompt text you hand it per category. Every rendered prompt must also end by
-requiring this exact JSON return shape: `{ assumptions: [{ assumption, importance: "H"|"M"|"L",
-evidence: "H"|"M"|"L", source }] }` — single-letter H/M/L scores under these exact key names,
-never "High"/"Medium"/"Low" or a different nesting:
+Write each category's full extraction prompt yourself; the script holds no definitions or rubric. Each prompt must require this exact JSON, with single letters: `{ assumptions: [{ assumption, importance: "H"|"M"|"L", evidence: "H"|"M"|"L", source }] }`.
 
 Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md.
 
 ```js
 Workflow({ scriptPath: "<dev-kit-core>/references/workflows/assumption-map.workflow.mjs", args: {
   categories: [
-    { key: "value", prompt: "<your rendered Value Risk extraction prompt>" },
-    { key: "usability", prompt: "<your rendered Usability Risk extraction prompt>" },
-    { key: "business", prompt: "<your rendered Business Viability Risk extraction prompt>" },
-    { key: "feasibility", prompt: "<your rendered Feasibility Risk extraction prompt>" },
+    { key: "value", prompt: "..." },
+    { key: "usability", prompt: "..." },
+    { key: "business", prompt: "..." },
+    { key: "feasibility", prompt: "..." },
   ],
 } })
 ```
 
-`scriptPath` resolves `<dev-kit-core>` by running the bare command `dev-kit-core-root` and substituting its output; a dead run resumes via
-`Workflow({ scriptPath, resumeFromRunId: "<runId>" })`. The roster is fixed at exactly these 4
-keys — the script throws on a missing, duplicate, or unknown key rather than running a partial
-VUBF pass. Re-running any subset of dropped categories (per the workflow's `missingCategories`
-return) is the "Fewer than 4" inline row above, never another Workflow call.
+`dev-kit-core-root` prints `<dev-kit-core>`. Resume a dead run with `Workflow({ scriptPath, resumeFromRunId: "<runId>" })`; re-run any `missingCategories` inline.
 
-Scoring stays per-category; **ranking does not**. The prioritization grid is a barrier: every
-category must be back before any assumption can be ranked against the others, because "riskiest"
-is a claim across the whole set, not within one quadrant. Never let a subagent return a top-3.
-Fold the workflow's returned `categories` yourself and run the grid in this turn — the workflow
-return is not pre-ranked.
+Rank only after all four are back, in this turn: "riskiest" is a claim across the whole set, so no subagent returns a top 3.
 
-Keep the extraction inline for a single feature or a short spec — four dispatches cost more than
-the pass they replace.
+## Output
 
-## Output Format
-
-Deliver:
-- Assumption table: Assumption | Category | Importance | Evidence | Priority
-- Top 3-5 assumptions to test with specific experiment suggestions
-- Decision rules: what result validates vs. invalidates each assumption
+A table (Assumption, Category, Importance, Evidence, Priority), then the top 3 to 5 with their experiments and decision rules.

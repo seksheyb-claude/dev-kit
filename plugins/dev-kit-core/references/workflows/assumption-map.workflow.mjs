@@ -86,7 +86,7 @@ const KNOWN_KEYS = ["value", "usability", "business", "feasibility"];
 // Mirrors SKILL.md's §Parallel Extraction contract field for field: "each returning its
 // assumptions with an importance score, an evidence score, and the source backing each
 // score." `importance`/`evidence` reuse the Prioritization Grid's own H/M/L vocabulary
-// (SKILL.md's "Score each: Importance (H/M/L) x Evidence (H/M/L)"). `additionalProperties`
+// (SKILL.md scores each H/M/L). `additionalProperties`
 // left open so a stray extra key never costs the whole category's extraction.
 const ASSUMPTION_SCHEMA = {
   type: "object",

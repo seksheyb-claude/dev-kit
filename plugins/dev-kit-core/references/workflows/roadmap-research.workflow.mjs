@@ -57,10 +57,10 @@
  * None of this workflow's dispatches — up to 4 researchers, then 1 synthesizer, then 1
  * roadmapper — use `isolation:'worktree'`. No member ever commits concurrently with
  * another: the 4 researchers each write exactly one file at a distinct axis-mapped path and
- * explicitly do NOT commit (`project-researcher.md` Step 6 — "DO NOT commit. Orchestrator
- * commits after all complete" — here that committer is the synthesizer, not this script);
+ * explicitly do NOT commit (`project-researcher.md` leaves the commit
+ * to the synthesizer, not this script);
  * the synthesizer runs alone, as a single dispatch, only after the fan-out barrier closes,
- * and is the one agent in this whole run that commits (`research-synthesizer.md` Step 7);
+ * and is the one agent in this whole run that commits (`research-synthesizer.md`);
  * the roadmapper runs alone, as a single dispatch, only after the synthesizer has already
  * returned. With no two dispatches ever writing or committing at the same time, a worktree
  * per dispatch would only add ~200-500ms and disk cost with no concurrent-mutation hazard to
@@ -97,7 +97,7 @@ export const meta = {
   ],
 };
 
-// The fixed 4-axis roster, read from `agents/project-researcher.md`'s own Step 2 table
+// The fixed 4-axis roster, read from `agents/project-researcher.md`'s own axis table
 // (assigned_axis -> output file). This script does not decide which axes matter — it only
 // validates the caller's `axes` input against this fixed roster, exactly as
 // `plan-review.workflow.mjs` validates `lenses` against `LENS_SKILL`.
@@ -111,7 +111,7 @@ const ALL_AXES = ["stack", "features", "architecture", "pitfalls"];
 
 // Condensed mirror of `project-researcher.md`'s "## RESEARCH COMPLETE" structured return:
 // `axis` is that return's **Axis** field, `filePath` is the single row this dispatch owns
-// under **Files Created** (exactly one file per axis, per Step 5's "one rule"), `summary`
+// under **Files Created** (exactly one file per axis, per its "Which file you write" section), `summary`
 // condenses **Key Findings** + **Roadmap Implications** into one field for the synthesizer
 // prompt below. additionalProperties left open: a stray extra key from a researcher must
 // not cost the whole axis.
@@ -126,9 +126,9 @@ const RESEARCHER_RESULT_SCHEMA = {
 };
 
 // Mirrors `research-synthesizer.md`'s "## SYNTHESIS COMPLETE" structured return:
-// `summaryPath` is that return's **Output** line, `committed` reflects Step 7 ("Commit All
-// Research" — researchers write but do not commit, the synthesizer commits everything) and
-// the return's own "SUMMARY.md committed" confirmation line, `implicationsCount` is the
+// `summaryPath` is that return's **Output** line, `committed` is its **Committed:** line
+// (researchers write but do not commit, the synthesizer commits everything),
+// `implicationsCount` is the
 // "Suggested phases: N" count under **Roadmap Implications**.
 const SYNTHESIZER_RESULT_SCHEMA = {
   type: "object",
@@ -203,8 +203,8 @@ function researcherPrompt(axis) {
   if (researchDir) lines.push(`- output directory override: ${researchDir}`);
   lines.push(
     "",
-    `Write exactly one file — ${AXIS_FILE[axis]}, the file your axis maps to per your own Step 2 — following ` +
-      "your own Procedure and output template at full depth. Do NOT commit: the research-synthesizer commits " +
+    `Write exactly one file — ${AXIS_FILE[axis]}, the file your axis maps to — following ` +
+      "your own instructions at full depth. Do NOT commit: the research-synthesizer commits " +
       "every research file together once all axes have returned. You are non-interactive: never wait for a user.",
     "",
     "Return exactly: axis (this dispatch's assigned_axis), filePath (the one file you wrote), and summary " +
@@ -278,11 +278,11 @@ function synthesizerPrompt() {
   }
   lines.push(
     "",
-    "Follow your own Procedure and output template at full depth, including committing every research file " +
-      "listed above (your Step 7 — the researchers wrote but did not commit). You are non-interactive: never " +
+    "Follow your own instructions at full depth, including committing every research file " +
+      "listed above (the researchers wrote but did not commit). You are non-interactive: never " +
       "wait for a user.",
     "",
-    "Return exactly: summaryPath (where you wrote SUMMARY.md), committed (true only if your Step 7 commit " +
+    "Return exactly: summaryPath (where you wrote SUMMARY.md), committed (true only if your commit " +
       "actually succeeded), implicationsCount (the number of suggested phases under Roadmap Implications).",
   );
   return lines.join("\n");
@@ -310,7 +310,7 @@ if (!summary) {
 phase("Roadmap");
 log(`Splitting milestone ${milestone} into phases from ${summary.summaryPath}.`);
 
-// Inputs only — `roadmapper.md` owns Path Derivation, phase identification, goal-backward
+// Inputs only — `roadmapper.md` owns its inputs, phase rules,
 // success criteria, coverage validation, and ROADMAP.md/STATE.md/REQUIREMENTS.md.
 function roadmapperPrompt() {
   return [
@@ -320,9 +320,9 @@ function roadmapperPrompt() {
     `- milestone: ${milestone}`,
     `- research summary: ${summary.summaryPath}`,
     "",
-    "Follow your own Procedure and output format at full depth — Path Derivation, phase identification, " +
-      "goal-backward success criteria, 100% requirement coverage, the Vertical-Slice Gate, and writing " +
-      "ROADMAP.md / STATE.md / REQUIREMENTS.md. You are non-interactive: return the roadmap draft; operator " +
+    "Follow your own instructions at full depth: requirement coverage, vertical slices, the roadmap " +
+      "template, and writing " +
+      "ROADMAP.md / STATE.md / REQUIREMENTS.md. You are non-interactive: return the roadmap; operator " +
       "approval happens in the caller's turn, not yours.",
     "",
     "Return exactly: roadmapPath (where you wrote ROADMAP.md), phaseCount (number of phases), " +

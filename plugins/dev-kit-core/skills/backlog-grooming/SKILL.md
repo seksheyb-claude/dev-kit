@@ -32,7 +32,7 @@ Archive or delete stories with no action for over 90 days, merge duplicates, fla
 
 ### Part 2: Story Refinement
 
-For each of the top 5 to 8 candidate stories: check it is understandable, make the acceptance criteria specific and testable, list open questions, find dependencies, and estimate (Fibonacci story points, 13 or more means split it; or t-shirt sizes for rough roadmap work).
+For each of the top 5-8 candidate stories: check it is understandable, make the acceptance criteria specific and testable, list open questions, find dependencies, and estimate (Fibonacci story points, 13 or more means split it; or t-shirt sizes for rough roadmap work).
 
 ### Part 3: Priority Review
 

@@ -7,14 +7,13 @@
  * pattern-mapper's artifact pointer.
  *
  * Invoked by `plugins/dk/commands/discover/research.md` after discovery wave 1 has run
- * (four codebase-mappers, the assumptions-analyzer, the phase-researcher). Wave 1 is what
+ * (`discovery-map.workflow.mjs`, sized by the phase's risk). Wave 1 is what
  * leaves the gray areas open; this script never discovers them.
  *
- * ALWAYS a Workflow when there is at least one open gray area: advisors + pattern-mapper
- * is 2 or more units by construction. With ZERO open gray areas there is nothing to fan
- * out — the caller dispatches `pattern-mapper` alone as a plain inline Agent call, because
- * a Workflow for one agent is pure overhead. That branch never reaches this file, and the
- * validation below rejects it rather than quietly running a one-agent workflow.
+ * The pattern-mapper runs on a high-risk phase and is left out below that (`patternMapper:
+ * false`). This script needs 2 or more units: one gray area plus the pattern-mapper, or two
+ * gray areas without it. A single unit is the caller's plain inline Agent call, because a
+ * Workflow for one agent is pure overhead; the validation below rejects it.
  *
  * -----------------------------------------------------------------------------
  * ARGS CONTRACT
@@ -33,6 +32,9 @@
  *                          of generic.
  * phase            string  REQUIRED. The phase identifier (`NN`, e.g. "03"). Used in labels
  *                          and passed to `pattern-mapper`, which derives its own PHASE_DIR.
+ * patternMapper    boolean optional, default true. False leaves the pattern-mapper out by
+ *                          design; the return then says `patternMapperDispatched: false`
+ *                          and no coverage gap is logged.
  * calibrationTier  string  optional, default "standard". One of `full_maturity`,
  *                          `standard`, `minimal_decisive` — the tier CLAUDE.md's Discovery
  *                          Calibration section declares. The default is MECHANICAL, not a
@@ -121,9 +123,9 @@
  * RETURNS
  * -----------------------------------------------------------------------------
  * { phase, calibrationTier, dispatchedGrayAreas, advisorTables, unresolvedGrayAreas,
- *   patterns } — see the bottom of this file. `advisorTables` is the fold-in worklist,
+ *   patternMapperDispatched, patterns } — see the bottom of this file. `advisorTables` is the fold-in worklist,
  * `unresolvedGrayAreas` is the still-open-decision list, and `patterns` is null when the
- * pattern-mapper did not come back at all.
+ * pattern-mapper did not come back at all, or was not dispatched.
  *
  * MODEL/EFFORT ROUTING (Surface B). model/effort routing is decided caller-side by
  * `model-route.mjs` and arrives as `args.routing` data — this script never
@@ -137,13 +139,13 @@
 export const meta = {
   name: "discovery-research",
   description:
-    "Discovery wave 2: one advisor-researcher per pre-selected gray area (max 5) plus the pattern-mapper, in one parallel fan-out. Advisor tables return via schema for the caller to fold.",
+    "Discovery wave 2: one advisor-researcher per pre-selected gray area (max 5), plus the pattern-mapper on a high-risk phase, in one parallel fan-out. Advisor tables return via schema for the caller to fold.",
   whenToUse:
-    "Called by the discovery research step when wave 1 left 1 or more gray-area decisions open — advisors plus the pattern-mapper is always 2 or more units, so that case is always a Workflow. With zero open gray areas there is nothing to fan out: dispatch the pattern-mapper alone as a plain inline Agent call instead.",
+    "Called by the discovery research step when the advisors and the pattern-mapper together come to 2 or more units. A single unit is a plain inline Agent call instead.",
   phases: [
     {
       title: "Research fan-out",
-      detail: "up to 5 advisor-researchers + the pattern-mapper, in parallel",
+      detail: "up to 5 advisor-researchers, plus the pattern-mapper when rostered, in parallel",
     },
   ],
 };
@@ -215,6 +217,7 @@ const {
   projectContext,
   phase: phaseId,
   calibrationTier: rawTier,
+  patternMapper: withPatternMapper = true,
 } = args;
 
 // Fail loudly and early rather than dispatching agents against a malformed contract.
@@ -231,6 +234,14 @@ if (rawGrayAreas.length === 0) {
 if (rawGrayAreas.length > 5) {
   throw new Error(
     `discovery-research: ${rawGrayAreas.length} gray areas passed; the cap is 5 advisor-researchers per wave. This script will NOT pick which 5 — truncating here would hide a real unresearched decision behind a wave that looks complete. Keep the 5 with the highest blast radius (architecture/security/payments/auth first, then whatever a wrong call is most expensive to unwind), fold the remainder into ONE combined advisor covering them together, or defer them to a follow-up wave, then call again.`,
+  );
+}
+if (typeof withPatternMapper !== "boolean") {
+  throw new Error("discovery-research: `patternMapper` must be true or false when passed.");
+}
+if (!withPatternMapper && rawGrayAreas.length < 2) {
+  throw new Error(
+    "discovery-research: one gray area and no pattern-mapper is a single unit — dispatch that advisor-researcher as a plain inline Agent call; a Workflow for one agent is pure overhead.",
   );
 }
 const malformed = rawGrayAreas.filter((g) => !g || !g.name || !g.description);
@@ -346,7 +357,7 @@ phase(PHASE_TITLE);
 log(
   `discovery-research phase ${phaseId}: ${grayAreas.length} advisor-researcher(s) at tier ${calibrationTier} — ${grayAreas
     .map((g) => g.name)
-    .join(", ")} — plus the pattern-mapper, all in one fan-out. Advisors write nothing; the pattern-mapper is the only writer.`,
+    .join(", ")} — ${withPatternMapper ? "plus the pattern-mapper, the only writer" : "no pattern-mapper at this risk level"}, all in one fan-out. Advisors write nothing.`,
 );
 
 // Thunks, never live promises. `parallel()` is the barrier for the whole wave and never
@@ -355,7 +366,7 @@ log(
 // every advisor: it reads wave 1's artifacts and the codebase, not their tables.
 const results = await parallel([
   ...grayAreas.map((area) => () => agent(advisorPrompt(area), advisorOpts(area))),
-  () => agent(patternPrompt(), patternOpts()),
+  ...(withPatternMapper ? [() => agent(patternPrompt(), patternOpts())] : []),
 ]);
 
 const advisorResults = results.slice(0, grayAreas.length);
@@ -386,7 +397,9 @@ advisorResults.forEach((result, i) => {
   }
 });
 
-if (!patternResult) {
+if (!withPatternMapper) {
+  // Left out by the caller, not dropped: nothing to report as a gap.
+} else if (!patternResult) {
   log(
     `COVERAGE GAP: the pattern-mapper returned nothing for phase ${phaseId}. No PATTERNS.md was produced, so NOTHING in this phase has been mapped to an existing analog and planning has no analog excerpts to reference. Re-dispatch it before authoring plan actions — this is its own gap, separate from any gray area's.`,
   );
@@ -405,12 +418,12 @@ if (!patternResult) {
 // Everything failed: there is no wave to report on at all.
 if (advisorTables.length === 0 && !patternResult) {
   throw new Error(
-    `discovery-research: every unit failed — ${grayAreas.length} advisor-researcher(s) and the pattern-mapper all returned nothing. No gray area was researched and no PATTERNS.md exists; nothing was produced for this wave.`,
+    `discovery-research: every unit failed — ${grayAreas.length} advisor-researcher(s)${withPatternMapper ? " and the pattern-mapper" : ""} returned nothing. No gray area was researched; nothing was produced for this wave.`,
   );
 }
 
 log(
-  `Research fan-out complete: ${advisorTables.length}/${grayAreas.length} advisor table(s) returned, ${unresolvedGrayAreas.length} gray area(s) still open, pattern-mapper ${patternResult ? "returned" : "MISSING"}. Folding the tables into the phase's research/plan artifacts is the caller's next action — this script writes nothing.`,
+  `Research fan-out complete: ${advisorTables.length}/${grayAreas.length} advisor table(s) returned, ${unresolvedGrayAreas.length} gray area(s) still open, pattern-mapper ${!withPatternMapper ? "not dispatched" : patternResult ? "returned" : "MISSING"}. Folding the tables into the phase's research/plan artifacts is the caller's next action — this script writes nothing.`,
 );
 
 return {
@@ -426,7 +439,9 @@ return {
   // re-dispatch or explicitly record as unresolved — not an area that returned "no clear
   // winner", which would have come back as a table.
   unresolvedGrayAreas,
-  // null means the pattern-mapper never returned (see its coverage gap above). An object
+  // False when the caller left the pattern-mapper out; `patterns` is then null by design.
+  patternMapperDispatched: withPatternMapper,
+  // null with the flag above true means it never returned (see its coverage gap). An object
   // with an empty `patternsPath` is the different, non-fatal case: it ran and correctly
   // refused on empty upstream input. Both are "no PATTERNS.md", for opposite reasons.
   patterns: patternResult,

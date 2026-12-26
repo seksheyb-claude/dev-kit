@@ -29,6 +29,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 ### Phase 1: [Name]
 **Goal**: [What this phase delivers]
 **Depends on**: Nothing (first phase)
+**Risk:** [small | normal | high] — [reason]
 **Requirements**: [REQ-01, REQ-02, REQ-03]  <!-- brackets optional, parser handles both formats -->
 **Success Criteria** (what must be TRUE):
   1. [Observable behavior from user perspective]
@@ -44,6 +45,7 @@ Plans:
 ### Phase 2: [Name]
 **Goal**: [What this phase delivers]
 **Depends on**: Phase 1
+**Risk:** [small | normal | high] — [reason]
 **Requirements**: [REQ-04, REQ-05]
 **Success Criteria** (what must be TRUE):
   1. [Observable behavior from user perspective]
@@ -57,6 +59,7 @@ Plans:
 ### Phase 2.1: Critical Fix (INSERTED)
 **Goal**: [Urgent work inserted between phases]
 **Depends on**: Phase 2
+**Risk:** [small | normal | high] — [reason]
 **Success Criteria** (what must be TRUE):
   1. [What the fix achieves]
 **Plans**: 1 plan
@@ -67,6 +70,7 @@ Plans:
 ### Phase 3: [Name]
 **Goal**: [What this phase delivers]
 **Depends on**: Phase 2
+**Risk:** [small | normal | high] — [reason]
 **Requirements**: [REQ-06, REQ-07, REQ-08]
 **Success Criteria** (what must be TRUE):
   1. [Observable behavior from user perspective]
@@ -81,6 +85,7 @@ Plans:
 ### Phase 4: [Name]
 **Goal**: [What this phase delivers]
 **Depends on**: Phase 3
+**Risk:** [small | normal | high] — [reason]
 **Requirements**: [REQ-09, REQ-10]
 **Success Criteria** (what must be TRUE):
   1. [Observable behavior from user perspective]
@@ -112,6 +117,11 @@ Phases execute in numeric order: 2 → 2.1 → 2.2 → 3 → 3.1 → 4
 - No time estimates (this isn't enterprise PM)
 - Progress table updated by execute workflow
 - Plan count can be "TBD" initially, refined during planning
+
+**Risk:** one level per phase, never the bracketed list; the pipeline parses this line.
+- `high`: authentication, payments, data migration, secrets, new architecture, or hard to undo
+- `small`: a few files, no sensitive path, easy to undo
+- `normal`: everything else
 
 **Success criteria:**
 - 2-5 observable behaviors per phase (from user's perspective)
@@ -169,6 +179,7 @@ Numbering restarts at 1 for this milestone — see Notes below.
 ### Phase 1: [Name]
 **Goal**: [What this phase delivers]
 **Depends on**: Nothing (first phase of this milestone)
+**Risk:** [small | normal | high] — [reason]
 **Requirements**: [REQ-01, REQ-02]
 **Success Criteria** (what must be TRUE):
   1. [Observable behavior from user perspective]
@@ -180,6 +191,7 @@ Plans:
 ### Phase 2: [Name]
 **Goal**: [What this phase delivers]
 **Depends on**: Phase 1
+**Risk:** [small | normal | high] — [reason]
 **Requirements**: [REQ-03, REQ-04]
 **Success Criteria** (what must be TRUE):
   1. [Observable behavior from user perspective]

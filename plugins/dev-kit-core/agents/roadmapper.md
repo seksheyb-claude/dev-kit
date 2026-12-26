@@ -439,6 +439,7 @@ difference — the table and the coverage map are the same data.
 ### Phase 1: Name
 **Goal**: What this phase delivers
 **Depends on**: Nothing (first phase)
+**Risk:** normal — why this level
 **Requirements**: REQ-01, REQ-02
 **Success Criteria** (what must be TRUE):
   1. Observable behavior from user perspective
@@ -452,6 +453,17 @@ difference — the table and the coverage map are the same data.
 ```
 
 **The `### Phase X:` headers are parsed by downstream tools.** If you only write the summary checklist, phase lookups will fail.
+
+### Phase Risk
+
+Every phase entry carries one line, `**Risk:** <small|normal|high> — <reason>`, in exactly that
+form: the pipeline reads it to decide how much discovery, plan checking and review the phase gets.
+
+- `high`: authentication, payments, data migration, secrets, new architecture, or anything hard to undo.
+- `small`: a few files, no sensitive path, easy to undo.
+- `normal`: everything else.
+
+The operator can change the line afterwards; keep their value when you revise the roadmap.
 
 ### UI Phase Detection
 
@@ -472,6 +484,7 @@ Svelte, Next.js, Nuxt
 ### Phase 3: Dashboard & Analytics
 **Goal**: Users can view activity metrics and manage settings
 **Depends on**: Phase 2
+**Risk:** normal — several screens over existing data, no sensitive path
 **Requirements**: DASH-01, DASH-02
 **Success Criteria** (what must be TRUE):
   1. User can view a dashboard with key metrics

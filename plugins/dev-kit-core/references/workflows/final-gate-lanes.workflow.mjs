@@ -333,11 +333,11 @@ const DESIGN_REVIEW_SCHEMA = {
     },
     carriedForward: {
       type: "object",
-      required: ["flaggedByUiAuditor", "addedByThisPass"],
+      required: ["flaggedByPhaseReview", "addedByThisPass"],
       description:
-        "The Carried-Forward Human-Review Items section, kept as its two required subsections. They stay SEPARATE so an upstream ui-auditor under-flagging miss remains visible instead of being absorbed into one clean-looking list.",
+        "The Carried-Forward Human-Review Items section, kept as its two required subsections. They stay SEPARATE so an upstream under-flagging miss in a phase review remains visible instead of being absorbed into one clean-looking list.",
       properties: {
-        flaggedByUiAuditor: {
+        flaggedByPhaseReview: {
           type: "object",
           required: ["confirmed", "acceptable", "stillUndetermined"],
           properties: {
@@ -355,7 +355,7 @@ const DESIGN_REVIEW_SCHEMA = {
           type: "object",
           required: ["confirmed", "acceptable", "stillUndetermined"],
           description:
-            "Items this pass's own re-check surfaced that ui-auditor never flagged. Zero across all three is the explicit 're-check found no under-flagged candidates' answer, not silence.",
+            "Items this pass's own re-check surfaced that the phase reviews never flagged. Zero across all three is the explicit 're-check found no under-flagged candidates' answer, not silence.",
           properties: {
             confirmed: { type: "integer", minimum: 0 },
             acceptable: { type: "integer", minimum: 0 },
@@ -1012,11 +1012,11 @@ if (!security) {
 if (lanes.ui && !design) {
   deadLanes.push({ lane: "design-reviewer", reason: "no result returned (agent failed, was skipped, or its output failed schema validation)" });
   log(
-    "COVERAGE GAP: design-reviewer returned nothing. NOT covered for this milestone: the cross-page consistency pass, AI-slop detection, interaction feel, the design and AI-slop scores, the fix loop, and every carried-forward `## Needs Human Review` item the per-phase ui-auditor runs deferred to this pass. It also released no app URL, so the URL-consumer lanes below are skipped. Re-dispatch this lane (try the plugin-qualified type `dev-kit-core:design-reviewer` if the bare name failed to resolve).",
+    "COVERAGE GAP: design-reviewer returned nothing. NOT covered for this milestone: the cross-page consistency pass, AI-slop detection, interaction feel, the design and AI-slop scores, the fix loop, and every carried-forward `## Needs Human Review` item the phase reviews deferred to this pass. It also released no app URL, so the URL-consumer lanes below are skipped. Re-dispatch this lane (try the plugin-qualified type `dev-kit-core:design-reviewer` if the bare name failed to resolve).",
   );
 } else if (design) {
   const cf = design.carriedForward || {};
-  const flagged = cf.flaggedByUiAuditor || {};
+  const flagged = cf.flaggedByPhaseReview || {};
   const added = cf.addedByThisPass || {};
   const undetermined = (flagged.stillUndetermined || 0) + (added.stillUndetermined || 0);
   if (undetermined > 0) {

@@ -108,3 +108,26 @@ Accent reserved for: {explicit list — never "all interactive elements"}
 
 **Approval:** {pending / approved YYYY-MM-DD}
 ```
+
+---
+
+## Registry vetting
+
+Applies to every block from a registry other than shadcn's own, before it enters the contract and
+again after it is built. Read the source that would be installed:
+
+```bash
+npx shadcn view @<registry>/<block>      # a registry item URL also works
+```
+
+Flag network access (`fetch(`, `XMLHttpRequest`, `navigator.sendBeacon`), `process.env`, dynamic code
+(`eval(`, `Function(`), imports from an `http(s)` URL, and obfuscated names in unminified source. A
+flagged block goes in only after the operator has seen the flagged lines and approved.
+
+The **Safety Gate** column records what happened, never what is planned. One of:
+
+- `view passed — no flags — {date}`
+- `developer-approved after view — {date}`
+- `BLOCKED — developer declined after review`
+
+`npx shadcn add @<registry>/<block> --diff` shows how the installed copy differs from the registry.

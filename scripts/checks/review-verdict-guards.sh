@@ -83,14 +83,14 @@ const high = await verdict('high-risk phase, open threat', { round: 1, risk: 'hi
   { nextStep: 'fix_and_recheck', activeLenses: [S], cleanLenses: [G], risk: 'high' });
 await verdict('high-risk phase, unverified threat folded into zero', { round: 1, risk: 'high', roster: L(G, S) },
   { [G]: result(), [S]: result({}, { openThreats: 0, couldNotVerify: 2 }) }, { nextStep: 'rerun', indeterminateOpen: 2 });
-const ui = await verdict('UI phase, clean with items for design review', { round: 1, shippedUi: true, roster: L(G, 'ui-auditor', 'qa') },
-  { [G]: result(), qa: result(), 'ui-auditor': result({}, { needsHumanReview: 2 }) }, { nextStep: 'done' });
-await verdict('UI phase, app would not start', { round: 1, shippedUi: true, roster: L(G, 'ui-auditor', 'qa') },
-  { [G]: result(), qa: result({}, { indeterminate: 1 }), 'ui-auditor': result() }, { nextStep: 'rerun', activeLenses: ['qa'] });
+const ui = await verdict('UI phase, clean with items for design review', { round: 1, shippedUi: true, roster: L(G, 'design-reviewer', 'qa') },
+  { [G]: result(), qa: result(), 'design-reviewer': result({}, { needsHumanReview: 2 }) }, { nextStep: 'done' });
+await verdict('UI phase, app would not start', { round: 1, shippedUi: true, roster: L(G, 'design-reviewer', 'qa') },
+  { [G]: result(), qa: result({}, { indeterminate: 1 }), 'design-reviewer': result() }, { nextStep: 'rerun', activeLenses: ['qa'] });
 
 await rejects('a round 4', { round: 4, previousSha: 'x', roster: gate }, /round/);
 await rejects('a high-risk roster without security-auditor', { round: 1, risk: 'high', roster: gate }, /Missing: security-auditor/);
-await rejects('a UI roster without qa', { round: 1, shippedUi: true, roster: L(G, 'ui-auditor') }, /Missing: qa/);
+await rejects('a UI roster without qa', { round: 1, shippedUi: true, roster: L(G, 'design-reviewer') }, /Missing: qa/);
 await rejects('a roster without code-review-gate', { round: 1, roster: L(S) }, /Missing: code-review-gate/);
 await rejects('verifier as a reviewer', { round: 1, roster: L(G, 'verifier') }, /unknown lens/);
 await rejects('an unknown risk', { round: 1, risk: 'hgih', roster: gate }, /risk/);

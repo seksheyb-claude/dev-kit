@@ -252,4 +252,4 @@ its reason inline rather than asserting itself:
 The constraints that remain sequential do so for stated cause — shared-file writes,
 scanner fingerprint hazards, and real data dependencies.
 
-[1.0.0]: https://github.com/seksheyb/dev-kit/releases/tag/v1.0.0
+[1.0.0]: https://github.com/seksheyb-claude/dev-kit/releases/tag/v1.0.0

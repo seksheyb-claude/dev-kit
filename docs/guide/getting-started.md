@@ -22,7 +22,7 @@ orchestration layer.
 
 ```bash
 # in any Claude Code session
-/plugin marketplace add seksheyb/dev-kit
+/plugin marketplace add seksheyb-claude/dev-kit
 /plugin install dev-kit-core@dev-kit      # always
 /plugin install dev-kit-backend@dev-kit   # plus the lanes this project needs
 /plugin install dk@dev-kit                # at user level, always on — see below

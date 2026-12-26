@@ -24,17 +24,17 @@ report() { # <ok|fail> <name> [detail]
   fi
 }
 
-# fixture <name> [--no-state] [--off] [--no-vault] [--empty-vault] [--retrieve] → repo path
+# fixture <name> [--no-state] [--off] [--no-vault] [--empty-vault] [--index-only] → repo path
 fixture() {
   local name="$1"; shift
-  local dir="$WORK/repos/$name" state=1 flag="" vault=1 pages=1 retrieve=""
+  local dir="$WORK/repos/$name" state=1 flag="" vault=1 pages=1 index=""
   for a in "$@"; do
     case "$a" in
       --no-state) state="" ;;
       --off) flag=1 ;;
       --no-vault) vault="" ;;
       --empty-vault) pages="" ;;
-      --retrieve) retrieve=1 ;;
+      --index-only) pages=""; index=1 ;;
     esac
   done
   mkdir -p "$dir"
@@ -45,10 +45,7 @@ fixture() {
     [ -n "$pages" ] && printf -- '---\ntype: 1\nstatus: active\n---\n\nRedis over LISTEN/NOTIFY.\n' \
       > "$dir/wiki/session-store.md"
   fi
-  if [ -n "$retrieve" ]; then
-    mkdir -p "$dir/docs/state/wiki-tools/.vault-meta/bm25"
-    printf '{"docs":1}' > "$dir/docs/state/wiki-tools/.vault-meta/bm25/index.json"
-  fi
+  [ -n "$index" ] && printf '# Project vault\n' > "$dir/wiki/index.md"
   printf '%s' "$dir"
 }
 
@@ -80,13 +77,6 @@ assert_emits() { # <name> <payload> <substring>
   else report ok "$1"; fi
 }
 
-assert_lacks() { # <name> <payload> <substring>
-  run "$2"
-  if [ "$RC" -ne 0 ]; then report fail "$1" "expected exit 0, got $RC"
-  elif printf '%s' "$OUT" | grep -qF -- "$3"; then report fail "$1" "output should not contain '$3'"
-  else report ok "$1"; fi
-}
-
 # 1. Not a dk project — invariant 1.
 assert_silent "no .dk-state → silent, exit 0" "$(payload "$(fixture nostate --no-state)" s1)"
 
@@ -103,10 +93,13 @@ assert_silent "no wiki/ directory → silent, exit 0" \
 assert_silent "wiki/ exists but holds no notes yet → silent, exit 0" \
   "$(payload "$(fixture emptyvault --empty-vault)" s5)"
 
-# 5. Happy path, unprovisioned: the skill is the read path until setup-retrieve.sh has run.
+assert_silent "wiki/ holds only the scaffolded index → silent, exit 0" \
+  "$(payload "$(fixture indexonly --index-only)" s6)"
+
+# 5. Happy path.
 HAPPY="$(fixture happy)"
 assert_emits "first Glob with a populated vault → emits the hint" \
-  "$(payload "$HAPPY" sess-A)" "claude-obsidian:wiki-query"
+  "$(payload "$HAPPY" sess-A)" "dev-kit-core:vault-query"
 assert_emits "hint says what the vault holds that grep cannot find" \
   "$(payload "$HAPPY" sess-B)" "rejected"
 assert_emits "emitted envelope is a PreToolUse hookSpecificOutput" \
@@ -119,29 +112,7 @@ assert_silent "third call, same session, Grep instead of Glob → still silent" 
 
 # 7. The marker is per-session, so a new session (e.g. after /clear) gets told again.
 assert_emits "different session id → emits again" \
-  "$(payload "$HAPPY" sess-D)" "claude-obsidian:wiki-query"
-
-# 8. Provisioned: feature detection picks the chunk-level path and drops the skill fallback.
-# Naming both would leave the agent to guess, and the skill re-reads whole pages.
-PROV="$(fixture provisioned --retrieve)"
-assert_emits "provisioned vault names retrieve.py" \
-  "$(payload "$PROV" sess-E)" "docs/state/wiki-tools/scripts/retrieve.py"
-assert_lacks "provisioned vault drops the wiki-query fallback" \
-  "$(payload "$PROV" sess-F)" "claude-obsidian:wiki-query"
-
-# 9. Staleness. Drift is the normal state — the drain writes notes every session and the index
-# rebuilds on demand — and the failure is silent, so the hint has to name it.
-STALE="$(fixture stale --retrieve)"
-touch -d '2020-01-01' "$STALE/docs/state/wiki-tools/.vault-meta/bm25/index.json"
-assert_emits "a note newer than the index → hint says to rebuild" \
-  "$(payload "$STALE" sess-G)" "Re-run"
-assert_emits "stale hint still names the query command" \
-  "$(payload "$STALE" sess-H)" "retrieve.py"
-
-FRESH="$(fixture fresh --retrieve)"
-touch "$FRESH/docs/state/wiki-tools/.vault-meta/bm25/index.json"
-assert_lacks "an index newer than every note → no rebuild noise" \
-  "$(payload "$FRESH" sess-I)" "Re-run"
+  "$(payload "$HAPPY" sess-D)" "dev-kit-core:vault-query"
 
 # Bash searches. Current Claude Code searches through Bash on macOS/Linux/WSL.
 bash_payload() { # <cwd> <session_id> <command>

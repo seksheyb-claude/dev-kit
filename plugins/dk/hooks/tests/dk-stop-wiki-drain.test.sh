@@ -10,6 +10,7 @@
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/dk-stop-wiki-drain.sh"
 BASE="$(mktemp -d)"
 trap 'rm -rf "$BASE"' EXIT
+export TMPDIR="$BASE/tmp"; mkdir -p "$TMPDIR"   # session markers
 TAB=$'\t'
 FAILED=0
 
@@ -39,7 +40,7 @@ seed_queue() { # seed_queue <root> <line>...
 payload() { # payload <cwd> <hook_event_name> [last_assistant_message]
   node -e '
     const [cwd, evt, lam] = process.argv.slice(1);
-    const o = { session_id: "test-drain", cwd, hook_event_name: evt };
+    const o = { session_id: process.env.SID || require("path").basename(cwd), cwd, hook_event_name: evt };
     if (lam) o.last_assistant_message = lam;
     process.stdout.write(JSON.stringify(o));
   ' "$@"
@@ -113,15 +114,7 @@ contains "names the retrospective"      "$RETRO"
 contains "type 1 by NAME"               "decision + rejected alternatives"
 contains "type 5 by NAME"               "milestone retrospect"
 contains "counts both artifacts"        "2 artifact(s)"
-contains "dispatches claude-obsidian:save" "claude-obsidian:save"
-contains "frontmatter: type is per-note" "type: <that artifact's type>"
-contains "frontmatter: scope is per-note" "scope: <that artifact's scope>"
-contains "frontmatter: status active"   "status: active"
-contains "rule: capture the REASONING"  "REASONING"
-contains "rule: rejected alternatives"  "alternatives"
-contains "rule: link, never copy"       "LINK to the artifact, never copy it"
-contains "rule: vault is lossy"         "deliberately lossy"
-contains "Stop anchors on last_assistant_message" "Went with the Redis session store"
+contains "names the vault-save skill"  "dev-kit-core:vault-save"
 
 # scope comes from the PATH, not from .dk-state. This project's state says phase 03, but a
 # docs/global ADR is project-lifetime and a milestone-level retro is v2 — neither is
@@ -170,7 +163,7 @@ seed_queue "$D" \
 run "$(payload "$D" Stop)"
 check    "mixed scopes -> still one message"  "1" "$(printf '%s' "$OUT" | grep -c .)"
 # Count only the per-artifact lines (deeper indent); the frontmatter template also says "scope:".
-check    "mixed scopes -> three scope lines"  "3" "$(printf '%s' "$CTX" | grep -c '^      scope: ')"
+check    "mixed scopes -> three scope lines"  "3" "$(printf '%s' "$CTX" | grep -c '^    scope: ')"
 check    "mixed: project appears once"        "1" "$(printf '%s' "$CTX" | grep -c 'scope: project$')"
 check    "mixed: v2 appears once"             "1" "$(printf '%s' "$CTX" | grep -c 'scope: v2$')"
 check    "mixed: v2/phase-03 appears once"    "1" "$(printf '%s' "$CTX" | grep -c 'scope: v2/phase-03$')"
@@ -196,17 +189,28 @@ check    "3 writes of one path -> listed once" "1" "$(printf '%s' "$CTX" | grep 
 check    "deduped count is 2, not 4"           "1" "$(printf '%s' "$CTX" | grep -c '2 artifact(s)')"
 contains "type 2 by NAME"                      "post-mortem"
 
-# ---------------------------------------------------------------- 8. PreCompact
-# Same script, different event, and no last_assistant_message field to lean on.
-D="$(mkproject "stage: 11
-milestone: v2
-phase: 03")"
+# ---------------------------------------------------------------- 8. ask once per change
+# Stop's additionalContext continues the conversation, so repeating the request would loop.
+D="$(mkproject "stage: 11")"
 seed_queue "$D" "2026-07-28T14:02:11Z${TAB}1${TAB}$ADR"
-run "$(payload "$D" PreCompact)"
-check    "PreCompact -> exit 0"                 "0" "$RC"
-check    "PreCompact -> hookEventName PreCompact" "PreCompact" "$EVT"
-contains "PreCompact still names the artifact"  "$ADR"
-contains "PreCompact still carries the rules"   "LINK to the artifact, never copy it"
-lacks    "PreCompact omits the decided-anchor"  "Just decided"
+run "$(payload "$D" Stop)"; contains "first Stop asks" "$ADR"
+run "$(payload "$D" Stop)"; check "second Stop is silent" "" "$OUT"
+printf '%s\n' "2026-07-28T14:05:00Z${TAB}5${TAB}$RETRO" >> "$D/.claude/dk-wiki-pending"
+run "$(payload "$D" Stop)"; contains "a new artifact is asked for" "$RETRO"; lacks "without repeating the first" "$ADR"
+printf '%s\n' "2026-07-28T14:09:00Z${TAB}1${TAB}$ADR" >> "$D/.claude/dk-wiki-pending"
+run "$(payload "$D" Stop)"; contains "a changed artifact is asked for again" "$ADR"
+run "$(SID='../x' payload "$D" Stop)"; check "unsafe session id -> silent" "" "$OUT"
+export TMPDIR="$BASE/absent"
+run "$(SID=other payload "$D" Stop)"; check "nowhere to record the request -> silent" "" "$OUT"
+export TMPDIR="$BASE/tmp"
+check "queue still whole" "3" "$(grep -c . "$D/.claude/dk-wiki-pending")"
+
+# ---------------------------------------------------------------- 9. PreCompact
+# Its stdout is instructions for the compaction summary, so it is plain text, not the envelope.
+OUT="$(payload "$D" PreCompact | bash "$HOOK")"; RC=$?; CTX="$OUT"
+check    "PreCompact -> exit 0"               "0" "$RC"
+contains "PreCompact names unsaved artifacts already asked for" "$ADR"
+contains "PreCompact asks the summary to keep the reasoning" "Keep in the summary the reasoning"
+lacks    "PreCompact is plain text"           "hookSpecificOutput"
 
 exit $FAILED

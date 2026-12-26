@@ -223,14 +223,20 @@ dk_emit() {
   ' 2>/dev/null || true
 }
 
-# dk_once <tag> — true the first time it is called for this session, false after.
-# Marker is keyed on session_id so concurrent sessions do not suppress each other.
-dk_once() {
-  local sid marker
+# dk_marker <tag> — path of a per-session marker file, or nothing when the session id is unsafe.
+# Keyed on session_id so concurrent sessions do not suppress each other.
+dk_marker() {
+  local sid
   sid="$(dk_json session_id)"
-  case "$sid" in *[/\\]*|*..*) return 1 ;; esac   # never build a path from a dirty id
-  marker="${TMPDIR:-/tmp}/dk-${1}-${sid:-pid$PPID}"
-  [ -f "$marker" ] && return 1
+  case "$sid" in *[/\\]*|*..*) return 0 ;; esac   # never build a path from a dirty id
+  printf '%s' "${TMPDIR:-/tmp}/dk-${1}-${sid:-pid$PPID}"
+}
+
+# dk_once <tag> — true the first time it is called for this session, false after.
+dk_once() {
+  local marker
+  marker="$(dk_marker "$1")"
+  [ -n "$marker" ] && [ ! -f "$marker" ] || return 1
   : > "$marker" 2>/dev/null || return 1
   return 0
 }
@@ -240,39 +246,55 @@ dk_queue() {
   printf '%s' "$(dk_root)/.claude/dk-wiki-pending"
 }
 
-# dk_vault — the vault's pages directory, or nothing when there is nothing there to read.
-# claude-obsidian's setup-vault.sh creates <vault-root>/wiki, and for a dev-kit project the
-# vault root is the repo root.
-#
-# "Has at least one page" is part of the test, not a separate helper, because every caller is on
-# the read path and none of them can do anything with an empty vault. Both states are ordinary,
-# not defensive edge cases: a project that never ran setup-vault.sh has no directory, and a
-# project in early milestone 1 has the directory but no notes yet — the drain has not produced
-# one. Nudging toward either costs the agent a turn and returns nothing.
+# dk_pending — queued entries as `<iso8601>\t<type>\t<path>`, one per path keeping the newest,
+# in the order they were last written. Lines cleared by dk-vault.mjs are blank and are skipped.
+dk_pending() {
+  awk -F'\t' '
+    NF >= 3 && $2 ~ /^[1-6]$/ && $3 != "" { last[$3] = $0; ord[$3] = NR }
+    END { for (p in last) print ord[p] "\t" last[p] }
+  ' "$(dk_queue)" 2>/dev/null | sort -n | cut -f2-
+}
+
+# dk_type_name <n> — the six note types by name (CONTRACTS.md, "The six note types").
+dk_type_name() {
+  case "$1" in
+    1) printf 'decision + rejected alternatives' ;;
+    2) printf 'post-mortem' ;;
+    3) printf 'constraint + how it was learned' ;;
+    4) printf 'domain knowledge' ;;
+    5) printf 'milestone retrospect' ;;
+    6) printf 'dismissed finding' ;;
+  esac
+}
+
+# dk_scope_for_path <path> — a note's scope, from its artifact's path (CONTRACTS.md, "Note
+# frontmatter"). The phases/ rule comes first because such a path matches the milestone rule too.
+dk_scope_for_path() {
+  if [[ $1 =~ ^docs/milestones/([^/]+)/phases/([0-9]+)-[^/]+/ ]]; then
+    printf '%s/phase-%s' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+  elif [[ $1 =~ ^docs/milestones/([^/]+)/ ]]; then
+    printf '%s' "${BASH_REMATCH[1]}"
+  else
+    printf 'project'
+  fi
+}
+
+# dk_describe_pending — dk_pending lines on stdin, as the list the wiki hooks print.
+dk_describe_pending() {
+  local _ts type path
+  while IFS=$'\t' read -r _ts type path; do
+    [ -n "$path" ] || continue
+    printf -- '- %s\n    type: %s (%s)\n    scope: %s\n' \
+      "$path" "$type" "$(dk_type_name "$type")" "$(dk_scope_for_path "$path")"
+  done
+}
+
+# dk_vault — the vault directory, or nothing when it holds no note to read. The scaffolded
+# wiki/index.md alone does not count.
 dk_vault() {
   local w
   w="$(dk_root)/wiki"
   [ -d "$w" ] || return 0
-  find "$w" -name '*.md' -type f -print -quit 2>/dev/null | grep -q . || return 0
+  find "$w" -name '*.md' -type f ! -path "$w/index.md" -print -quit 2>/dev/null | grep -q . || return 0
   printf '%s' "$w"
-}
-
-# dk_retrieve_ready — true when wiki-retrieve has been provisioned here (CONTRACTS.md,
-# "The read path"). Feature detection, never a requirement: an unprovisioned vault is still
-# readable through claude-obsidian:wiki-query, just at page granularity instead of chunk.
-dk_retrieve_ready() {
-  [ -s "$(dk_root)/docs/state/wiki-tools/.vault-meta/bm25/index.json" ]
-}
-
-# dk_retrieve_stale — true when a note is newer than the index built from it. Call only when
-# dk_retrieve_ready is already true.
-#
-# The drain writes notes every session and the index is only rebuilt on demand, so drift is the
-# normal state, not a fault. It matters because the failure is silent: a stale index answers
-# confidently from the notes it happens to know about and never mentions the ones it does not,
-# which is worse than an unprovisioned vault the reader knows to treat as page-level.
-dk_retrieve_stale() {
-  local idx
-  idx="$(dk_root)/docs/state/wiki-tools/.vault-meta/bm25/index.json"
-  find "$(dk_root)/wiki" -name '*.md' -type f -newer "$idx" -print -quit 2>/dev/null | grep -q .
 }

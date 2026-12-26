@@ -7,8 +7,8 @@
 # lands on every dk boundary — and it lands at the one moment injecting context is cheap, because
 # there is nothing in the window yet to compete with.
 #
-# Three jobs, one message: where the run is, what the vault could usefully supply for the next
-# step, and which artifacts the Stop-time drain never got saved.
+# Three jobs, one message: where the run is, what the vault could supply for the next step, and
+# which artifacts still have no note.
 #
 # Every contract used here lives in ./CONTRACTS.md — the wiki queue format, the six note types,
 # and the "Step → types needed" table. None of it is re-decided in this file.
@@ -26,20 +26,6 @@ case "$(dk_json source)" in
 esac
 
 # --- contract lookups (CONTRACTS.md, verbatim — do not extend here) -------------------------
-
-# dk_type_name <n> — the six note types by name. Numbers are meaningless in an injected sentence;
-# the model has to know what it is asking the vault for.
-dk_type_name() {
-  case "$1" in
-    1) printf 'Decision + rejected alternatives' ;;
-    2) printf 'Post-mortem' ;;
-    3) printf 'Constraint + how it was learned' ;;
-    4) printf 'Domain knowledge' ;;
-    5) printf 'Milestone retrospect' ;;
-    6) printf 'Dismissed finding' ;;
-    *) printf 'type %s' "$1" ;;
-  esac
-}
 
 # dk_types_for_step <group:name> — the "Step → types needed" table. The default arm is the whole
 # point of the table: most pipeline steps open no new line of reasoning, so they get no nudge.
@@ -91,7 +77,7 @@ BACKSTOP=""
 
 if ! dk_flag_off wiki; then
 
-  # b. Scoped ingest nudge, driven off the command name in `next:` — e.g. "/dk:plan:gate 03"
+  # b. Scoped query nudge, driven off the command name in `next:` — e.g. "/dk:plan:gate 03"
   # yields plan:gate. A two-segment command (`/dk:run`) or a missing `next:` matches nothing,
   # which is the correct outcome, not a gap.
   STEP="$(printf '%s' "$NEXT" | grep -oE '/dk:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+' | head -1 | sed 's|^/dk:||')"
@@ -112,67 +98,24 @@ if ! dk_flag_off wiki; then
     [ -n "$PHASE" ]     && SCOPE="${SCOPE:+$SCOPE / }phase $PHASE"
     [ -z "$SCOPE" ]     && SCOPE="the current milestone"
 
-    # Nudge, never query. At SessionStart there is no user prompt yet, so any vault query this
-    # hook ran would be unscoped against an unknown task — the most expensive possible read for
-    # the least possible relevance. Emit one sentence and let the model decide against the
-    # operator's actual first message, which arrives moments from now.
-    #
-    # This nudge READS. The "Step → types needed" table it consults is a retrieval spec — a step
-    # cannot be told which types to *write*, only which it would benefit from having *read*, and
-    # nothing in the table's steps produces notes anyway (the drain does, at Stop). Dispatching
-    # `wiki-ingest` here, as this hook did until the read path existed, sent a writer to do a
-    # reader's job and left the vault write-only: filled by the drain every session, consulted by
-    # nothing. Ingest belongs to section c below, which acts on the queue and knows what is
-    # actually pending.
-    if dk_retrieve_ready; then
-      HOWQ="run \`python3 docs/state/wiki-tools/scripts/retrieve.py \"<question>\" --top 5\`"
-      # Said here as well as in the search hint, and deliberately not factored out: a stale index
-      # answers confidently from a subset, so whichever reader fires first has to carry the caveat.
-      dk_retrieve_stale && HOWQ="$HOWQ (rebuild it first with \`dk-wiki-retrieve-setup.sh\` — notes
-have landed since it was built)"
-    else
-      HOWQ="dispatch \`claude-obsidian:wiki-query\`"
-    fi
-    NUDGE="Vault: the next step ($STEP) is one the wiki can inform. Relevant note types: $NAMES."
-    NUDGE="$NUDGE If the operator's first message takes up that work, $HOWQ"
-    NUDGE="$NUDGE scoped to those note types and to $SCOPE — scoped, not a whole-vault pull. If the"
-    NUDGE="$NUDGE conversation goes elsewhere, skip it."
+    # Point at the vault, never query it: there is no user prompt yet, so a query run from here
+    # would be unscoped. The model decides once the operator's first message arrives.
+    NUDGE="Vault: the next step ($STEP) is one the wiki can inform. Relevant note types: $NAMES.
+If the operator's first message takes up that work, use the \`dev-kit-core:vault-query\` skill,
+scoped to those note types and to $SCOPE, plus \`project\` scope. If the conversation goes elsewhere, skip it."
   fi
 
-  # c. Queue backstop. The primary drain is `dk-stop-wiki-drain.sh`, which fires at Stop while the
-  # reasoning behind the artifact is still in the window. Anything reaching this hook means that
-  # drain did not land, so this is a lossy second chance — and the message says so, because a
-  # save that silently loses the deliberation is worse than one the model knows is degraded.
-  QUEUE="$(dk_queue)"
-  if [ -s "$QUEUE" ]; then
-    # Dedupe by path keeping the newest entry; the queue is append-only, so a later line for the
-    # same path supersedes an earlier one. Output order is first-seen so the list reads
-    # chronologically.
-    PENDING="$(awk -F'\t' '
-      NF >= 3 && $3 != "" {
-        if (!($3 in ts) || $1 >= ts[$3]) { ts[$3] = $1; ty[$3] = $2 }
-        if (!($3 in seen)) { seen[$3] = 1; ord[++n] = $3 }
-      }
-      END { for (i = 1; i <= n; i++) printf "%s\t%s\n", ty[ord[i]], ord[i] }
-    ' "$QUEUE" 2>/dev/null)"
+  # c. Queue backstop, for artifacts whose note was not written when dk-stop-wiki-drain.sh asked.
+  # They are recorded as asked, so the drain does not ask again in this session.
+  PENDING="$(dk_pending)"
+  if [ -n "$PENDING" ]; then
+    MARKER="$(dk_marker wiki-asked)"
+    [ -n "$MARKER" ] && printf '%s\n' "$PENDING" >> "$MARKER" 2>/dev/null
+    BACKSTOP="Unsaved to the vault: $(printf '%s\n' "$PENDING" | wc -l | tr -d ' ') artifact(s) from earlier work have no up-to-date note.
+$(printf '%s\n' "$PENDING" | dk_describe_pending)
 
-    if [ -n "$PENDING" ]; then
-      COUNT="$(printf '%s\n' "$PENDING" | wc -l | tr -d ' ')"
-      LIST=""
-      while IFS="$(printf '\t')" read -r ty path; do
-        [ -n "$path" ] || continue
-        LIST="$LIST
-  - $path — $(dk_type_name "$ty")"
-      done <<EOF
-$PENDING
-EOF
-      BACKSTOP="Unsaved to the vault: $COUNT artifact(s) were written but never made it into a note.$LIST"
-      BACKSTOP="$BACKSTOP
-Run \`claude-obsidian:save\` for these. Be honest about what survives: the files are still on
-disk and can be saved from their contents, but the deliberation behind them — the alternatives
-that lost, the reasoning that was rejected — went with the previous session's context and is
-not recoverable from here. Save what the artifacts themselves support; do not invent the rest."
-    fi
+Use the \`dev-kit-core:vault-save\` skill for these. Record reasoning only where the artifact or a
+summary in this conversation supports it, and say in the note where it is no longer known."
   fi
 fi
 

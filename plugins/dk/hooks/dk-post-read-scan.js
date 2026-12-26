@@ -4,8 +4,8 @@
 // content entering the model's context.
 //
 // WHY this is worth a scan on every Read: the dk pipeline takes two external-content
-// dependencies. The `claude-obsidian` plugin's `defuddle` skill ingests web-clipped
-// pages into an Obsidian vault, and graphify pulls in generated artifacts; dk then
+// dependencies. An Obsidian vault can hold web-clipped pages next to dk's own notes,
+// and graphify pulls in generated artifacts; dk then
 // reads those notes back as working context. A vault accumulates over months from
 // mixed sources, and by the time a note is read nobody remembers which of them was a
 // clipped web page. That is genuinely externally-authored text arriving through the

@@ -12,6 +12,7 @@ set -u
 
 HOOK="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/dk-session-start-orient.sh"
 TMP="$(mktemp -d)"
+export TMPDIR="$TMP/markers"; mkdir -p "$TMPDIR"
 trap 'rm -rf "$TMP"' EXIT
 
 fail=0
@@ -104,14 +105,14 @@ ok "4e. state head carries the last verdict" "$(has 'last verdict: passed')"
 ok "4f. round is omitted when it reads '-'" "$(lacks ', round ')"
 ok "4g. next: is reproduced verbatim, journal pointer intact" \
    "$(has 'Next: run /dk:plan:gate 03 — see journal/03-checkout.md §round-2')"
-ok "4h. query nudge names note type 1 by name" "$(has 'Decision + rejected alternatives')"
-ok "4i. query nudge names note type 3 by name" "$(has 'Constraint + how it was learned')"
-ok "4j. query nudge dispatches wiki-query, the READER" "$(has 'claude-obsidian:wiki-query')"
-ok "4j2. query nudge never dispatches the writer — the read path is not an ingest" \
-   "$(lacks 'wiki-ingest')"
+ok "4h. query nudge names note type 1 by name" "$(has 'decision + rejected alternatives')"
+ok "4i. query nudge names note type 3 by name" "$(has 'constraint + how it was learned')"
+ok "4j. query nudge names vault-query, the READER" "$(has 'dev-kit-core:vault-query')"
+ok "4j2. query nudge never names the writer" \
+   "$(lacks 'vault-save')"
 ok "4k. query nudge is scoped to the current milestone/phase" \
    "$(has 'scoped to those note types and to milestone v2 / phase 03')"
-ok "4l. no queue backstop when the queue is absent" "$(lacks 'claude-obsidian:save')"
+ok "4l. no queue backstop when the queue is absent" "$(lacks 'dev-kit-core:vault-save')"
 
 # --- 5. startup + a step with no entry in the step→types table → head only ---------------------
 D="$(fixture startup-ship-pr)"
@@ -129,8 +130,8 @@ run_hook "$D" startup
 ok "5a. exits 0" "$([ "$RC" -eq 0 ]; yes_no $?)"
 ok "5b. state head still present" "$(has 'stage 14')"
 ok "5c. next: still reproduced verbatim" "$(has 'Next: run /dk:ship:pr for milestone v2')"
-ok "5d. unmatched step emits no query nudge" "$(lacks 'wiki-query')"
-ok "5e. unmatched step names no note types" "$(lacks 'Decision + rejected alternatives')"
+ok "5d. unmatched step emits no query nudge" "$(lacks 'vault-query')"
+ok "5e. unmatched step names no note types" "$(lacks 'decision + rejected alternatives')"
 
 # --- 6. wiki: off → invariant 3, the kill switch silences b and c but not the head -------------
 D="$(fixture wiki-off)"
@@ -148,8 +149,8 @@ printf '2026-07-28T14:02:11Z\t1\tdocs/global/architecture/adr/0004-session-store
 run_hook "$D" clear
 ok "6a. exits 0" "$([ "$RC" -eq 0 ]; yes_no $?)"
 ok "6b. state head still present under wiki: off" "$(has 'milestone v2')"
-ok "6c. wiki: off suppresses the query nudge" "$(lacks 'wiki-query')"
-ok "6d. wiki: off suppresses the queue backstop" "$(lacks 'claude-obsidian:save')"
+ok "6c. wiki: off suppresses the query nudge" "$(lacks 'vault-query')"
+ok "6d. wiki: off suppresses the queue backstop" "$(lacks 'dev-kit-core:vault-save')"
 
 # --- 7. Populated queue → backstop lists artifacts by type name, queue untouched ---------------
 D="$(fixture queued)"
@@ -170,15 +171,15 @@ Q="$D/.claude/dk-wiki-pending"
 BEFORE="$(cksum < "$Q")"
 run_hook "$D" resume
 ok "7a. exits 0" "$([ "$RC" -eq 0 ]; yes_no $?)"
-ok "7b. backstop instructs a save" "$(has 'claude-obsidian:save')"
+ok "7b. backstop instructs a save" "$(has 'dev-kit-core:vault-save')"
 ok "7c. backstop counts the deduped artifacts (3, not 4)" "$(has '3 artifact(s)')"
 ok "7d. backstop lists the ADR path" "$(has 'docs/global/architecture/adr/0004-session-store.md')"
 ok "7e. backstop lists the review path" \
    "$(has 'docs/milestones/v2/phases/03/reviews/REVIEW.md')"
 ok "7f. backstop lists the debug path" "$(has 'docs/state/debug/checkout-500.md')"
-ok "7g. backstop names type 6 by name" "$(has 'Dismissed finding')"
-ok "7h. backstop names type 2 by name" "$(has 'Post-mortem')"
-ok "7i. backstop is honest that the deliberation is unrecoverable" "$(has 'not recoverable')"
+ok "7g. backstop names type 6 by name" "$(has 'dismissed finding')"
+ok "7h. backstop names type 2 by name" "$(has 'post-mortem')"
+ok "7i. backstop asks for unknown reasoning to be marked" "$(has 'no longer known')"
 ok "7j. the duplicate ADR path is listed once" \
    "$([ "$(printf '%s' "$OUT" | grep -c '0004-session-store.md')" -eq 1 ]; yes_no $?)"
 ok "7k. the queue file is left unmodified" "$([ "$(cksum < "$Q")" = "$BEFORE" ]; yes_no $?)"
@@ -213,34 +214,25 @@ STATE
 run_hook "$D" clear
 ok "9a. exits 0" "$([ "$RC" -eq 0 ]; yes_no $?)"
 ok "9b. state head still present with no vault" "$(has 'milestone v2')"
-ok "9c. no vault directory emits no query nudge" "$(lacks 'wiki-query')"
-ok "9d. no vault directory names no note types" "$(lacks 'Decision + rejected alternatives')"
+ok "9c. no vault directory emits no query nudge" "$(lacks 'vault-query')"
+ok "9d. no vault directory names no note types" "$(lacks 'decision + rejected alternatives')"
 
 mkdir -p "$D/wiki"
 run_hook "$D" clear
-ok "9e. an empty vault directory still emits no query nudge" "$(lacks 'wiki-query')"
-
-# --- 10. Retrieval provisioned → the nudge names retrieve.py, not the skill --------------------
-# Feature detection, per CONTRACTS.md "The read path": an agent told to run retrieve.py against a
-# vault with no chunk index gets exit 10 and a wasted turn, so the nudge must name only the path
-# that is actually built here.
-D="$(fixture retrieve-ready)"
-with_vault "$D"
-cat > "$D/.dk-state" <<'STATE'
-stage: 7
-milestone: v2
-phase: 03
-verdict: passed
-next: "run /dk:plan:gate 03"
-STATE
+ok "9e. an empty vault directory still emits no query nudge" "$(lacks 'vault-query')"
+echo '# Project vault' > "$D/wiki/index.md"
 run_hook "$D" clear
-ok "10a. unprovisioned vault falls back to the wiki-query skill" "$(has 'claude-obsidian:wiki-query')"
+ok "9f. an index-only vault still emits no query nudge" "$(lacks 'vault-query')"
 
-mkdir -p "$D/docs/state/wiki-tools/.vault-meta/bm25"
-printf '{"docs":1}' > "$D/docs/state/wiki-tools/.vault-meta/bm25/index.json"
-run_hook "$D" clear
-ok "10b. provisioned vault names retrieve.py" "$(has 'retrieve\.py')"
-ok "10c. provisioned vault drops the skill fallback" "$(lacks 'claude-obsidian:wiki-query')"
+# --- 10. What the backstop listed is not asked for again by the drain in the same session ------
+D="$(fixture asked)"
+printf 'stage: 7\n' > "$D/.dk-state"
+printf '2026-07-28T14:02:11Z\t1\tdocs/global/architecture/SDD.md\n' > "$D/.claude/dk-wiki-pending"
+printf '{"session_id":"same","hook_event_name":"SessionStart","cwd":"%s","source":"startup"}' "$D" | bash "$HOOK" > "$TMP/out"
+OUT="$(cat "$TMP/out")"
+ok "10a. SessionStart asks" "$(has 'SDD.md')"
+OUT="$(printf '{"session_id":"same","hook_event_name":"Stop","cwd":"%s"}' "$D" | bash "$(dirname "$HOOK")/dk-stop-wiki-drain.sh")"
+ok "10b. Stop in the same session does not" "$([ -z "$OUT" ]; yes_no $?)"
 
 echo
 if [ "$fail" -eq 0 ]; then echo "All assertions passed."; else echo "Assertions FAILED."; fi

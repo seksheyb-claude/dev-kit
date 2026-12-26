@@ -3,7 +3,7 @@
 The contract behind `/dk:bootstrap:init` and `/dk:bootstrap:converge`. Both commands are thin
 dispatchers; the rules live here.
 
-## Two file classes, two overwrite rules
+## Three file classes, three rules
 
 State which rule you applied for every file you touch, so a re-run is auditable.
 
@@ -18,7 +18,13 @@ content — they are byte-for-byte plugin output — so there is nothing to pres
 pure liability. Copy the pair together, never one without the other: they are one import closure,
 and a half-updated pair fails in a way neither file's own version stamp can explain.
 
-That copy exists for one specific reason no path convention fixes: the scaffolded `settings.json`
+**3. The vault — created once, then written only by saves.** `dk-vault.mjs init` creates `wiki/` with
+a short `index.md`. If `wiki/` already holds anything, including a vault made by another tool, nothing
+in it is touched. A project without `wiki/` gets one on its first save. The folder is committed; only
+the queue, `.claude/dk-wiki-pending`, is ignored. The rules for notes ship with the plugin
+(`hooks/CONTRACTS.md`) and are the same in every project, so there is nothing to configure.
+
+The copy in class 2 exists for one specific reason no path convention fixes: the scaffolded `settings.json`
 wires a `statusLine` to it, a plugin cannot declare a `statusLine`, and `settings.json` cannot
 interpolate a plugin path. That reason still holds. It does **not** generalize to anything else.
 

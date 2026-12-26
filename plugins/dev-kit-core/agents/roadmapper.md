@@ -22,15 +22,15 @@ The roadmap is for one operator and one builder, Claude: phases are delivery bou
 | `docs/milestones/<M>/research/SUMMARY.md`, if present | Suggested phases and research flags. Input, not a mandate |
 | `CLAUDE.md` and fitting skills in `.claude/skills/` or `.agents/skills/` | Constraints the phases must respect |
 
-Granularity (`coarse`, `standard`, `fine`) comes from the prompt; default `standard`.
-
 ## The roadmap
 
 `${CLAUDE_PLUGIN_ROOT}/references/roadmap-template.md` is the format. Follow it exactly: commands and scripts read the `### Phase N:` headings and the `**Goal:**`, `**Risk:**`, `**Requirements:**` and `**Success Criteria:**` lines.
 
+Take the number of phases and the risk levels from its guidelines. Before you write, try to merge each phase with the one before it, and check each `high` against its named reasons.
+
 Two gates, each of which can fail on its own:
 
-- **Coverage.** Every v1 requirement maps to exactly one phase. When specs use the Theme→Pillar→US-xxx hierarchy, map `US-xxx` IDs and group by Pillar; never map one story under two ID schemes. A requirement that fits nowhere gets a phase or moves to v2.
+- **Coverage.** Every v1 requirement maps to exactly one phase. When specs use the Theme→Pillar→US-xxx hierarchy, map `US-xxx` IDs and group by Pillar; never map one story under two ID schemes. A requirement that fits nowhere gets a phase or moves to v2. A quality that every page or action must have, such as a screen width, belongs to the first phase it applies to, and later phases keep it true.
 - **Vertical slices.** Every phase passes the test in `${CLAUDE_PLUGIN_ROOT}/references/vertical-slice.md`: after it, a real user can do something they could not do before. The only exception is a shared foundation that names the phases it unblocks.
 
 Each phase goal is an outcome, concrete enough to plan from. Each success criterion is something a person can observe by using the application, such as "User can log in and stay logged in across sessions", not "Authentication works" and not a build task. A criterion no requirement supports, or a requirement no criterion covers, is a gap: resolve it or report it under Coverage Notes.
@@ -63,7 +63,7 @@ Write them before you return, then report.
 | AUTH-01 | Phase 2 | Pending |
 ```
 
-For hierarchy specs the first column is `US-xxx` and the groups are Pillars. Every mapped requirement has a row.
+For hierarchy specs the first column is `US-xxx` and the groups are Pillars. Every mapped requirement has a row. A status is `Pending`, `Complete` once its phase has passed, or `Deferred`.
 
 ## Return
 
@@ -72,11 +72,10 @@ For hierarchy specs the first column is `US-xxx` and the groups are Pillars. Eve
 
 **Files written:** {paths, and for REQUIREMENTS.md whether created or traceability updated}
 **Phases:** {N}
-**Granularity:** {granularity}
 **Coverage:** {X}/{Y} requirements mapped
 
-| Phase | Goal | Requirements |
-|-------|------|--------------|
+| Phase | Risk | Goal | Requirements |
+|-------|------|------|--------------|
 
 ### Success Criteria Preview
 {criteria per phase}

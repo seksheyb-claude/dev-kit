@@ -54,7 +54,8 @@
  *   track.reportPath       string  REQUIRED. File the track writes its full report to.
  *   track.model            string  optional. Omit/null => inherit session model
  *                                  (correct when the plan's map says `inherit`).
- *   track.effort           string  optional. low|medium|high|xhigh|max.
+ *   track.effort           string  optional. low|medium|high; xhigh|max only when
+ *                                  the operator named it.
  *   track.skillId          string  optional. Domain skill the SUBAGENT loads itself.
  *   track.agentType        string  optional. Named agent type for this track.
  *   track.contextLine      string  optional. One line on where this track fits.

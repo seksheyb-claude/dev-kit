@@ -38,8 +38,8 @@ judgment's inputs.
 
 **Three surfaces** call the same router:
 - **Inline `Agent`** (exactly 1 unit) — `--caller <asset>`, feeding the descriptor on
-  stdin; `effortParam` is always `null` here, so the matching effort prompt block gets
-  injected into the agent's prompt text instead.
+  stdin; `effortParam` goes on the call as `effort`. A project on Claude Code older than
+  2.1.292 can have it sent as prompt text instead.
 - **`Workflow` `args.routing`** (2+ units) — one descriptor per agent *role*, batched
   through `--batch`, forwarded as `args.routing = { agentKey: { model, effort } }`.
 - **Plan-declared columns** — `sprint-execution`/`bugfix-wave` tracks carry `Model`/
@@ -53,15 +53,12 @@ either. What a fixed **never-downgrade list** — `code-review-gate`, `security-
 `penetration-tester`, `compliance-auditor`, `gate-automation`, `gate-plan-review`,
 `gate-reverse-engineer`, `ui-checker`, `verifier`, `integration-checker`,
 `nyquist-auditor`, `design-reviewer`, `ui-auditor`, `eval-auditor`, and `plan-reviewer` —
-does keep is an `effortFloor: high` entry: each feeds a gate that can block a phase,
-milestone, or ship, so their effort axis cannot be scored down even when a descriptor's
-capability signals legitimately land low. See `references/agent-model-tiers.md` for why
+does keep is an effort floor: `high` for `security-auditor` and `penetration-tester`,
+`medium` for the rest, because each feeds a gate that can block a phase, milestone, or ship. See `references/agent-model-tiers.md` for why
 the model-axis pin these agents once carried was removed.
 
-**The effort ladder is five levels**: `low` (execute literally), `medium` (ordinary
-professional judgment), `high` (surface edge cases, prefer correct over fast), `xhigh`
-(reason adversarially against your own conclusion), `max` (treat every claim, including
-your own, as unproven until verified). Whichever level the router computes, effort is
+**Scoring returns `low`, `medium` or `high`.** `medium` is the normal result. `xhigh` and
+`max` are used only when the operator names them. Whichever level the router computes, effort is
 never quietly lowered to fit a cheaper model's supported range. If a model can't express
 the computed effort as a real parameter, the router either rides it as injected prompt
 text or bumps the model up, never down.

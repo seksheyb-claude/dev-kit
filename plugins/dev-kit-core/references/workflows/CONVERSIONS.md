@@ -29,9 +29,8 @@ router's computed value (`model-routing.md` §7's precedence note) — and any d
 that already hardcodes a model (e.g. `discovery-research.workflow.mjs`'s `advisor-researcher`
 sonnet override) keeps that precedence too; routing fills only what those two leave absent.
 The "stored recommendations" paragraph below is now realized, not merely stored: rows 1–3's
-effort-**high** values are pinned as `effortFloor` entries in `complexity.config.json`'s
-`agents` block (so those three scripts' gate-adjacent judgment can't be scored below high
-regardless of what a lazily-written descriptor's signals would otherwise compute); rows 4–9's
+agents carry `effortFloor` entries in `complexity.config.json`'s `agents` block (`medium`, or `high`
+for the two security agents), so they are never scored `low`; rows 4–9's
 effort-**medium** values are realized as call-site descriptor declarations (the caller states
 `signals` per dispatch, the router bands them, `medium` is what a bounded, spec-in-hand
 descriptor lands on — not a pin). Model stays `inherit` (T0) everywhere regardless, as

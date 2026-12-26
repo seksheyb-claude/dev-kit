@@ -1,5 +1,3 @@
-
-`scriptPath` needs a real filesystem path — run the bare command `dev-kit-core-root` and substitute its output for `<dev-kit-core>`.
 ---
 description: Performance pass first, then the two SLO reviewers together against real data.
 gate: always

@@ -60,7 +60,7 @@
  *                                    Echoed back for Phase 3 reconciliation.
  *           model:  "haiku" | "sonnet" | "opus"            REQUIRED (SKILL §1.2 / §1.3).
  *           effort: "low" | "medium" | "high"              REQUIRED (SKILL §1.2).
- *                   | "xhigh" | "max"
+ *                   | "xhigh" | "max"  (only when the operator named it)
  *           prompt: string           REQUIRED. The fully-rendered SKILL §2.3 subagent
  *                                    prompt — self-contained, base-sync opener, boundaries,
  *                                    merge protocol, close handover block. Passed through

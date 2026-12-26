@@ -34,10 +34,9 @@ sitting on. dev-kit adds six things on top, each of which you can verify in this
   definition's frontmatter, no entry in `plugins/dk/bin/complexity.config.json`, and no
   workflow script carries a hardcoded model for any agent. `code-review-gate`,
   `security-auditor`, `advisor-researcher` and every other agent get their model from the
-  same signal score. What the 15 gate/review agents do keep is an `effortFloor: high`, so
-  a descriptor whose signals genuinely land it on a cheap model still can't be scored down
-  on rigor: score `code-review-gate` at every signal's floor and the router returns
-  `haiku` / `effort: high`, not `haiku` / `effort: low`.
+  same signal score. The 15 gate/review agents do keep an effort floor: `high` for
+  `security-auditor` and `penetration-tester`, `medium` for the rest. Scoring never goes
+  above `high`; `xhigh` and `max` are used only when you name them.
 - **Parallel execution instead of one serial context.** `/dk:build:waves` runs a phase's
   tracks as waves of subagents in their own git worktrees; `/dk:discover:map` fans out six
   agents in a single wave. Independent work happens side by side, not sequentially in one

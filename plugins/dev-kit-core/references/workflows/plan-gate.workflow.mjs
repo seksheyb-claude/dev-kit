@@ -12,10 +12,10 @@
  * -----------------------------------------------------------------------------
  * WHY EXACTLY TWO MEMBERS — and why the complexity check is NOT a third
  * -----------------------------------------------------------------------------
- * `agents/gate-plan-review.md` is dispatched UNCHANGED. Its step 0 is a deterministic
+ * `agents/gate-plan-review.md` is dispatched UNCHANGED. Its section 1 is a deterministic
  * complexity-column check (`complexity-score.mjs --gate --json` — a bare command, resolved
  * off the `dk` plugin's `scripts/` on `PATH`, with a documented manual fallback when that
- * plugin is not enabled), and its own step 4 already
+ * plugin is not enabled), and its own summary already
  * folds that result into `complexity_ok`, `severity_counts.HIGH`, `blockers` and
  * `gate_passed`. Lifting it out into a third member here would either duplicate the check
  * (two runs, two chances to disagree about the same plan) or force a restructuring of a
@@ -40,9 +40,9 @@
  *     phase id and the sitemap). This script never derives, defaults or resolves a path.
  *   - WHETHER the complexity columns are correct, which review engine to use, what counts
  *     as HIGH, and whether an inline `won't fix` waiver is credible — decided INSIDE
- *     `gate-plan-review` (its steps 0-4). This script does not re-derive any of it.
- *   - WHAT is a CRITICAL finding — decided INSIDE the `analyze` skill (its §5 severity
- *     heuristic: constitution MUST violations and zero-coverage requirements are CRITICAL).
+ *     `gate-plan-review`. This script does not re-derive any of it.
+ *   - WHAT is a CRITICAL finding — decided INSIDE the `analyze` skill (its severity
+ *     table: constitution MUST violations and uncovered requirements are CRITICAL).
  *   - WHAT to do about a failed gate — decided by the CALLER, from `next_action`.
  * The only computation this script performs is a boolean AND and a mechanical
  * `next_action` selection. Both are stated in full below and neither involves a model call.
@@ -78,8 +78,8 @@
  *                          RESOLUTION.
  *
  * All of gate-plan-review's declared inputs are REQUIRED here on purpose. That agent
- * resolves a few further paths itself when the orchestrator is silent (REQUIREMENTS.md,
- * ROADMAP.md, PHASE/CONTEXT.md, PHASE/PATTERNS.md), but the ones above are not among them:
+ * resolves a few further paths itself when the orchestrator is silent (ROADMAP.md,
+ * PHASE/CONTEXT.md, PHASE/PATTERNS.md), but the ones above are not among them:
  * dropping one silently narrows what the review engine can check while the summary still
  * comes back looking complete.
  *
@@ -128,9 +128,9 @@ export const meta = {
 const PHASE_PAIR = "Gate pair";
 const PHASE_AGGREGATE = "Aggregate";
 
-// Mirrors `gate-plan-review.md` step 4 (the `review-summary.json` contract) field for
+// Mirrors `gate-plan-review.md` section 4 (the `review-summary.json` contract) field for
 // field: engine, complexity_ok, severity_counts, blockers, waived_highs, gate_passed,
-// next_action — plus the summary file path that agent's step 5 returns alongside the JSON.
+// next_action — plus the summary file path that agent returns alongside the JSON.
 // `additionalProperties` is left OPEN deliberately: that agent's "On failure" branch adds a
 // `complete: false` key, and a stray extra key must never invalidate the whole summary and
 // cost us the gate result (which would then read as a coverage gap it is not).
@@ -154,7 +154,7 @@ const GATE_SUMMARY_SCHEMA = {
     complexity_ok: {
       type: "boolean",
       description:
-        "Step 0's deterministic complexity-column check (or its documented manual fallback when no scorer is installed). False can never pass the gate.",
+        "The deterministic complexity check (or its documented manual fallback when no scorer is installed). False can never pass the gate.",
     },
     severity_counts: {
       type: "object",
@@ -164,7 +164,7 @@ const GATE_SUMMARY_SCHEMA = {
         MEDIUM: { type: "integer", minimum: 0 },
         LOW: { type: "integer", minimum: 0 },
       },
-      description: "HIGH already includes the step-0 complexity blockers, per step 4.",
+      description: "HIGH already includes the complexity blockers.",
     },
     blockers: {
       type: "array",
@@ -201,8 +201,8 @@ const GATE_SUMMARY_SCHEMA = {
   },
 };
 
-// Mirrors `skills/analyze/SKILL.md` §4 (the six detection passes A-F), §5 (the
-// CRITICAL/HIGH/MEDIUM/LOW heuristic), §6's findings table columns (ID, Category, Severity,
+// Mirrors `skills/analyze/SKILL.md`: the six passes, the severities (the
+// CRITICAL/HIGH/MEDIUM/LOW heuristic), the findings table columns (ID, Category, Severity,
 // Location(s), Summary) and its Metrics block (Critical Issues Count). `additionalProperties`
 // stays open so a run that also reports coverage % or unmapped tasks is not rejected.
 const ANALYZE_RESULT_SCHEMA = {
@@ -213,11 +213,11 @@ const ANALYZE_RESULT_SCHEMA = {
       type: "integer",
       minimum: 0,
       description:
-        "SKILL §6 Metrics 'Critical Issues Count' — findings at severity CRITICAL. This is the only number that gates.",
+        "Findings at severity CRITICAL. This is the only number that gates.",
     },
     findings: {
       type: "array",
-      // SKILL §4 caps the report at 50 findings with the remainder aggregated into an
+      // The skill caps the report at 50 findings with the remainder aggregated into an
       // overflow summary; the same cap applies here so the two cannot disagree.
       maxItems: 50,
       items: {
@@ -310,7 +310,7 @@ if (!graphifyPath) {
 }
 
 // ── Member 1: the gate agent, inputs only ──────────────────────────────────────────────
-// `agents/gate-plan-review.md` owns the procedure (steps 0-5), the engine selection, the
+// `agents/gate-plan-review.md` owns the procedure, the engine selection, the
 // severity contract and the output contract. This prompt carries its declared inputs and
 // nothing else — restating its steps here would create a second, drifting copy of a gate
 // whose whole value is that it never downgrades a finding.
@@ -330,7 +330,7 @@ function gatePrompt() {
   if (obsidianPath) lines.push(`- obsidian_path: ${obsidianPath}`);
   lines.push(
     "",
-    "Follow your own steps 0-5 exactly and at full depth, including the deterministic " +
+    "Follow your own sections 1-4 exactly and at full depth, including the deterministic " +
       "complexity check that runs first and the inputs you resolve yourself when the " +
       "orchestrator is silent. Return only the JSON summary and its path — no review prose, " +
       "no plan content. You are non-interactive: never wait for a user.",
@@ -366,7 +366,7 @@ function analyzePrompt() {
       "heuristic.",
     "STRICTLY NON-DESTRUCTIVE: modify no files, write no report file, and do not offer or " +
       "apply remediation edits. You are non-interactive: never wait for a user, and never ask " +
-      "the skill's step-8 remediation question — return instead.",
+      "the skill's remediation question — return instead.",
     "Return only the JSON matching the required schema (criticalCount, findings, " +
       "constitutionViolations).",
   );
@@ -419,7 +419,7 @@ if (!gate) {
   missingMembers.push({ member: "gate-plan-review", reason });
   log(
     `${reason}. NOT covered for phase ${phaseId}: the deterministic complexity-column check, ` +
-      "SDD alignment, ADR gaps, scope coverage, structural soundness, vertical-slice " +
+      "SDD alignment, ADR gaps, structural soundness, vertical-slice " +
       "compliance and signal honesty. No review summary was written. Re-dispatch this member " +
       `(try gateAgentType: "dev-kit-core:${gateAgentType.split(":").pop()}" if the bare agent ` +
       "type failed to resolve) before Wave 1.",

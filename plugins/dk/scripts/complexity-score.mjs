@@ -62,7 +62,7 @@
  * and files. With several plans, each must be in a map and each plan in a map must be given. A gap
  * plan (`gap_closure: true`) may have no map, and maps in one phase are independent schedules.
  *
- * EXIT CODES  (the contract agents/gate-plan-review.md step 0 already documents)
+ * EXIT CODES  (agents/gate-plan-review.md section 1 acts on these)
  *   0  every track's declared tier is at or above the computed tier
  *   1  (--gate only) at least one track under-declares, is missing signals, or fails a plan-set check
  *   2  usage error, unreadable plan, no map found, or invalid config/calibration

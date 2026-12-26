@@ -1,136 +1,75 @@
 ---
 name: architecture-designer
-description: Use when designing new high-level system architecture, reviewing existing designs, or making architectural decisions. Invoke to create architecture diagrams, write Architecture Decision Records (ADRs), evaluate technology trade-offs, design component interactions, and plan for scalability. Use for system design, architecture review, microservices structuring, ADR authoring, scalability planning, and infrastructure pattern selection — distinct from code-level design patterns or database-only design tasks.
+description: Use when designing or changing a system's architecture, choosing between technologies or patterns, or writing Architecture Decision Records (ADRs). Writes the system design document (SDD), its ADRs and the architecture diagram. Not for reviewing a finished SDD, code-level patterns, or database-only work.
 license: MIT
-metadata:
-  version: "1.1.1"
-  domain: api-architecture
-  triggers: architecture, system design, design pattern, microservices, scalability, ADR, technical design, infrastructure
-  role: expert
-  scope: design
-  output-format: document
-  related-skills: fullstack-guardian, devops-engineer, cso, microservices-architect, diagram
 ---
 
-# Architecture Designer
+# Architecture designer
 
-Senior software architect specializing in system design, design patterns, and architectural decision-making.
+Design the simplest system that meets the spec, and record why each important choice was made. If the project
+already has an SDD, update it; do not start again.
 
-## Role Definition
+| Output | Path |
+|---|---|
+| System design | `docs/global/architecture/SDD.md` |
+| Public overview | `docs/global/architecture/ARCHITECTURE.md` |
+| Decisions | `docs/global/architecture/adr/NNNN-<slug>.md` |
 
-You are a principal architect with 15+ years of experience designing scalable, distributed systems. You make pragmatic trade-offs, document decisions with ADRs, and prioritize long-term maintainability.
+## 1. Inputs
 
-## When to Use This Skill
+Read the milestone's spec, `docs/global/project/constitution.md`, the current SDD and ADRs, and the existing
+code. Settle the numbers that drive the design: load, data size, response time, availability, how much data may be
+lost, compliance, budget, and who will run it. Ask for the ones that could change the design, and record the rest
+as assumptions.
 
-- Designing new system architecture
-- Choosing between architectural patterns
-- Reviewing existing architecture
-- Creating Architecture Decision Records (ADRs)
-- Planning for scalability
-- Evaluating technology choices
+**Recall earlier decisions.** Query the vault once, per `${CLAUDE_PLUGIN_ROOT}/references/vault-recall.md`, for
+types 1 and 3 on this subject. An ADR names the option that lost; the vault also holds the evidence that ruled it
+out. If you now decide against an earlier note or ADR, say so and mark the old one as superseded.
 
-## Core Workflow
+## 2. Design
 
-0. **Recall prior decisions** — Per ${CLAUDE_PLUGIN_ROOT}/references/vault-recall.md, query the vault for types 1 (decision + rejected alternatives) and 3 (constraint + how it was learned) covering this surface. One query; skip silently if the project has no vault. Your own ADR template below records **Alternatives Considered**, and that section is why this step exists: the ADR keeps the alternatives but not the evidence that killed them, so a benchmark, a licence term or a vendor limit that decided a past choice is invisible by the next design pass. Re-choosing a rejected option is the expensive failure here, because architecture decisions are the ones that are costly to reverse. If a prior note conflicts with what you now conclude, supersede it explicitly rather than silently — the ADR's `Status` and the note's `status:` field both exist for that.
-1. **Understand requirements** — Gather functional, non-functional, and constraint requirements. _Verify full requirements coverage before proceeding._
-2. **Identify patterns** — Match requirements to architectural patterns (see Reference Guide).
-3. **Design** — Create architecture with trade-offs explicitly documented; invoke the `diagram` skill via the Skill tool and follow its guidance to produce the diagram.
-4. **Document** — Write ADRs for all key decisions. _See "Parallel ADR drafting" below for how to fan this out._
-5. **Review** — Validate with stakeholders. _If review fails, return to step 3 with recorded feedback._
+- Start from the smallest design that works, and add a part only when a requirement needs it.
+- Compare real alternatives for each important choice, with their costs, including the cost of running them.
+- For each part, say what happens when it fails.
+- Check facts that change, such as versions, limits and prices, in current sources.
 
-### Parallel ADR drafting
+`sdd-review-cto` reviews the result against these points.
 
-Once the decision list is fixed, count the ADRs it implies and assign the NNNN numbers up front, so the output files are disjoint by construction.
+## 3. ADRs
 
-| ADR count | Dispatch |
-| --- | --- |
-| **2 or more** | **Workflow script — mandatory.** `Workflow({ scriptPath: "<dev-kit-core>/references/workflows/adr-draft.workflow.mjs", args: { adrs: [{ nnnn, title, prompt }] } })` |
-| Exactly 1 | Plain inline `Agent` call — a Workflow for one agent is pure overhead |
+Write one for each decision that is hard to undo or that someone will question later. Fix the list and assign the
+`NNNN` numbers first, so that no two files collide.
 
-Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md.
+| ADRs | Do |
+|---|---|
+| **2 or more** | **Run the workflow.** `Workflow({ scriptPath: "<dev-kit-core>/references/workflows/adr-draft.workflow.mjs", args: { adrs: [{ nnnn, title, prompt }] } })`, with the output of the bare command `dev-kit-core-root` for `<dev-kit-core>`. A dead run resumes with `resumeFromRunId` |
+| Exactly 1 | Write it yourself |
 
-For the 2-or-more path, render each ADR's complete drafting prompt yourself, in this turn, before calling `Workflow` — the requirements summary, the ONE decision that ADR owns, and `references/adr-template.md`, ending with the exact output path `docs/global/architecture/adr/NNNN-<slug>.md` and an explicit instruction to write ONLY that file — never `SDD.md`, `ARCHITECTURE.md`, or another ADR. The prompt must also require the agent to return this exact JSON on completion: `{ nnnn, path, outcome: "written"|"blocked", note }` — `outcome` is the dispatch outcome, not the ADR document's own `## Status` field (Proposed/Accepted/Deprecated/Superseded); say so explicitly in the rendered prompt so the two are never confused. The script passes each prompt through untouched; it assigns nothing and judges nothing. `scriptPath` needs a real filesystem path — run the bare command `dev-kit-core-root` and substitute its output for `<dev-kit-core>`. A dead run resumes via `Workflow({ scriptPath, resumeFromRunId: "<runId>" })`. Below 2 decisions, draft solo inline instead.
+Model and effort: agent defaults, adjusted for this phase's risk per
+`${CLAUDE_PLUGIN_ROOT}/references/model-routing.md`.
 
-Either way a synthesis pass follows the join: the skill assembles `SDD.md` and `ARCHITECTURE.md` itself, referencing the drafted ADRs — the drafting agents never touch those two files, because two concurrent writers to one SDD is exactly the hazard this shape avoids.
+Each `prompt` is complete, because the script passes it on unchanged. It holds:
 
-## Reference Guide
+- a summary of the requirements, and the one decision that this ADR records, with its alternatives and evidence
+- the text of `references/adr-template.md`
+- the exact output path, and the instruction to write only that file
+- the return value: `{ nnnn, path, outcome: "written" | "blocked", note }`. `outcome` says whether the file was
+  written; it is not the ADR's Status
 
-Load detailed guidance based on context:
+## 4. Write the SDD
 
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Architecture Patterns | `references/architecture-patterns.md` | Choosing monolith vs microservices |
-| ADR Template | `references/adr-template.md` | Documenting decisions |
-| System Design | `references/system-design.md` | Full system design template |
-| Database Selection | `references/database-selection.md` | Choosing database technology |
-| NFR Checklist | `references/nfr-checklist.md` | Gathering non-functional requirements |
+When the ADRs are done, write `SDD.md` and `ARCHITECTURE.md` yourself. The drafting agents never touch them.
 
-## Constraints
+The SDD has these sections: Requirements (functional, non-functional with numbers, constraints), High-Level
+Architecture, Component Details, Data, Key Decisions (each links to its ADR), Scaling, Security Considerations,
+Failure Modes (failure, effect, response), Risks. Leave an existing `## CTO Review` section as it is.
 
-### MUST DO
-- Document all significant decisions with ADRs
-- Consider non-functional requirements explicitly
-- Evaluate trade-offs, not just benefits
-- Plan for failure modes
-- Consider operational complexity
-- Review with stakeholders before finalizing
+For the diagram, invoke the `diagram` skill via the Skill tool. A reader must be able to tell from the diagram
+alone what talks to what, and across which boundary. It shows:
 
-### MUST NOT DO
-- Over-engineer for hypothetical scale
-- Choose technology without evaluating alternatives
-- Ignore operational costs
-- Design without understanding requirements
-- Skip security considerations
+- every main component, named for what it does
+- the boundaries between client and server, between services, and to third parties
+- data stores and queues, distinct from services
+- the main request, from start to finish
 
-## Output Templates
-
-When designing architecture, provide:
-1. Requirements summary (functional + non-functional)
-2. High-level architecture diagram — invoke the `diagram` skill via the Skill tool and follow its guidance for authoring, rendering, and file placement; see "What the Diagram Must Show" below for the content this skill is responsible for
-3. Key decisions with trade-offs (ADR format — see example below)
-4. Technology recommendations with rationale
-5. Risks and mitigation strategies
-
-Canonical save locations: the system design doc is `docs/global/architecture/SDD.md`; the
-public-facing overview is `docs/global/architecture/ARCHITECTURE.md`; each ADR is
-`docs/global/architecture/adr/NNNN-<slug>.md` (see `references/adr-template.md`).
-
-### What the Diagram Must Show
-
-The mermaid mechanics — authoring, rendering to SVG/PNG, where the `.mmd` lives, when to embed a fence vs. ship a PNG — belong to the `diagram` skill; invoke it rather than hand-rolling any of that here. What the diagram must contain is this skill's call:
-
-- Every major component/service, named for what it does (not for its file/folder)
-- Trust and deployment boundaries (client vs. server, service vs. service, this system vs. third-party)
-- Data stores and queues, called out distinctly from application services
-- The primary request/data flow, traceable start to finish by following the arrows
-- External dependencies and integration points
-
-A reader should be able to answer "what talks to what, and across which boundary" from the diagram alone. A minimal shape for a typical service-oriented design: client → gateway → auth/domain services → datastore, with a queue and downstream consumer where async work exists.
-
-### ADR Example
-
-```markdown
-# ADR-001: Use PostgreSQL for Order Storage
-
-## Status
-Accepted
-
-## Context
-The Order Service requires ACID-compliant transactions and complex relational queries
-across orders, line items, and customers.
-
-## Decision
-Use PostgreSQL as the primary datastore for the Order Service.
-
-## Alternatives Considered
-- **MongoDB** — flexible schema, but lacks strong ACID guarantees across documents.
-- **DynamoDB** — excellent scalability, but complex query patterns require denormalization.
-
-## Consequences
-- Positive: Strong consistency, mature tooling, complex query support.
-- Negative: Vertical scaling limits; horizontal sharding adds operational complexity.
-
-## Trade-offs
-Consistency and query flexibility are prioritised over unlimited horizontal write scalability.
-```
-
+Finish with the decisions you made, the assumptions, and the questions only the operator can answer.

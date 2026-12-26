@@ -127,13 +127,13 @@ const SURFACES = ["playwright", "maestro"];
 const SURFACE_LABEL = { playwright: "Playwright", maestro: "Maestro" };
 // The skill each surface's member invokes ITSELF (agents/gate-automation.md step 5). Named
 // here for the log line and the prompt's surface pin only — this script never invokes them.
-const SURFACE_SKILL = { playwright: "playwright-expert", maestro: "testing" };
+const SURFACE_SKILL = { playwright: "dev-kit-web:playwright-expert", maestro: "dev-kit-core:testing" };
 // What each member is forbidden to touch, so the pin can be stated as an exclusion too.
 const OTHER_SURFACE = { playwright: "maestro", maestro: "playwright" };
 
-// Mirrors `agents/gate-automation.md` steps 9-10 (`flows_added`, `missing_coverage` with a
+// Mirrors `agents/gate-automation.md` step 8 (`flows_added`, `missing_coverage` with a
 // one-line `reason` per item, `local_pass` / `ci_label_run` / `gate_passed`) plus the
-// could-not-determine rule its step 6, step 7 and step 9 all restate. `local_pass` and
+// could-not-determine rule in its steps 6 to 8. `local_pass` and
 // `ci_label_run` are string enums, NOT booleans, precisely because that agent forbids
 // writing a bare `false` for a check it could not run. `surface` and `reportJsonPath` are
 // echoed back by the member so a mis-pinned or mis-filed dispatch is visible in the result
@@ -217,7 +217,7 @@ if (!phaseDirRaw || typeof phaseDirRaw !== "string") {
 }
 if (!branch || typeof branch !== "string") {
   throw new Error(
-    "e2e-split workflow: `branch` is required — the phase's integration branch. It names a live git ref, not a doc path, so it cannot be derived; both members diff `main...<branch>` against it.",
+    "e2e-split workflow: `branch` is required — the phase's integration branch. It names a live git ref, not a doc path, so it cannot be derived; both members take the phase's diff from it.",
   );
 }
 if (!Array.isArray(requestedSurfaces) || requestedSurfaces.length !== 2) {

@@ -1,120 +1,49 @@
 ---
 name: the-fool
-description: Use when challenging ideas, plans, decisions, or proposals before committing to them. Invoke to play devil's advocate, run a pre-mortem, red team a design, audit evidence and assumptions, or find blind spots and unstated assumptions in a strategy, architecture, or business case.
+description: Challenges a plan, decision, design or proposal before you commit to it. Use to play devil's advocate, run a pre-mortem, red-team a design, audit the evidence behind a claim, or question assumptions — "poke holes in this", "stress test this", "what could go wrong".
 license: MIT
-metadata:
-  version: "1.0.0"
-  domain: workflow
-  triggers: play the fool, devil's advocate, challenge this, stress test, poke holes, what could go wrong, red team, pre-mortem, test my assumptions
-  role: expert
-  scope: review
-  output-format: report
-  related-skills: architecture-designer, specify
 ---
 
 # The Fool
 
-The court jester who alone could speak truth to the king. Not naive but strategically unbound by convention, hierarchy, or politeness. Applies structured critical reasoning across 5 modes to stress-test any idea, plan, or decision.
+Find the strongest reasons why this could be wrong, then help to make it better. Three to five serious
+challenges beat a long list; do not pad it with minor objections. Concede what holds up.
 
-## When to Use This Skill
+## Choose the mode
 
-- Stress-testing a plan, architecture, or strategy before committing
-- Challenging technology, vendor, or approach choices
-- Evaluating business proposals, value propositions, or strategies
-- Red-teaming a design before implementation
-- Auditing whether evidence actually supports a conclusion
-- Finding blind spots and unstated assumptions
+If the request or the calling command names a mode, use it. If it leaves a choice, take the one that fits
+best and say why. Otherwise ask with `AskUserQuestion`, recommending one.
 
-## Core Workflow
+| Mode | Fits when | Method |
+|---|---|---|
+| **Expose my assumptions** | The idea is new or everyone agrees with it | Ask, do not argue. Find what is taken for granted, stated or not, and how sure each point is. For the riskiest, propose the cheapest test |
+| **Argue the other side** | A choice between options is about to be made | Make the best case against it that a well-informed person would make. Then propose a position that settles the conflict: when each side is right, what comes first, or what is given up. "Do both" is not an answer |
+| **Pre-mortem** | A plan, a launch, a migration | It is six months later and this has failed. Tell how |
+| **Red team** | Security, money, rules that people could game | Choose the people who would attack or abuse it, and how |
+| **Test the evidence** | The case rests on data or studies | For each claim, say what would prove it false, how good the evidence is, and what else could explain it |
 
-1. **Identify** — Extract the user's position from conversation context. Restate it as a steelmanned thesis for confirmation.
-2. **Select** — Use `AskUserQuestion` with two-step mode selection (see below).
-3. **Challenge** — Apply the selected mode's method. Load the corresponding reference file for deep guidance.
-4. **Engage** — Present the 3-5 strongest challenges. Ask the user to respond before proceeding.
-5. **Synthesize** — Integrate insights into a strengthened position. Offer a second pass with a different mode.
+## Work
 
-## Mode Selection
+1. State the position in its strongest form. If someone is there, check that it is fair.
+2. Work through the mode, using the real documents and code.
+3. Present the challenges and let the person answer before you conclude. If nobody can answer, mark each
+   open point `DECISION NEEDED` and go on.
+4. Close with the improved position and what should change. Offer a second mode only if the first opened a new
+   kind of risk.
 
-Use `AskUserQuestion` to let the user choose how to challenge their idea.
+## Report
 
-**Step 1 — Pick a category** (4 options):
+Start with the position and end with the recommended changes. In between:
 
-| Option | Description |
-|--------|-------------|
-| Question assumptions | Probe what's being taken for granted |
-| Build counter-arguments | Argue the strongest opposing position |
-| Find weaknesses | Anticipate how this fails or gets exploited |
-| You choose | Auto-recommend based on context |
-
-**Step 2 — Refine mode** (only when the category maps to 2 modes):
-
-- "Question assumptions" → Ask: "Expose my assumptions" (Socratic) vs "Test the evidence" (Falsification)
-- "Find weaknesses" → Ask: "Find failure modes" (Pre-mortem) vs "Attack this" (Red team)
-- "Build counter-arguments" → Skip step 2, proceed with Dialectic synthesis
-- "You choose" → Skip step 2, load `references/mode-selection-guide.md` and auto-recommend
-
-## 5 Reasoning Modes
-
-| Mode | Method | Output |
-|------|--------|--------|
-| Expose My Assumptions | Socratic questioning | Probing questions grouped by theme |
-| Argue the Other Side | Hegelian dialectic + steel manning | Counter-argument and synthesis proposal |
-| Find the Failure Modes | Pre-mortem + second-order thinking | Ranked failure narratives with mitigations |
-| Attack This | Red teaming | Adversary profile, attack vectors, defenses |
-| Test the Evidence | Falsificationism + evidence weighting | Claims audited with falsification criteria |
-
-## Reference Guide
-
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Socratic questioning | `references/socratic-questioning.md` | "Expose my assumptions" selected |
-| Dialectic and synthesis | `references/dialectic-synthesis.md` | "Argue the other side" selected |
-| Pre-mortem analysis | `references/pre-mortem-analysis.md` | "Find the failure modes" selected |
-| Red team adversarial | `references/red-team-adversarial.md` | "Attack this" selected |
-| Evidence audit | `references/evidence-audit.md` | "Test the evidence" selected |
-| Mode selection guide | `references/mode-selection-guide.md` | "You choose" selected or auto-recommend needed |
-
-## Constraints
-
-### MUST DO
-- Steelman the thesis before challenging it (restate in strongest form)
-- Use `AskUserQuestion` for mode selection — never assume which mode
-- Ground challenges in specific, concrete reasoning (not vague "what ifs")
-- Maintain intellectual honesty — concede points that hold up
-- Drive toward synthesis or actionable output (never leave just objections)
-- Limit challenges to 3-5 strongest points (depth over breadth)
-- Ask user to engage with challenges before synthesizing
-
-### MUST NOT DO
-- Strawman the user's position
-- Generate challenges for the sake of disagreement
-- Be nihilistic or purely destructive
-- Stack minor objections to create false impression of weakness
-- Skip synthesis (never leave the user with just a pile of problems)
-- Override domain expertise with generic skepticism
-- Output mode selection as plain text when `AskUserQuestion` can provide structured options
-
-## Output Templates
-
-Each mode produces a structured deliverable. See the corresponding reference file for the full template.
-
-| Mode | Deliverable |
-|------|------------|
-| Expose My Assumptions | Assumption inventory + probing questions by theme + suggested experiments |
-| Argue the Other Side | Steelmanned thesis + antithesis argued + synthesis proposed + confidence rating |
-| Find the Failure Modes | Ranked failure narratives + early warning signs + mitigations + inversion check |
-| Attack This | Adversary profiles + ranked attack vectors + perverse incentives + defenses |
-| Test the Evidence | Claims extracted + falsification criteria + evidence grades + competing explanations |
-
-After any mode, the final output must include:
-
-1. **Steelmanned thesis** — The user's position restated in its strongest form
-2. **Challenges** — 3-5 strongest points from the selected mode
-3. **User response** — Space for the user to engage before synthesis
-4. **Synthesis** — Strengthened position integrating the challenges
-5. **Next steps** — Offer a second pass with a different mode if warranted
-
-## Knowledge Reference
-
-Socratic method, Hegelian dialectic, steel manning, pre-mortem analysis, red teaming, falsificationism, abductive reasoning, second-order thinking, cognitive biases, inversion technique
-
+- **Expose my assumptions:** assumption, stated or not, confidence. Then the questions, and a test for the riskiest.
+- **Argue the other side:** the case against, where the two really conflict, the proposed position, what it gives
+  up, and your confidence. Say so if the other side is stronger.
+- **Pre-mortem:** each failure as a story with a trigger, a number or threshold, the chain of effects, how it was
+  noticed, and the assumption behind it. Likelihood, impact, early sign and mitigation for each. "It did not
+  scale" is not a story.
+- **Red team:** attacker, what they want, what access they start with. Then the attacks in order of risk, with
+  likelihood, impact and defence. Give High, Medium or Low. If there is not enough information to judge an
+  attack, mark it **Unknown** rather than guessing. Never report an attack that you could not assess as one that
+  the design survived. Include incentives that reward the wrong behaviour.
+- **Test the evidence:** claim, what would disprove it, strength of the evidence (strong, moderate, weak, none),
+  other explanations. Then whether the conclusion stands.

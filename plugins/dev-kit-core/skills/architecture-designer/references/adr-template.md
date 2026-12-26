@@ -1,121 +1,26 @@
-# ADR Template
+# ADR template
 
-## ADR Format
-
-```markdown
-# ADR-{number}: {Title}
-
-## Status
-[Proposed | Accepted | Deprecated | Superseded by ADR-XXX]
-
-## Context
-[Describe the situation and forces at play. What is the problem?
-What constraints exist? What are we trying to achieve?]
-
-## Decision
-[State the decision clearly. What are we going to do?]
-
-## Consequences
-
-### Positive
-- [Benefit 1]
-- [Benefit 2]
-
-### Negative
-- [Drawback 1]
-- [Drawback 2]
-
-### Neutral
-- [Side effect that is neither good nor bad]
-
-## Alternatives Considered
-[What other options were evaluated and why were they rejected?]
-
-## References
-- [Link to relevant documentation]
-- [Link to discussion/RFC]
-```
-
-## Example: Database Selection
+One decision per file, in `docs/global/architecture/adr/NNNN-<slug>.md`. There is one bank for the project,
+never one per milestone or phase. `NNNN` is the next free number, such as `0007-use-postgresql.md`.
 
 ```markdown
-# ADR-001: Use PostgreSQL for primary database
+# ADR-NNNN: <the decision in a few words>
 
 ## Status
-Accepted
+Proposed | Accepted | Deprecated | Superseded by ADR-NNNN
 
 ## Context
-We need a relational database for our e-commerce platform that:
-- Handles complex transactions with strong consistency
-- Supports JSON for flexible product attributes
-- Scales to millions of products and orders
-- Works well with our existing Python/Node stack
-
-Team has experience with PostgreSQL and MySQL.
-Budget allows for managed database service.
+<The problem, the requirements and the limits that force a decision.>
 
 ## Decision
-Use PostgreSQL as the primary database, hosted on AWS RDS.
-
-## Consequences
-
-### Positive
-- ACID compliance for financial transactions
-- Rich feature set (JSON, full-text search, CTEs)
-- Strong community and tooling
-- Excellent performance with proper indexing
-- Free and open source
-
-### Negative
-- Vertical scaling has limits (addressed with read replicas)
-- Requires DBA expertise for optimization
-- AWS RDS costs for high availability
-
-### Neutral
-- Team will need to learn PostgreSQL-specific features
-- Migration from current SQLite dev database needed
+<What we do.>
 
 ## Alternatives Considered
+<At least one real option, and the evidence that ruled it out: a benchmark, a licence term, a limit, a price.>
 
-**MySQL**
-- Rejected: Less feature-rich for JSON operations
-- Considered: Similar cost, familiar to team
+## Consequences
+<What becomes easier, what it costs, and what becomes harder later.>
 
-**MongoDB**
-- Rejected: Relational data model needed for orders/inventory
-- Considered: Great for product catalog flexibility
-
-**CockroachDB**
-- Rejected: Higher cost, team unfamiliar
-- Considered: Better horizontal scaling
-
-## References
-- https://www.postgresql.org/docs/current/
-- Internal RFC: Database Selection for E-commerce Platform
+## Reversibility
+<Easy or hard to undo, and what undoing it would take.>
 ```
-
-## ADR Naming Convention
-
-Canonical location: `docs/global/architecture/adr/NNNN-<slug>.md` (one bank for the whole
-project — never per-milestone or per-phase).
-
-```
-docs/
-└── global/
-    └── architecture/
-        └── adr/
-            ├── 0001-use-postgresql-database.md
-            ├── 0002-adopt-microservices.md
-            ├── 0003-implement-event-sourcing.md
-            └── README.md
-```
-
-## Quick Reference
-
-| Section | Purpose | Key Question |
-|---------|---------|--------------|
-| Status | Current state | Is this active? |
-| Context | Background | Why are we deciding? |
-| Decision | The choice | What did we choose? |
-| Consequences | Impact | What happens now? |
-| Alternatives | Options | What else was considered? |

@@ -7,7 +7,7 @@ description: Use when executing a written plan with multiple tasks or parallel t
 
 Run a written plan in waves. Each track gets one builder, one worktree and one branch. You are the
 orchestrator: you merge, run the tests after merging, and write state. A sequential plan is a sprint
-with one track per wave. For a few independent tasks with no plan, use `dispatching-parallel-agents`.
+with one track per wave. A few independent tasks with no plan need no sprint: start one agent per task.
 
 The build has no review or verification agents. Builders test their own work and you test the merged
 result; review is step 10 and verification is step 11.
@@ -28,8 +28,11 @@ A path given in the plan or in `CLAUDE.md` wins.
   `Ask first` item and `checkpoint:decision` you can settle now, in one message. If there are none,
   start.
 - Work on the sprint's integration branch. In a DevKit milestone that is `milestone/<M>`, checked out in the
-  main working tree, with no worktree of your own. Otherwise isolate it with `using-git-worktrees`, and do
-  not build on the default branch unless the user agreed to that.
+  main working tree, with no worktree of your own. Otherwise do not build on the default branch unless the
+  user agreed to that. If they want isolation and you are not already in a worktree, use the
+  `EnterWorktree` tool, or `git worktree add .worktrees/<name> -b <branch> <base>` with `.worktrees/`
+  ignored by git. The tool may start from the remote's default branch, so check `git log -1`. Then
+  install dependencies and run the tests once, so that you know which failures were there before.
 - Orchestrator effort is the level in the map header. `high` is the most you may choose; `xhigh` and
   `max` need the operator to name them.
 
@@ -55,10 +58,9 @@ belongs to the operator, or a fault in the plan.
 First commit the briefs to the integration branch; a worktree sees only what is committed. Record that
 branch's HEAD sha and the wave number in the ledger as the base commit.
 
-**Base sync.** Every builder's first action is `git reset --hard <integration-branch>`, then
-`git checkout -b <track-branch>`, then checking that its brief is there. A worktree's base is fixed when
-the session starts, so without the reset it misses the plan and earlier merges. A new worktree has no
-commits to lose.
+**Base sync.** Every builder's first action is `git checkout -b <track-branch> <integration-branch>`, then
+checking that its brief is there. A worktree's base is fixed when the session starts, so without the start
+point it misses the plan and earlier merges. Do not use `git reset --hard` for this; auto mode refuses it.
 
 **Model and effort** come from the map's columns, which the plan gate has checked. Pass `inherit`
 to the script as it is; on an inline call, leave `model` out. For a row without values, judge its signals

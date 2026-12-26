@@ -17,5 +17,3 @@ Workflow({ scriptPath: "<dev-kit-core>/references/workflows/roadmap-research.wor
   args: { milestone: "<M>", context: "<project context + open questions>" } }) // axes optional, default all four
 ```
 `scriptPath` needs a real filesystem path — run the bare command `dev-kit-core-root` and substitute its output for `<dev-kit-core>`. A dead run resumes via `Workflow({ scriptPath, resumeFromRunId: "<runId>" })`.
-
-**Session boundary.**

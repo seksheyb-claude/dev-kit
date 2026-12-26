@@ -132,7 +132,7 @@ issue:
   fix_hint: "Add verification command for build output"
 ```
 
-**Severity levels:** blocker — must fix before execution (missing requirement coverage, missing required task fields, circular dependencies, silent scope reduction, 5+ tasks per unit); warning — should fix, execution may work (borderline scope, implementation-focused truths, minor wiring); info — suggestions (better parallelization, more specific verification).
+**Severity levels:** blocker — must fix before execution (missing requirement coverage, missing required task fields, circular dependencies, silent scope reduction, two tracks in one wave owning the same file); warning — should fix, execution may work (borderline scope, implementation-focused truths, minor wiring); info — suggestions (better parallelization, more specific verification).
 
 ## Structured Returns
 

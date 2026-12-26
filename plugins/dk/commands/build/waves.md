@@ -3,7 +3,7 @@ description: Execute the phase's waves in a worktree; end at finishing-a-develop
 argument-hint: "[NN] [MM]"
 gate: always
 ---
-Use the context-restore skill, then using-git-worktrees for this wave's workspace, then the
+Use using-git-worktrees for this wave's workspace, then the
 sprint-execution skill for phase <NN>, plan <MM>. Builders test their own work and the orchestrator
 tests after each merge; review is step 10 and verification is step 11. Use the learn skill between
 waves. The last wave ends at finishing-a-development-branch's menu: take **keep** — the branch still

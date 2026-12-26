@@ -20,7 +20,7 @@ Your job: dispatch an independent review engine (selected per `@references/indep
 **Inputs you resolve yourself when the orchestrator is silent.** Two of the review checks below name artifacts that are not in the list above but exist on disk by the time this gate runs — pass their paths to the engine too, and skip any that is absent:
 
 - `requirements_path` / `roadmap_path` — `docs/milestones/<M>/REQUIREMENTS.md` and `docs/milestones/<M>/ROADMAP.md`, resolved from the plan's own milestone directory. The **Scope Coverage** check (step 2) asks whether the plan addresses the requirement scopes; without these the engine can only check the plan against itself.
-- `PHASE/CONTEXT.md` and `PHASE/PATTERNS.md`, where `PHASE` is the plan's own directory. The **Signal Honesty** check (step 2) asks whether each track's `files` list is complete; PATTERNS.md enumerates the files the phase creates or modifies, and CONTEXT.md carries the locked decisions a plan is not a finding for honoring.
+- `PHASE/CONTEXT.md` and `PHASE/PATTERNS.md`, where `PHASE` is the plan's own directory. The **Signal Honesty** check (step 2) asks whether each track's `files` list is complete; PATTERNS.md, which only `high`-risk phases have, enumerates the files the phase creates or modifies, and CONTEXT.md carries the locked decisions a plan is not a finding for honoring.
 
 Paths only, per the hard rules — never inline their content.
 
@@ -44,7 +44,8 @@ Let `PHASE` be the plan's own directory and `<plan-basename>` be the plan file's
    **not** work: `node` resolves its script argument against the cwd, not `PATH`.
    This validates that every track's `Model`/`Effort` columns in the `## Parallel Execution Map`
    match the bands computed from its `complexity:` signals block (capability→model, risk→effort,
-   plus the context guard and effort-driven model floor). The scorer also reads the approved
+   plus the context guard). Several rows may share one plan ID when a large mechanical change is
+   split into units. The scorer also reads the approved
    `complexity-calibration.json` (defect-history adjustments); its `--json` output includes
    `calibrationHash` and per-track `appliedAdjustments`, so a mismatch caused by a calibration
    change is one-glance attributable — the fix is mechanical (planner re-runs the scorer and

@@ -162,6 +162,7 @@ in the summary.
 | Field | Value |
 |---|---|
 | `mode`, `path`, `engine` | `single` or `round`; this file's path; the engine that ran |
+| `reviewed_sha` | the full commit SHA this review covers; the ship step compares later commits with it |
 | `complete` | `false` if you could not review part of the scope; name that part in the review |
 | `content_reverified` | per `<engine_selection>`; every file includes `content_reverified`, `false` whenever `engine != claude` |
 | `counts` | `P0` to `P4`, `introduced` only |

@@ -99,8 +99,9 @@ verbatim and skip derivation entirely.
 In this mode:
 - Every entry in `blockers` represents a **defect class** with one or more instances. Treat it
   as a class, not a single bug.
-- The structural-fix mandate in §1.5 is **required** for every entry — find all instances of
-  the class, fix them all in one commit per class, and add a regression guard.
+- The structural-fix mandate in §1.5 is **required** for P0 and P1 entries — find all instances of
+  the class, fix them all in one commit per class, and add a regression guard. A P2 entry gets the
+  fix and, where one fits cheaply, a test.
 - After the final wave merges, you **must** emit a `fixes.json` summary at the resolved or
   overridden path (see Phase 4).
 
@@ -192,7 +193,7 @@ locks in a regression guard. A **point fix** changes only the flagged location a
 other instances of the same class intact. Point fixes are cheaper short-term and worse
 long-term — the same defect re-appears in the next review round.
 
-Mode 2 (`findings.json` input): **required for every entry**. Mode 1: **recommended** when the
+Mode 2 (`findings.json` input): **required for P0 and P1**. Mode 1: **recommended** when the
 finding represents a class.
 
 For each class to fix, the responsible track must:

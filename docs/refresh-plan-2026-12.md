@@ -1,6 +1,6 @@
 # DevKit refresh plan — December 2026
 
-**Status:** approved 2026-12-26. Run 1 done. Runs 2 and 3 to do.
+**Status:** approved 2026-12-26. Run 1 done. Run 2 wave 1 merged (plan and build, review, verify, scaling). Next: step cuts, then the sample trim, then run 3.
 
 **Run 1 notes:** added a track that moves both `bin/` folders to `scripts/`, because claude.ai refuses plugins with a top-level `bin/`. Still to do: one live test in a cloud session; version numbers and changelog at release; wire `verify-app` into the pipeline (3B); `operator-effort` in the planner's signal block and an effort ceiling in the `gate-plan-review` fallback (3A, 4C); reconcile the template sitemap with `docs/SITEMAP.md` (4C).
 **Goal:** shorter prompts, fewer repeated checks, and a DevKit that works alone, including in the cloud.

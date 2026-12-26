@@ -4,7 +4,7 @@ argument-hint: "[URL]"
 gate: always
 blocking: true
 ---
-Use the context-restore skill. Ask me up front and stop for the answers: did any phase ship UI; is there a developer-facing surface (API/CLI/SDK); is regulated data or industry in scope (GDPR/HIPAA/PCI/SOC2); is active exploitation authorized in writing? Unanswered still runs the first three — they gate the milestone, so skipping one silently is worse than running it unasked — and never the fourth: an authorization you inferred is not one.
+Ask me up front and stop for the answers: did any phase ship UI; is there a developer-facing surface (API/CLI/SDK); is regulated data or industry in scope (GDPR/HIPAA/PCI/SOC2); is active exploitation authorized in writing? Unanswered still runs the first three — they gate the milestone, so skipping one silently is worse than running it unasked — and never the fourth: an authorization you inferred is not one.
 
 | Lane-wave units (the security half counts as one) | Dispatch |
 | --- | --- |

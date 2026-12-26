@@ -30,7 +30,7 @@ that already hardcodes a model (e.g. `discovery-research.workflow.mjs`'s `adviso
 sonnet override) keeps that precedence too; routing fills only what those two leave absent.
 The "stored recommendations" paragraph below is now realized, not merely stored: rows 1–3's
 agents carry `effortFloor` entries in `complexity.config.json`'s `agents` block (`medium`, or `high`
-for the two security agents), so they are never scored `low`; rows 4–9's
+for the two security agents), so they are never scored `low`; rows 4–8's
 effort-**medium** values are realized as call-site descriptor declarations (the caller states
 `signals` per dispatch, the router bands them, `medium` is what a bounded, spec-in-hand
 descriptor lands on — not a pin). Model stays `inherit` (T0) everywhere regardless, as
@@ -46,13 +46,12 @@ before.
 | 6 | design-html Batch Mode | `skills/design-html/SKILL.md` Batch Mode (N initial page builds, one message; refinement loop explicitly excluded — stays serial and human) | one page-builder per screen, orchestrator keeps the screens.json upsert | `design-batch.workflow.mjs` | orchestrator-pre-rendered (per-page Implementation Spec) | none — one shared file has one writer, in the caller's turn | omit effort; omit model EXCEPT the `args.operatorModel` passthrough — the operator's own Step-0 choice, forwarded onto each page dispatch when present, absent otherwise (inherit session) | **Landed** — `design-batch.workflow.mjs`; `skills/design-html/SKILL.md` updated |
 | 7 | design-consultation Variant Shotgun | `skills/design-consultation/SKILL.md` Variant Shotgun mode (one subagent per competing variant, default 3, max 8) | N variants → independent `.dc.html` files, comparison-board join | `design-variants.workflow.mjs` | orchestrator-pre-rendered | none | omit effort; omit model EXCEPT the `args.operatorModel` passthrough — the operator's own Step-1 choice, forwarded onto each variant dispatch when present, absent otherwise (inherit session) | **Landed** — `design-variants.workflow.mjs`; `skills/design-consultation/SKILL.md` updated |
 | 8 | `close:operate` SLO pair | `plugins/dk/commands/close/operate.md` ("dispatch sre-engineer and monitoring-expert together in one message") | fixed pair, after the performance-engineer barrier | `slo-review.workflow.mjs` | skill self-injection (both are dev-kit-infra skills) | none — read different data, write different outputs | omit model and effort (inherit session) — cross-check overruled a sonnet suggestion | **Landed** — `slo-review.workflow.mjs`; `plugins/dk/commands/close/operate.md` updated |
-| 9 | ship Step 4+5 pair | `skills/ship/SKILL.md:71` ("Steps 4 and 5 dispatch together as two subagents in one message") | coverage-test writer + read-only plan-verifier, join before Step 6 | `ship-audit-pair.workflow.mjs` | orchestrator-pre-rendered | none — Step 4 is the pair's only writer | omit model and effort (inherit session). Weakest candidate: the join's stale-diff re-check (NOT-DONE items vs Step 4's commits) is caller-turn judgment — keep that judgment in the skill, script carries only the barrier | **Landed** — `ship-audit-pair.workflow.mjs`; `skills/ship/SKILL.md` updated |
 
 **Stored recommendations for a future pinning decision (operator-held, deliberately NOT
 applied):** if effort control is ever turned on for these scripts, the audit's stored values
 were — rows 1–3 (`final-gate-lanes`, `verify-phase`, `spec-research-pair`): effort **high**
-(gate-adjacent judgment); rows 4–9 (`assumption-map`, `adr-draft`, `design-batch`,
-`design-variants`, `slo-review`, `ship-audit-pair`): effort **medium** (bounded,
+(gate-adjacent judgment); rows 4–8 (`assumption-map`, `adr-draft`, `design-batch`,
+`design-variants`, `slo-review`): effort **medium** (bounded,
 spec-in-hand work). Model stays inherit (T0) everywhere regardless; rows 6–7 keep the
 operator passthrough. These values would be passed from the caller's turn (per-call
 `agent(…, {effort})` opts decided at the dispatch site), never written into the scripts.

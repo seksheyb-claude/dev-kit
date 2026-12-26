@@ -145,6 +145,9 @@ the frontmatter and `<objective>`, even for a single plan. Every other plan carr
 
 ### Deriving the map
 
+- If a track owns a file on a critical path (`sensitivePaths.critical` in the scorer's config: auth,
+  payments, billing, security, secrets) and the phase's `**Risk:**` line is lower than `high`, change
+  the line to `high` with the reason and say so in your return. Never lower it.
 - **Wave, Plan, Depends On, Files Owned** repeat the frontmatter. If they disagree, fix the
   frontmatter and render again: builders work from the plan, not the map.
 - **Track** is `track-<slug>`: lowercase, hyphens, unique in the phase. It becomes a branch name.
@@ -189,7 +192,7 @@ If the plan crosses no trust boundary, keep the block and say why in place of th
 2. Check that the frontmatter is complete, the map agrees with it, and
    `complexity-score.mjs <lowest-numbered plan> --gate` exits 0.
 3. In `ROADMAP.md`, update this phase's entry: `**Plans:** {N} plans`, a `- [ ] <NN>-<MM>-PLAN.md — {objective}`
-   line for each, and the goal only if it is still a placeholder. Leave the `**Risk:**` line alone.
+   line for each, and the goal only if it is still a placeholder. Change the `**Risk:**` line only to raise it, as above.
 4. Commit the files you wrote by name: `docs(<NN>): create phase plan`.
 
 ## Return

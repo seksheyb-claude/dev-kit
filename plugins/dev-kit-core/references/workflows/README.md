@@ -115,7 +115,7 @@ None of the read-only/single-writer scripts in this directory use it (`plan-revi
 `discovery-map`, `discovery-research`, `roadmap-research`, `graphify-extract`,
 `doc-ingest`, `security-gate`, `plan-gate`, `e2e-split`, `final-gate-lanes`,
 `verify-phase`, `spec-research-pair`, `assumption-map`, `adr-draft`, `design-batch`,
-`design-variants`, `slo-review`, `ship-audit-pair`). `sprint-execution` and
+`design-variants`, `slo-review`). `sprint-execution` and
 `bugfix-wave` are the two exceptions in this corpus, and both need it for the same
 reason: their tracks commit to their own branches and, in `bugfix-wave`'s case, merge
 themselves back into the source branch — real concurrent git writes that a shared tree
@@ -126,7 +126,7 @@ cannot safely serve.
 The record of which inline fan-outs were converted into these scripts is in
 [`CONVERSIONS.md`](CONVERSIONS.md).
 
-All 25 `Workflow` scripts in the corpus, their owning asset (the file carrying the
+All 24 `Workflow` scripts in the corpus, their owning asset (the file carrying the
 routing table that decides whether a run reaches this script), and what each fans out
 over.
 
@@ -140,7 +140,7 @@ over.
 | `graphify-extract.workflow.mjs` | `skills/graphify/SKILL.md` (Step 3, Part B, Step B2) | One semantic-extraction subagent per uncached chunk |
 | `discovery-map.workflow.mjs` | `plugins/dk/commands/discover/map.md` (`/dk:discover:map`) | Fixed 6-agent roster: four `codebase-mapper` (tech/arch/quality/concerns), one `assumptions-analyzer`, one `phase-researcher` |
 | `discovery-research.workflow.mjs` | `plugins/dk/commands/discover/research.md` (`/dk:discover:research`) | One `advisor-researcher` per open gray-area decision, plus one `pattern-mapper` |
-| `review-finders.workflow.mjs` | `skills/code-review-protocol/SKILL.md` Part 3, Stage A | The round's finder lenses, fanned out against one frozen SHA |
+| `review-finders.workflow.mjs` | `skills/code-review-protocol/SKILL.md` Part 1 | The round's reviewers against one frozen commit, plus the computed next step. Runs as a workflow even with one reviewer, because the verdict is computed here |
 | `security-gate.workflow.mjs` | `/dev-kit-core:security-audit` | One `security-auditor` per milestone phase, scoped to that phase's declared threat model |
 | `cso-verify.workflow.mjs` | `skills/cso/SKILL.md` Phase 12 | One fresh-context verifier per candidate security finding |
 | `doc-verify.workflow.mjs` | `plugins/dk/commands/docs/verify.md` (`/dk:docs:verify`) | One `doc-verifier` per doc |
@@ -156,4 +156,3 @@ over.
 | `design-batch.workflow.mjs` | `skills/design-html/SKILL.md` Batch Mode (initial builds only) | One Step-3 page-builder subagent per requested page, each its own Claude Design project/file |
 | `design-variants.workflow.mjs` | `skills/design-consultation/SKILL.md` Variant Shotgun mode | One subagent per competing visual direction (2-8 variants), each its own `.dc.html` file |
 | `slo-review.workflow.mjs` | `plugins/dk/commands/close/operate.md` (`/dk:close:operate`) | Fixed pair, after the performance-engineer barrier: `sre-engineer` and `monitoring-expert` against the same frozen performance report |
-| `ship-audit-pair.workflow.mjs` | `skills/ship/SKILL.md` (Steps 4+5 dispatch) | Fixed pair, barrier only: Step 4 Test Coverage Audit and Step 5 Plan Completion Audit |

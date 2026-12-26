@@ -7,5 +7,3 @@ asks: "Is there anything to index — the doc corpus above, or existing code?"
 Use the graphify skill, with `--update` if a graph already exists; if it fails, note it and carry
 on. Then, only if the repo has code, the cso skill with no flags — the full audit, not `--diff` —
 for this milestone's security baseline. One per turn; none can be fanned out.
-
-**Session boundary.**

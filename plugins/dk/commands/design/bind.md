@@ -6,5 +6,3 @@ on: "design:system stopped at a system-creation prompt"
 ---
 Use the design-consultation skill again with this id: <uuid>, to bind it. Then design-html for the
 reference implementation.
-
-**Session boundary.**

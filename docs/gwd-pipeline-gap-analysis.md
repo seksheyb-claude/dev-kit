@@ -1,3 +1,4 @@
+> **Outdated:** this July audit describes an old pipeline. See [the RUNBOOK](../plugins/dk/RUNBOOK.md) for the current one.
 # dev-kit Pipeline — Shortcomings
 
 Regenerated 2026-07-28. Supersedes the 2026-07-21 artifact-name inventory, which was

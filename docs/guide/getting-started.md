@@ -1,208 +1,163 @@
 # Getting started
 
-This is the technical onboarding path for dev-kit: installing it, standing up your first
-project, adopting an existing repo, and understanding the one gate you cannot skip. It
-assumes you have already decided to try dev-kit; for the "why should I" case, see the
-[root README](../../README.md).
+This guide covers install, cloud sessions, a new project, an existing repo and a first run.
 
-## 1. Prerequisites
+## 1. What you need
 
-- **Claude Code CLI**, installed and authenticated. dev-kit is a Claude Code plugin
-  marketplace; it has no other runtime.
-- **git**, for cloning the marketplace repo and for the repos you point dev-kit at.
+- **Claude Code**, version 2.1.292 or later. Older versions cannot set effort on an agent call.
+- **git**.
+- **Node.js**. The `dk` scripts and the status line run on it.
+- A GitHub repo and the `gh` CLI, or GitLab and `glab`, for the ship steps.
 
-Nothing else. dev-kit does not require a database, a build step of its own, or network
-access beyond what Claude Code already needs.
-
-## 2. Install
-
-Add this repo as a Claude Code marketplace, then install plugins into it. There are
-9 plugins in total: `dev-kit-core` plus 7 stack-lane plugins, and `dk`, the
-orchestration layer.
+## 2. Install on your machine
 
 ```bash
 # in any Claude Code session
 /plugin marketplace add seksheyb-claude/dev-kit
 /plugin install dev-kit-core@dev-kit      # always
 /plugin install dev-kit-backend@dev-kit   # plus the lanes this project needs
-/plugin install dk@dev-kit                # at user level, always on — see below
+/plugin install dk@dev-kit                # at user level
 ```
 
-Install **`dev-kit-core` always**: it carries the SDD spine, the plan-review lenses,
-the dev-loop, every gate, and the commands that drive them. Then install the lane
-plugins your stack actually needs, per project. Installing only what a project uses
-keeps the per-session skill listing small: a project on the web lane loads far fewer
-skills than one that also pulls in mobile or data/AI work it will never touch.
+Install `dk` at user level, because it creates projects before they have any settings.
 
-Lane presets (matching the bootstrap lanes `dk` scaffolds against):
-
-| Lane | Use case | Plugins enabled |
-|---|---|---|
-| `LANE_A` | Web app | `dev-kit-core` + `dev-kit-web` + `dev-kit-backend` |
-| `LANE_M` | Mobile | `dev-kit-core` + `dev-kit-mobile` + `dev-kit-backend` |
-| `LANE_B` | SaaS | `dev-kit-core` + `dev-kit-web` + `dev-kit-backend` + `dev-kit-product` |
-| `LANE_C` | AI product | the SaaS set + `dev-kit-data-ai` |
-
-`dev-kit-infra` and `dev-kit-specialized` are not tied to a preset — enable them
-directly when you work without the pipeline, or in a niche domain (embedded, games,
-Salesforce, blockchain, fintech, and similar). `/dk:arch:design` (stage 2 of the
-pipeline) always enables `dev-kit-infra`, for the ship and operate stages, and is what actually turns lane plugins on for a project, from the design it wrote; the table above is what it is choosing from.
-
-Install **`dk` at the user level, always on**, not per project, unlike the lane
-plugins. The reason is ordering: `dk` is what creates a project in the first place
-(`/dk:bootstrap:init`), so it has to already be available before that project, or
-its `.claude/` config, exists. A per-project install can't bootstrap the project
-that would carry it.
-
-## 3. First greenfield project
-
-From any session, anywhere, since `dk` is user-level:
-
-```bash
-/dk:bootstrap:init myProject       # or --here, to adopt an existing repo — see §4
-```
-
-This scaffolds the project directory and writes `CLAUDE.md`, `.gitignore`,
-`.claude/settings.json`, `docs/SITEMAP.md`, and the three documentation tiers from
-`dk`'s templates, never overwriting a file that already exists; it reports instead.
-It also copies the status-line hook to `.claude/hooks/`, because a `statusLine`
-in `settings.json` cannot interpolate a plugin path and the plugin's own
-directory is replaced on every `dk` update. That hook is the only thing it
-vendors — executables like the plan gate's complexity scorer need no copy at all,
-since a start-up hook puts each enabled plugin's `scripts/` on the Bash tool's `PATH`.
-Only `dev-kit-core` is enabled at this point — lane plugins come later, at stage 2.
-The scaffold is the project's first commit; the constitution step then creates
-`milestone/<M>`, the branch that holds the milestone's work until its PR.
-
-```bash
-cd myProject && claude
-```
-
-From inside the new project, print the map before doing anything else:
-
-```bash
-/dk:runbook
-```
-
-This prints all 16 stages of the pipeline, the exact command for each, and every
-condition that gates it — the same file `/dk:run` reads. Then pick how you want to
-drive it:
-
-| | What it does |
+| Project | Plugins |
 |---|---|
-| `/dk:runbook` | Print the map — all 16 stages, every command, every condition |
-| `/dk:status` | Where an **orchestrator-driven** run left off — stage, phase, last verdict, open gates. Reads `.dk-state`, which only `/dk:run` writes, so a hand-driven project has none and this points you back to `/dk:runbook` |
-| `/dk:run --manual` | Walks the runbook and **stops at every step** — shows you the command, waits for `run / skip / edit / stop` |
-| `/dk:run --auto` | Walks it, stopping only at operator-judgment gates |
-| `/dk:run --sleep` | Unattended. Runs **through** session boundaries on automatic compaction, and reads gate answers from `.claude/dk-policy.yml` ([form and example](../../plugins/dk/references/state-contract.md)); **stops** at any gate it has no valid answer for |
+| Web app | `dev-kit-core`, `dev-kit-web`, `dev-kit-backend` |
+| Mobile app | `dev-kit-core`, `dev-kit-mobile`, `dev-kit-backend` |
+| SaaS | `dev-kit-core`, `dev-kit-web`, `dev-kit-backend`, `dev-kit-product` |
+| AI product | the SaaS set and `dev-kit-data-ai` |
 
-Or drive it by hand: type `/dk:requirements:specify`, `/dk:plan:gate 03`,
-`/dk:final:gate`, and so on, yourself. Ordering lives in `RUNBOOK.md` and nowhere
-else — no command names its own successor — so `/dk:runbook` is what tells you
-where you are in the sequence, not any command's own output. This matters because
-`/dk:status` only serves an **orchestrator-driven** run: it reads `.dk-state`, a
-file only `/dk:run` writes. Drive by hand and no such file exists, so `/dk:status`
-has nothing to report and sends you back to `/dk:runbook` instead. Every command
-also runs standalone regardless of mode — cold session, no state files, out of
-order — which is what makes hand-driving a real option and not a degraded one.
+You do not have to choose all lanes now. Stage 2, `/dk:arch:design`, enables the lanes that your design
+needs. It always enables `dev-kit-infra`. It enables `dev-kit-product` when the `product-loop` option is on.
+`dev-kit-specialized` is for niche domains.
 
-## 4. Adopting an existing repo (brownfield)
+## 3. Use DevKit in the cloud
 
-Same pipeline, same commands — only stage 0 differs. Instead of scaffolding an
-empty project, it recovers the SDD, ADRs, and security baseline the repo never
-wrote down, so the remaining 15 stages have something real to plan against.
+A cloud session does not add a marketplace that a repo's settings list. Add the plugins to your
+claude.ai account instead:
+
+1. Open <https://claude.ai/customize/plugins>.
+2. Add the marketplace `seksheyb-claude/dev-kit`.
+3. Add `dk`, `dev-kit-core` and the lane plugins that you need.
+4. Start a new cloud session.
+
+Also note:
+
+- Add each new lane to your account, then start a new session. The project settings alone are not enough.
+- `/schedule` does not work inside a cloud session. Create scheduled tasks at
+  <https://claude.ai/code/routines>.
+- Files under `~/.claude` are lost when the container is replaced. Commit and push your work.
+
+This cloud path has not had a live test yet.
+
+## 4. A new project
 
 ```bash
-cd existing-repo && claude
-/dk:bootstrap:init --here          # adopt in place — never overwrites, reports instead
-# start a new session, so that dev-kit-backend loads
+/dk:bootstrap:init myProject
+cd myProject && claude      # a new session, so that the enabled plugins load
+```
+
+`init` writes `CLAUDE.md`, `.gitignore`, `.claude/settings.json`, `docs/SITEMAP.md`, the document folders
+and the `wiki/` vault. It does not overwrite your files. It copies only the status line script to
+`.claude/hooks/`. It enables only `dev-kit-core`.
+
+Then run:
+
+```bash
 /dk:bootstrap:constitution v1
 ```
 
-In a repo that has code, `init --here` also enables `dev-kit-backend`, because `intake` uses
-its `legacy-modernizer` before stage 2 chooses the other lanes. Plugins load only in a new
-session, so start one after `init`. `constitution` creates `milestone/<M>` from your current
-commit and commits the scaffold there; your default branch stays as it was.
+## 5. The milestone branch
 
-`constitution` also asks for this milestone's options, in one message: which optional
-steps you want, and whether to use the code graph.
+`constitution` creates the branch `milestone/<M>`, for example `milestone/v1`. All work up to the merge
+happens there, in your main working tree. Only build and fix tracks use worktrees. Each step commits the
+documents that it wrote.
 
-From there, `/dk:bootstrap:intake` runs the parts that apply. Its two halves run beside
-each other when both fire:
+After the merge, the last records go on `milestone/<M>-close`. That branch reaches the default branch
+through one small PR.
 
-| Part of `/dk:bootstrap:intake` | Fires when | What it does |
+## 6. Milestone options
+
+`constitution` asks once, in one message, which optional steps you want. It writes the answers to
+`docs/milestones/<M>/OPTIONS.md`.
+
+| Option | Values | What it controls |
 |---|---|---|
-| Code half | Undocumented existing code | `spec-miner` → `gate-reverse-engineer` promotes what it mined → `legacy-modernizer` records its migration-strategy choice as an ADR |
-| Documents half | ADRs/PRDs/specs outside the canonical locations | Fans out one `doc-classifier` per document, then a single `doc-synthesizer` barrier |
-| Baseline | The repo has code | `graphify` if the graph option is `on` or `compare`, then one full `cso` audit, if the repo never had one |
+| `market` | `on`, `off` | Market research before the scope gate |
+| `premortem` | `on`, `off` | A pre-mortem of the spec |
+| `product-loop` | `on`, `off` | A check of assumptions against usage data |
+| `followups` | `on`, `off` | Turning repeated work into a skill, and a failure rehearsal |
+| `graph` | `on`, `off`, `compare` | The code graph. `compare` alternates phases to measure its effect |
 
-The code half of `intake` **assesses and plans; it does not build.** Stage 3
-sequences the modernization work it surfaces into phases, and stage 8 is what
-actually builds it. Treating `intake`'s output as a to-do list to execute right
-away skips the roadmap step that turns it into a real milestone.
+If an answer is missing, the matching step asks you. A missing `graph` counts as `off`. A command that you
+type yourself always runs. The code graph needs the `graphify` program, which the skill installs.
 
-**Brownfield adoption is not the same distinction as milestone 2+.** Both re-enter
-stage 0 — "is this repo still greenfield?" gets re-asked every milestone — but a
-*continuing* project answers `continuing` rather than triggering the brownfield
-path: `constitution` runs in update mode and asks for the new milestone's options, and
-`intake` does not run, because the project's own docs are already current. The full
-`cso` audit runs once per repo; after that, stage 12 checks security for each milestone.
+## 7. A first run in manual mode
 
-## 5. Your first gate
+```bash
+/dk:run --manual
+```
 
-The first gate you'll actually hit while building a phase is `/dk:plan:gate`,
-after `/dk:plan:write` produces the phase plan. It runs on `normal` and `high`
-phases; a phase the roadmap marks `**Risk:** small` skips it and goes straight to
-the build. On a `high` phase, `/dk:plan:review` runs the engineering lens first.
-`/dk:plan:gate` is **blocking**: Wave 1 of the build does not
-start until it returns `gate_passed: true`.
+Manual mode stops before every step. It shows the command, its text and its gate. You answer `run`, `skip`,
+`edit` or `stop`. If it offers a step that you already did, such as `init`, answer `skip`.
 
-Before the independent review engine even runs, the gate runs a deterministic
-check: `complexity-score.mjs` — a bare command, resolved off the `dk` plugin's
-`scripts/` on `PATH`, with nothing installed into the project — recomputes each
-track's model and effort tier from the
-`complexity:` signals the plan already declares (novelty, logic, ambiguity,
-sensitivity, blast radius, and so on) and compares that computed tier against
-the `Model`/`Effort` columns the planner wrote by hand. A track declared *below*
-its computed tier — the failure mode this catches is trimming a signal to land a
-track on a cheaper model — fails the gate outright as a HIGH-severity blocker,
-listed as `track <name>: declared <x>/<y> but computed <m>/<e>`. A track declared
-*above* its computed tier is only a warning: it costs tokens, not correctness, and
-does not fail the gate. `gate_passed` is `true` only once `complexity_ok` is true
-and every other HIGH finding from the review engine (SDD alignment, ADR gaps,
-scope coverage, structural soundness, vertical-slice compliance) is either absent
-or waived with a justification this gate has independently spot-checked — a plan
-author's own inline `won't fix — <reason>` is a candidate resolution, not an
-automatic one.
+A typical start:
 
-Elsewhere in the pipeline, two other blocking gates use a different verdict
-vocabulary you'll also want to recognize: the scope gate (`/dk:requirements:scope-gate`,
-stage 1) returns `REVISE` or `BLOCKER`, and the architecture gate (`/dk:arch:gate`,
-stage 2) returns `UNSOUND`. Any of these — like `gate_passed: false` at the plan
-gate, or `human_needed` at the verify step — halts the walk in every mode,
-including `--sleep`. As the operator, that means: stop, read what the gate wrote
-to disk, fix the artifact it flagged (the spec, the SDD, or the plan's complexity
-columns), and re-run the same gate command. None of these gates advance the
-pipeline on a partial fix; they re-check the whole artifact each time.
+1. `/dk:requirements:specify` asks you about the idea. It ends when you approve the spec.
+2. `/dk:requirements:scope-gate` judges the spec. On `REVISE` or `BLOCKER`, fix the spec and run it again.
+3. `/dk:arch:design` writes the design and enables lane plugins.
+4. `/dk:arch:gate` judges the design. On `UNSOUND`, fix the design and run it again.
+5. The run stops at a session boundary. Run `/clear`, or start a new session if a plugin was enabled.
+   Then run `/dk:run` again.
 
-## 6. Where everything lands
+Other ways to drive the pipeline:
 
-Every document a dev-kit pipeline reads or writes in your project has exactly one
-canonical path, defined in `docs/SITEMAP.md`, the contract every dev-kit asset is
-required to follow; no command may invent a new top-level directory. At a glance:
+| Command | What it does |
+|---|---|
+| `/dk:runbook` | Prints every step and its condition |
+| `/dk:status` | Shows where `/dk:run` stopped |
+| `/dk:run --auto` | Stops where your judgment is needed, on halting verdicts and at session boundaries |
+| `/dk:run --sleep` | Takes your answers from `.claude/dk-policy.yml`. Stops when an answer is missing |
 
-- `docs/global/` — whole-project-lifetime documents: `PROJECT.md`, the
-  constitution, the SDD and ADR bank, the design system, and the codebase map.
-- `docs/milestones/<M>/` — everything scoped to one milestone: its roadmap,
-  requirements, specs, and, nested inside it, `phases/<NN>-<slug>/` for each
-  phase's plan, reviews, and verification artifacts.
-- `docs/state/` — machine state only: the resume pointer, the journal, the repo
-  graph, and scratch files. Nothing here is meant for a human to browse directly.
+The policy file format is in the [state contract](../../plugins/dk/references/state-contract.md). You can
+also type each command yourself. Commands that you type write no run state.
 
-If you're ever unsure where a file belongs, `docs/SITEMAP.md` is the source of
-truth, not this guide.
+## 8. An existing repo
 
-For what the 16 stages actually produce, read
-[`docs/guide/pipeline.md`](pipeline.md). For how skills, agents, commands, and
-model routing fit together underneath all of this, read
-[`docs/guide/architecture.md`](architecture.md).
+```bash
+cd existing-repo && claude
+/dk:bootstrap:init --here
+# start a new session
+/dk:bootstrap:constitution v1
+/dk:bootstrap:intake v1
+```
+
+`init --here` also enables `dev-kit-backend` when the repo has code, because `intake` needs it.
+
+| `intake` part | When | What it does |
+|---|---|---|
+| Code | Code with no design document | Recovers a design, decision records and requirements, then plans a migration |
+| Documents | ADRs, PRDs or specs in other places | Classifies them, merges them and reports conflicts |
+| Baseline | The repo has code | Builds the code graph if the option is on, then runs one full security audit |
+
+`intake` plans; it does not build. It runs once per repo.
+
+## 9. Gates on each phase
+
+`/dk:plan:gate` runs on `normal` and `high` phases. Wave 1 starts only on `gate_passed: true`. It checks each
+track's model and effort against the plan's signals. A track set below the computed level fails the gate.
+
+`/dk:review:cycle` also blocks. `/dk:verify:phase` returns `passed`, `gaps_found` or `human_needed`.
+`human_needed` is never a pass.
+
+## 10. Where files go
+
+The project's `docs/SITEMAP.md` gives the path of every document.
+
+- `docs/global/`: documents for the whole project, such as the design and decision records.
+- `docs/milestones/<M>/`: the roadmap, specs, reports and phase folders of one milestone.
+- `docs/state/`: the position of a run, the journal, the code graph, measurements and scratch files.
+- `wiki/`: short notes on the reasoning behind the work.
+
+Next, read [the pipeline](pipeline.md) and [the architecture](architecture.md).

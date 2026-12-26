@@ -14,6 +14,71 @@ no executables of their own and route through whatever `dk` has installed, so **
 plugin whose version can gate another's behavior.** Keep it at or above the newest
 `dev-kit-core` you have installed.
 
+## Unreleased
+
+Shorter prompts, fewer repeated checks, and a pipeline sized to risk. Versions are not set yet.
+
+### What changed for you
+
+- Each phase has a risk level: `small`, `normal` or `high`. It sets how much discovery, checking and effort you get.
+- You choose the optional steps once per milestone, in `OPTIONS.md`. This includes the code graph, with `compare` to measure it.
+- A milestone runs on one branch, `milestone/<M>`. Records after the merge go through `milestone/<M>-close`.
+- One interview, `/dk:requirements:specify`, ends in the approved spec.
+- The phase review runs at most 3 rounds. One `verifier` pass then checks the phase. Build and ship have no reviews of their own.
+- A confirmed Critical or High vulnerability outside the threat list now blocks.
+- Each agent file sets its model and effort. Phase risk adjusts the effort.
+- A built-in vault, `wiki/`, replaces the `claude-obsidian` dependency. New skills: `vault-save`, `vault-query`.
+- Each verified phase records time, tokens, agents, findings and gaps.
+- New: `/dk:close:routines` for scheduled maintenance, the `verify-app` skill, and a project `SECURITY.md` threat model.
+- Plugins now keep scripts in `scripts/`, so claude.ai can install them.
+
+### Breaking changes
+
+**Update `dk` and `dev-kit-core` together.** Their commands, skills and scripts depend on each other.
+
+**The `bugfix-wave` workflow script now needs a `rules` argument.** Pass the skill's "Track rules" block.
+
+Removed commands (all `/dk:`):
+
+| Removed | Use instead |
+|---|---|
+| `requirements:brainstorm` | `requirements:specify` |
+| `arch:lanes` | `arch:design` |
+| `bootstrap:baseline` | `bootstrap:intake` |
+| `design:bind` | `design:system` with the id |
+| `discover:map`, `discover:research`, `discover:graph-update` | `discover:phase` |
+| `build:tracks`, `build:ui` | `build:waves` |
+| `ship:auto` | `ship:pr` |
+| `ship:safety`, `ship:deploy-setup`, `docs:land`, `docs:merge` | `ship:deploy` (`ship:pr` asks the setup questions) |
+| `docs:sync`, `docs:api`, `docs:release`, `docs:verify` | `docs:update` |
+| `close:retro` | `close:milestone` |
+| `close:health` | a scheduled task from `close:routines`, or `/dev-kit-core:health` |
+
+Removed skills and agents (`dev-kit-core`):
+
+| Removed | Use instead |
+|---|---|
+| `brainstorming` | `specify` |
+| `test-driven-development`, `test-master` | `testing` |
+| `security-reviewer`, `secure-code-guardian` | `cso`, `security-auditor` |
+| `converge`, `integration-checker`, `nyquist-auditor` | `verifier` |
+| `ui-auditor` | `design-reviewer` |
+| `context-save`, `context-restore` | `session-handoff` |
+| `learn` | `vault-save`, `vault-query` |
+| `content-qa`, `document-release`, `document-generate` | `docs-update` |
+| `verification-before-completion`, `using-git-worktrees`, `dispatching-parallel-agents` | built into `sprint-execution` and `build:adhoc` |
+| `writing-skills` | Anthropic's `skill-creator` |
+
+The model router, `model-route.mjs`, is also removed. The complexity scorer remains for build tracks.
+
+### In a project that already uses DevKit
+
+1. Update the plugins, then run `/dk:bootstrap:converge`.
+2. An old `claude-obsidian` vault still opens. Its other pages are left alone.
+3. You can delete `docs/state/wiki-tools/`.
+
+`session-handoff` reads old saved contexts. An existing `.claude/learnings.jsonl` is still searched.
+
 ## 2026-08-13 — `dk` 2.1.0, `dev-kit-core` 2.1.0
 
 | Plugin | Version | |

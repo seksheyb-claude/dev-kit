@@ -63,7 +63,7 @@
  * -----------------------------------------------------------------------------
  * ISOLATION
  * -----------------------------------------------------------------------------
- * NONE of these 13 workflow scripts use `isolation:'worktree'` here, and this one is no
+ * None of the workflow scripts use `isolation:'worktree'` here, and this one is no
  * exception: no member of this run commits code, and no two members write into the same
  * file. Each `doc-classifier` only reads its one assigned source document and writes one
  * self-contained, collision-proof `{slug}-{hash}.json` (hash = first 8 hex chars of

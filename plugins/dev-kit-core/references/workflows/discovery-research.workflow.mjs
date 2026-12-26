@@ -92,7 +92,7 @@
  * -----------------------------------------------------------------------------
  * NO WORKTREE
  * -----------------------------------------------------------------------------
- * `isolation: 'worktree'` is deliberately not used, and none of the 13 pipeline workflow
+ * `isolation: 'worktree'` is deliberately not used, and none of the pipeline workflow
  * scripts in this family needs it: no member of any of these waves commits, so there is no
  * concurrent mutation of the index or of a shared branch to isolate. This wave is the
  * clearest case of it — every advisor is pure research that writes no file at all, and

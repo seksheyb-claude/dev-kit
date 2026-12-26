@@ -79,7 +79,7 @@
  * members drop, there is nothing to merge and this throws.
  *
  * ── NO WORKTREE ──────────────────────────────────────────────────────────────────────
- * `isolation: 'worktree'` is deliberately not used — none of the 13 scripts in this
+ * `isolation: 'worktree'` is deliberately not used — none of the scripts in this
  * reference set needs it, and all for the same reason: no member commits, so there is no
  * concurrent index/HEAD mutation to isolate. Here the two members are additionally
  * DISJOINT ON DISK by construction: the Playwright member writes only under the project's

@@ -122,7 +122,7 @@ waits for step 10.
 
 ## 10. Review
 `/dk:review:cycle <NN> <branch>` — review, one fix pass, one re-check. Another round starts only while
-a P0 or P1 is open. The limit is **3 rounds**, counting the first. **Blocking:** one still open then, or an
+a P0 or P1 is open or a check did not finish. The limit is **3 rounds**, counting the first. **Blocking:** one still open then, or an
 unfinished review, stops every mode and asks you.
 
 *(only for a one-shot look at the diff)* — `/dk:review:once`, never instead of round 1.

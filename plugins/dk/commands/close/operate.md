@@ -14,6 +14,6 @@ Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-c
 | 1 (re-run a dropped member) | Plain inline `Agent` call for that member only |
 
 `scriptPath` needs a real filesystem path — run the bare command `dev-kit-core-root` and substitute its output for
-`<dev-kit-core>`. A dead run resumes via `Workflow({ scriptPath, resumeFromRunId })`. Step 13 set the SLOs on
+`<dev-kit-core>`. A dead run resumes via `Workflow({ scriptPath, resumeFromRunId })`. Step 12 set the SLOs on
 expected traffic; this is the first real data. Say whether the burn rate survives the next milestone's expected
 load, and whether each SLO is calibrated or merely loose. Commit the reports and the backlog.

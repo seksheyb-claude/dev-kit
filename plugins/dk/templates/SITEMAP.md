@@ -22,7 +22,7 @@ Shorthand used below: `PHASE/` = `docs/milestones/<M>/phases/<NN>-<slug>/`.
 ## Repo root — ecosystem files only
 
 `README.md` · `CHANGELOG.md` · `CONTRIBUTING.md` · `LICENSE` · `VERSION` · `CLAUDE.md`.
-Tool state stays under `.claude/` (`learnings.jsonl`, `design/screens.json`, `dk-policy.yml`).
+Tool state stays under `.claude/` (`design/screens.json`, `dk-policy.yml`).
 `.dk-state`: the resume marker, written by `/dk:run`.
 `wiki/`: the project vault, written by `vault-save`.
 **Nothing else lives at the root.**
@@ -193,7 +193,7 @@ docs/
 | `sprint/*` | `docs/state/sprint/*` |
 | `.planning/tmp/*`, `.planning/INGEST-CONFLICTS.md` | `docs/state/tmp/*` |
 | `.github/workflows/ci-cd.yml` | unchanged (CI config, not a doc) |
-| `.claude/learnings.jsonl`, `.claude/design/screens.json` | unchanged (tool state) |
+| `.claude/learnings.jsonl` (older projects), `.claude/design/screens.json` | unchanged (tool state) |
 
 ## Retired paths
 

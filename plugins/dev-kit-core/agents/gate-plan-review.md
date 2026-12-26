@@ -84,7 +84,7 @@ Let `PHASE` be the plan's own directory and `<plan-basename>` be the plan file's
       scorer's absence by itself.
    The plan **cannot pass** while `complexity_ok` is false — fold this into `gate_passed` (step 4).
 
-1. Read `docs/global/process/SCHEMAS.md` for the `review-summary.json` shape and the HIGH / MEDIUM / LOW classification.
+1. The `review-summary.json` fields are in step 4. HIGH must be fixed before the build starts, MEDIUM should be fixed, LOW is a suggestion.
 
 2. Select a review engine per `@references/independent-review.md` (role: Plan-gate review — default `gemini`, fallback order `gemini` → `codex` → `claude`). Run the chosen engine's availability check and invoke it per its adapter in `references/review-engines/`; fall back per the registry order if unavailable. Give the selected engine a brief that must:
    - List the input file paths only — **never inline plan, SDD, or spec content**.
@@ -106,7 +106,7 @@ Let `PHASE` be the plan's own directory and `<plan-basename>` be the plan file's
 
 3. Read the resulting `review_path`. Also re-read the plan file to detect any inline `won't fix — <reason>` justifications attached to HIGH findings. A justification is only a *candidate* resolution, not an automatic one — the plan author's own say-so is a floor, not a ceiling. Spot-check each one: `<reason>` must be non-empty and must substantively address the finding it waives (not a bare `won't fix`, and not a reason that contradicts or ignores the finding). Record every waived HIGH you find — whether or not it survives the spot check — in `waived_highs` (step 4); only the ones that pass the spot check are excluded from `severity_counts.HIGH` / `blockers`.
 
-4. Produce `summary_path` matching the SCHEMAS contract:
+4. Produce `summary_path` with `complete: true` and these fields:
    - `engine` — which engine was actually used (after any fallback per the registry).
    - `complexity_ok` (boolean) from step 0.
    - `severity_counts` aggregated from the review; **add the step-0 complexity blockers to the HIGH count**.

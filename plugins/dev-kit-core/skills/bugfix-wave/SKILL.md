@@ -105,9 +105,8 @@ In this mode:
 - After the final wave merges, you **must** emit a `fixes.json` summary at the resolved or
   overridden path (see Phase 4).
 
-The findings.json shape follows the schema at `docs/global/process/SCHEMAS.md` by default —
-read it before authoring the output JSON so the shape matches exactly. An explicitly-passed
-schema path overrides that default.
+The fields of `findings.json` are defined in `agents/code-review-gate.md` (`<output>`), those of
+`fixes.json` in §4.3. An explicitly-passed schema path overrides both.
 
 ## Phase 1: Classify and Partition
 
@@ -587,7 +586,9 @@ between waves.
 
 ### 3.1 — After the Workflow returns
 
-You are still on a **detached HEAD** from Phase 2. Stay there until step 4.
+You are still on a **detached HEAD** from Phase 2. **Do step 4 first**, then the others in order: a merge or
+commit made on a detached HEAD does not reach the source branch. If another working tree holds the source
+branch, step 4 cannot check it out; merge in that tree instead (`git -C <its path> merge <branch>`).
 
 1. **Reconcile `unmerged`.** Every entry returned but did not land — a lost retry race, a
    checked-out-branch rejection, or an aborted merge on someone else's file. For each:
@@ -690,9 +691,9 @@ guard or move the class to `unresolved` with an explicit rationale before writin
 the input findings.json resolved to (§ Input modes, Mode 2), with the filename swapped —
 `PHASE/reviews/round-<n>/fixes.json`. Derive it from the resolved input path rather than
 re-deriving `<M>`/`<NN>`/`<slug>`/`<n>` from scratch. If the caller passes an explicit output
-path, that is an override — use it verbatim. Write JSON matching the schema at
-`docs/global/process/SCHEMAS.md` (the `fixes.json` shape), or an explicitly-passed schema path
-if one was given.
+path, that is an override — use it verbatim. The object holds `round` (`null` outside a review round),
+`source_branch`, `classes_fixed`, `unresolved` and `not_cleanly_fixed` as built in §4.1, and `next_action`
+(§4.4).
 
 ### 4.4 — Compute next_action
 

@@ -43,8 +43,10 @@ Every defect found through this lens gets the same evidence treatment as checkli
 **Check for clean working tree** (fix loop makes commits):
 
 ```bash
-git status --porcelain
+git status --porcelain -- . ':(exclude).dk-state' ':(exclude)docs/state/STATE.md' ':(exclude)docs/state/journal'
 ```
+
+Run it from the repo root. The three excluded paths are the pipeline's own state; leave them out of your commits.
 
 If dirty, STOP and ask: commit, stash, or abort.
 

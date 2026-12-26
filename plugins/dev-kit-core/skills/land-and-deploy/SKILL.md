@@ -26,7 +26,7 @@ Never stop for: choosing the merge method (auto-detect from repo settings) or ti
 
 **When nobody can answer** (an unattended run), the questions become stops:
 - Setup missing → stop before the merge and report it.
-- The merge needs an approval given in advance for this step, such as a policy entry. It counts only when the readiness report has no blockers and no warnings; otherwise stop with the PR open.
+- The merge needs an approval given in advance for this step, such as a policy entry. In the DevKit pipeline that is the value `approve-merge` for `ship:deploy` in `.claude/dk-policy.yml`; `run` or anything else is not an approval. It counts only when the readiness report has no blockers and no warnings; otherwise stop with the PR open.
 - A failed deploy or an unhealthy site → stop and report the evidence with the exact revert commands from Step 8. An approval to merge is not an approval to revert.
 
 **Voice:** narrate what's happening now; explain why before asking; be specific ("your Fly.io app 'myapp' is healthy", not "deploy looks good"). First run = teacher mode, explain every check. Subsequent runs = efficient mode, brief status updates.
@@ -99,7 +99,7 @@ If deploy config exists but the `## Deploy Configuration` section or the deploy 
 - PENDING → wait with `gh pr checks --watch --fail-fast`, 15-minute timeout; record the wait for the report. Timeout → **STOP** ("something may be stuck — check the Actions tab").
 - All passing → continue. Record the head commit these checks ran on (`gh pr view --json headRefOid -q .headRefOid`) as `<head>`.
 
-**Docs check.** The `## Documentation` section of the PR body names the commit its docs were checked at. If that commit is not `<head>`, something was pushed since: **STOP**, list the commits, and re-run `docs-update`. If the PR has no such line, the docs were not checked; count that as a warning in Step 3.
+**Docs check.** The `## Documentation` section of the PR body names the commit its docs were checked at. If that commit is not `<head>`, look at what was pushed since (`git diff --name-only <commit> <head>`). Anything other than `.dk-state`, `docs/state/STATE.md` and `docs/state/journal/`: **STOP**, list the commits, and re-run `docs-update`. If the PR has no such line, the docs were not checked; count that as a warning in Step 3.
 
 `gh pr view --json mergeable`: CONFLICTING → **STOP** ("resolve conflicts and push, then re-run").
 
@@ -118,13 +118,23 @@ Present a readiness report (reviews / tests / documentation / PR body, with warn
 
 ## Step 4: Merge the PR
 
-Record the start time. Use the merge method from the deploy configuration, `--squash` if it names none, and always pass `--match-head-commit <head>` so that GitHub refuses the merge if anything was pushed after the checks. Try auto-merge first (respects repo settings and merge queues): `gh pr merge --auto --squash --delete-branch --match-head-commit <head>`. If auto-merge isn't enabled, run the same command without `--auto`. If the head has moved, go back to Step 2; do not merge the new head on the old approval.
+Record the start time. Use the merge method from the deploy configuration, `--squash` if it names none, and always pass `--match-head-commit <head>` so that GitHub refuses the merge if anything was pushed after the checks. Try auto-merge first (respects repo settings and merge queues): `gh pr merge --auto --squash --delete-branch --match-head-commit <head>`. If auto-merge isn't enabled, run the same command without `--auto`. Leave out `--delete-branch` when the head is `milestone/<M>`: it also deletes the local branch, which may hold commits that were never pushed. If the head has moved, go back to Step 2; do not merge the new head on the old approval.
 
 **After ANY non-zero exit from `gh pr merge`, query authoritative state before anything else — never retry the merge command:** `gh pr view --json state,mergeCommit,mergedAt`.
 - `MERGED` → the server-side merge succeeded (or a concurrent merge landed). Say "PR is merged on GitHub", capture the merge SHA, continue.
 - `OPEN` with a non-null `autoMergeRequest` → merge queue in play; proceed to the queue wait.
 - `OPEN` with null auto-merge → genuine failure; surface both the stderr and the state, **STOP**.
 - `CLOSED` → closed without merging, **STOP**.
+
+**Milestone branch:** if the head was `milestone/<M>`, continue on a close branch once MERGED is confirmed. It starts at the merged base and carries over the commits you made after the last push:
+
+```bash
+git fetch origin <base>
+git checkout -b milestone/<M>-close milestone/<M>
+git rebase --onto origin/<base> <head>     # unknown <head>: git fetch origin pull/<number>/head first
+```
+
+Commit the deploy report and everything else after the merge there. `/dk:close:milestone` merges it and deletes both branches; until then `milestone/<M>` stays, for a fix after a revert.
 
 **Worktree cleanup (non-destructive, candidate-based):** once MERGED is confirmed, `git worktree list --porcelain` and look for stale candidates — a worktree qualifies only if it's checked out on the base branch, isn't the user's current working tree, and `git status --porcelain` inside it is empty (no uncommitted work). For each clean candidate, offer to remove it: "There's a stale worktree at `<path>` checked out on `<branch>` with no uncommitted work. Remove it?" — remove only on confirmation (`git worktree remove <path> && git worktree prune`). If a candidate has uncommitted work, list it and leave it alone. Never use `--force`, never touch the primary working tree.
 
@@ -174,6 +184,8 @@ git revert <merge-commit-sha> --no-edit
 git push origin <base>
 ```
 
+Then go back to the branch you were on, such as `milestone/<M>-close`.
+
 Conflicts → tell the user other changes landed after the merge; give them the SHA to revert manually. Branch protections → create a revert PR instead (`gh pr create --title 'revert: <original title>'`). After success: note the revert SHA and report with status REVERTED.
 
 ## Step 9: Deploy report
@@ -195,7 +207,7 @@ Verification: <HEALTHY / DEGRADED / SKIPPED / REVERTED>  (scope, console, load t
 VERDICT: <DEPLOYED AND VERIFIED / DEPLOYED (UNVERIFIED) / STAGING VERIFIED / REVERTED>
 ```
 
-Save a copy under `PHASE/reports/deploy/<date>-pr<number>.md` — the canonical path from `references/doc-sitemap.md`, where `PHASE/` = `docs/milestones/<M>/phases/<NN>-<slug>/` for the phase this branch's work belongs to (read the current position from `docs/state/STATE.md`; fall back to the branch name or PR body if it's stale or absent). This is a tracked project doc, not scratch output — commit it with the rest of the phase's artifacts.
+Save a copy under `PHASE/reports/deploy/<date>-pr<number>.md` — the canonical path from `references/doc-sitemap.md`, where `PHASE/` = `docs/milestones/<M>/phases/<NN>-<slug>/` for the phase this branch's work belongs to (read the current position from `docs/state/STATE.md`; fall back to the branch name or PR body if it's stale or absent). This is a tracked project doc, not scratch output — commit it with the rest of the phase's artifacts, on `milestone/<M>-close` in the DevKit pipeline.
 
 **Follow-ups:** verified → "Your changes are live. Nice ship." Unverified → "Merged and deploying — check the site manually when you can." Reverted → "Changes are off {base}; the branch is still there to fix and re-ship." If new features shipped without a CHANGELOG/VERSION update, suggest `/docs-update` to bring the docs in line with what just went out.
 
@@ -208,6 +220,6 @@ Save a copy under `PHASE/reports/deploy/<date>-pr<number>.md` — the canonical 
 - **Auto-detect everything** — PR number, merge method, deploy strategy, merge queues, staging. Ask only when it genuinely can't be inferred.
 - **Poll with backoff.** 30-second intervals, reasonable timeouts. Don't hammer the API.
 - **Revert is always an option.** Offer it at every failure point and explain what it does in plain English.
-- **Clean up.** Delete the feature branch after merge (`--delete-branch`); offer to remove stale, clean worktrees left pointing at the base branch — never a dirty one, never with `--force`.
+- **Clean up.** Delete the feature branch after merge (`--delete-branch`), except a `milestone/<M>` branch; offer to remove stale, clean worktrees left pointing at the base branch — never a dirty one, never with `--force`.
 - **Single-pass verification.** This skill checks once; extended monitoring is a separate follow-up.
 - **First run = teacher mode; repeat runs = efficient mode.** First-timers should think "this is thorough — I trust it"; repeat users should think "that was fast — it just works."

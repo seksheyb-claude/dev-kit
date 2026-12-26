@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Behaviour test for references/workflows/review-finders.workflow.mjs. Runs the real script with
+# stubbed workflow globals and checks the roster rules, the computed next step and the prompts.
+#
+# Usage: bash scripts/checks/review-verdict-guards.sh
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+TMP="$(mktemp -d)" || exit 1
+trap 'rm -rf "$TMP"' EXIT
+
+cat > "$TMP/harness.mjs" <<'JS'
+import { readFileSync } from 'node:fs';
+const source = readFileSync(process.argv[2], 'utf8').replace(/^export const meta/m, 'const meta');
+const AsyncFunction = (async () => {}).constructor;
+const workflow = new AsyncFunction('args', 'agent', 'parallel', 'log', 'phase', source);
+
+const sev = (o = {}) => ({ P0: 0, P1: 0, P2: 0, P3: 0, P4: 0, ...o });
+const result = (counts, extra = {}) => ({ reportPath: 'r.md', severity: sev(counts), indeterminate: 0, preExisting: 0, complete: true, ...extra });
+
+async function run(args, results) {
+  const calls = [];
+  const out = await workflow(
+    { frozenSha: 'sha2', phaseDir: 'PHASE/', ...args },
+    async (prompt, opts) => { calls.push({ prompt, opts }); return results[opts.agentType] ?? null; },
+    (thunks) => Promise.all(thunks.map((t) => t().catch(() => null))),
+    () => {}, () => {},
+  );
+  return { ...out, calls };
+}
+
+let failed = 0;
+async function verdict(name, args, results, expect) {
+  const out = await run(args, results).catch((e) => ({ threw: e.message }));
+  const wrong = Object.entries(expect).filter(([k, v]) => JSON.stringify(out[k]) !== JSON.stringify(v));
+  if (wrong.length) { failed = 1; console.log(`FAIL: ${name}: ${wrong.map(([k, v]) => `${k} is ${JSON.stringify(out[k])}, expected ${JSON.stringify(v)}`).join('; ')} ${out.threw ?? ''}`); }
+  else console.log(`PASS: ${name} -> ${out.nextStep}`);
+  return out;
+}
+async function rejects(name, args, pattern) {
+  let calls = 0, message = null;
+  try { await workflow({ frozenSha: 's', phaseDir: 'P', ...args }, async () => { calls++; return result(); }, (t) => Promise.all(t.map((f) => f())), () => {}, () => {}); }
+  catch (e) { message = e.message; }
+  if (message && pattern.test(message) && calls === 0) console.log(`PASS: rejects ${name}`);
+  else { failed = 1; console.log(`FAIL: ${name}: ${calls} agent call(s), error ${message}`); }
+}
+function check(name, ok) { if (!ok) failed = 1; console.log(`${ok ? 'PASS' : 'FAIL'}: ${name}`); }
+
+const L = (...lenses) => lenses.map((lens) => ({ lens, inputs: {} }));
+const gate = L('code-review-gate');
+const G = 'code-review-gate', S = 'security-auditor';
+const r2 = { round: 2, previousSha: 'sha1' };
+const r3 = { round: 3, previousSha: 'sha1' };
+
+await verdict('clean first review', { round: 1, roster: gate }, { [G]: result() },
+  { nextStep: 'done', stopLoop: true, needsOperatorDecision: false, activeLenses: [], cleanLenses: [G], risk: 'normal' });
+await verdict('P1 found in round 1', { round: 1, roster: gate }, { [G]: result({ P1: 1 }) },
+  { nextStep: 'fix_and_recheck', stopLoop: false, blockingOpen: 1, activeLenses: [G], fullReviewLenses: [] });
+await verdict('P1 fixed, re-check clean', { ...r2, roster: gate }, { [G]: result() },
+  { nextStep: 'done', stopLoop: true });
+await verdict('P1 still open in round 2', { ...r2, roster: gate }, { [G]: result({ P1: 1 }) }, { nextStep: 'fix_and_recheck' });
+await verdict('P1 still open in round 3', { ...r3, roster: gate }, { [G]: result({ P1: 1 }) },
+  { nextStep: 'ask_operator', stopLoop: false, needsOperatorDecision: true });
+await verdict('P0 in round 1', { round: 1, roster: gate }, { [G]: result({ P0: 1 }) }, { nextStep: 'fix_and_recheck', blockingOpen: 1 });
+await verdict('P2 only', { round: 1, roster: gate }, { [G]: result({ P2: 2 }) },
+  { nextStep: 'fix_then_done', stopLoop: true, blockingOpen: 0, p2Open: 2 });
+await verdict('P2 only in round 3', { ...r3, roster: gate }, { [G]: result({ P2: 1 }) }, { nextStep: 'fix_then_done', needsOperatorDecision: false });
+await verdict('P3 only', { round: 1, roster: gate }, { [G]: result({ P3: 4, P4: 1 }) },
+  { nextStep: 'done', advisoryOpen: 5, needsOperatorDecision: false, cleanLenses: [G] });
+await verdict('pre-existing bugs only', { round: 1, roster: gate }, { [G]: result({}, { preExisting: 3 }) }, { nextStep: 'done', preExistingOpen: 3 });
+await verdict('only reviewer returned nothing', { round: 1, roster: gate }, {},
+  { nextStep: 'rerun', stopLoop: false, missingLenses: [G], activeLenses: [G], fullReviewLenses: [G], cleanLenses: [] });
+await verdict('reviewer returned nothing in round 3', { ...r3, roster: gate }, {}, { nextStep: 'ask_operator', stopLoop: false });
+await verdict('one reviewer missing, other clean', { round: 1, risk: 'high', roster: L(G, S) }, { [G]: result() },
+  { nextStep: 'rerun', missingLenses: [S], cleanLenses: [G], activeLenses: [S] });
+await verdict('unfinished check', { round: 1, roster: gate }, { [G]: result({}, { indeterminate: 1 }) },
+  { nextStep: 'rerun', stopLoop: false, indeterminateOpen: 1, fullReviewLenses: [G] });
+await verdict('unfinished check in round 3', { ...r3, roster: gate }, { [G]: result({}, { indeterminate: 1 }) }, { nextStep: 'ask_operator' });
+await verdict('unfinished check with P2', { round: 1, roster: gate }, { [G]: result({ P2: 1 }, { indeterminate: 1 }) }, { nextStep: 'fix_and_recheck' });
+await verdict('incomplete gate that reports zero unfinished', { round: 1, roster: gate }, { [G]: result({}, { complete: false }) }, { nextStep: 'rerun', indeterminateOpen: 1 });
+await verdict('malformed counts', { round: 1, roster: gate }, { [G]: { reportPath: 'r', severity: { P0: 'none' } } }, { nextStep: 'rerun', stopLoop: false });
+const high = await verdict('high-risk phase, open threat', { round: 1, risk: 'high', roster: L(G, S) },
+  { [G]: result(), [S]: result({ P1: 1 }, { openThreats: 1, couldNotVerify: 0 }) },
+  { nextStep: 'fix_and_recheck', activeLenses: [S], cleanLenses: [G], risk: 'high' });
+await verdict('high-risk phase, unverified threat folded into zero', { round: 1, risk: 'high', roster: L(G, S) },
+  { [G]: result(), [S]: result({}, { openThreats: 0, couldNotVerify: 2 }) }, { nextStep: 'rerun', indeterminateOpen: 2 });
+const ui = await verdict('UI phase, clean with items for design review', { round: 1, shippedUi: true, roster: L(G, 'ui-auditor', 'qa') },
+  { [G]: result(), qa: result(), 'ui-auditor': result({}, { needsHumanReview: 2 }) }, { nextStep: 'done' });
+await verdict('UI phase, app would not start', { round: 1, shippedUi: true, roster: L(G, 'ui-auditor', 'qa') },
+  { [G]: result(), qa: result({}, { indeterminate: 1 }), 'ui-auditor': result() }, { nextStep: 'rerun', activeLenses: ['qa'] });
+
+await rejects('a round 4', { round: 4, previousSha: 'x', roster: gate }, /round/);
+await rejects('a high-risk roster without security-auditor', { round: 1, risk: 'high', roster: gate }, /Missing: security-auditor/);
+await rejects('a UI roster without qa', { round: 1, shippedUi: true, roster: L(G, 'ui-auditor') }, /Missing: qa/);
+await rejects('a roster without code-review-gate', { round: 1, roster: L(S) }, /Missing: code-review-gate/);
+await rejects('verifier as a reviewer', { round: 1, roster: L(G, 'verifier') }, /unknown lens/);
+await rejects('an unknown risk', { round: 1, risk: 'hgih', roster: gate }, /risk/);
+await rejects('a re-check without previousSha', { round: 2, roster: gate }, /previousSha/);
+
+const prompt = (out, lens) => out.calls.find((c) => c.opts.agentType === lens).prompt;
+check('qa is always report-only', prompt(ui, 'qa').includes('report_only: true'));
+check('every reviewer gets the frozen commit', [...high.calls, ...ui.calls].every((c) => c.prompt.includes('sha2')));
+const mixed = await run({ ...r2, roster: [{ lens: G }, { lens: S, scope: 'full' }], routing: { [G]: { effort: 'high' } } }, { [G]: result(), [S]: result() });
+check('a re-check is limited to the fixes', prompt(mixed, G).includes('sha1..sha2') && prompt(mixed, G).includes('PHASE/reviews/round-1/'));
+check('a full review in round 2 covers the whole phase', prompt(mixed, S).includes('the whole phase') && !prompt(mixed, S).includes('sha1..sha2'));
+check('routing reaches only its own lens', mixed.calls[0].opts.effort === 'high' && !('effort' in mixed.calls[1].opts));
+process.exit(failed);
+JS
+
+if node "$TMP/harness.mjs" "$ROOT/plugins/dev-kit-core/references/workflows/review-finders.workflow.mjs"; then
+  echo "review-verdict-guards: PASS"
+else
+  echo "review-verdict-guards: FAIL"; exit 1
+fi

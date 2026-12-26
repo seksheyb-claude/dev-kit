@@ -6,6 +6,7 @@ them in and creates them. They run without DevKit installed.
 | Prompt | Schedule | Result |
 |---|---|---|
 | `sonar.md` | weekly | trend report, up to 5 low-risk fixes in one PR |
+| `health.md` | weekly | checks run with the project's own tools, scored, with the trend; no fixes |
 | `dead-code.md` | monthly | one PR per proven removal, at most 5 |
 | `flaky-tests.md` | weekly | one PR per root cause |
 | `docs-drift.md` | weekly | one PR correcting the week's drift |

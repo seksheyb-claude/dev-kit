@@ -28,7 +28,7 @@
     { "min": 6, "max": 12, "effort": "high" }
   ],
 
-  "_floors_comment": "capabilityFloors are evaluated on the RAW declared enums, never on calibrated scores — a calibration adjustment must not be able to suppress a floor. These three encode complexity-signals.md's own prose: 'Use opus for anything with cross-cutting concerns or genuinely ambiguous requirements, regardless of file count.'",
+  "_floors_comment": "capabilityFloors are evaluated on the RAW declared enums, never on calibrated scores — a calibration adjustment must not be able to suppress a floor. These three make high novelty, logic or ambiguity enough for opus on its own, whatever the file count.",
 
   "capabilityFloors": [
     { "signal": "novelty", "atLeast": "high", "model": "opus" },

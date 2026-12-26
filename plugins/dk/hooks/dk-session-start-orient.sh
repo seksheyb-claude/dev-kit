@@ -77,7 +77,7 @@ if [ -n "$DESC" ] || [ -n "$VERDICT" ] || [ -n "$NEXT" ]; then
   # `next:` is a POINTER by contract (references/state-contract.md), not a payload: the deciding
   # already happened when the line was written. Reproduce it verbatim — paraphrasing it, or
   # expanding the journal file it names, is how a resume ends up in the wrong place.
-  [ -n "$NEXT" ] && HEAD="$HEAD Next: $NEXT"
+  [ -n "$NEXT" ] && HEAD="$HEAD Next: $NEXT (/dk:run's own pointer, which may be old: git and the documents win, and only /dk:run writes .dk-state)"
 fi
 
 # --- sections b and c: both live behind the wiki kill switch ---------------------------------

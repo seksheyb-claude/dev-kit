@@ -2,11 +2,7 @@
  * adr-draft — one drafting agent per ADR, in parallel, each writing its own disjoint
  * `docs/global/architecture/adr/NNNN-<slug>.md` file.
  *
- * Invoked by `skills/architecture-designer/SKILL.md` "Parallel ADR drafting" whenever the
- * fixed decision list implies 2 or more ADRs — the routing table in that section makes the
- * Workflow route mandatory at that point. Exactly 1 decision never reaches here: the skill
- * drafts solo with a plain inline `Agent` call instead, because a Workflow for one agent is
- * pure overhead.
+ * `skills/architecture-designer/SKILL.md` uses it for 5 or more ADRs and writes fewer in its own turn.
  *
  * PROMPT STRATEGY: ORCHESTRATOR-PRE-RENDERED, mirroring `bugfix-wave.workflow.mjs`. The
  * skill's own turn assigns every NNNN number up front (so the output files are disjoint by
@@ -64,7 +60,7 @@ export const meta = {
   description:
     "One ADR-drafting agent per decision, in parallel; each writes its own disjoint docs/global/architecture/adr/NNNN-<slug>.md file.",
   whenToUse:
-    "2 or more decisions -> Workflow route (mandatory). Exactly 1 decision -> plain inline Agent call; a Workflow for one agent is pure overhead. Synthesis (SDD.md / ARCHITECTURE.md) is never dispatched here — it stays single-writer in the skill's own turn.",
+    "Used for 5 or more decisions; fewer are written in the skill's own turn. Synthesis (SDD.md / ARCHITECTURE.md) is never dispatched here — it stays single-writer in the skill's own turn.",
   phases: [{ title: "ADR drafting", detail: "one drafting agent per ADR, in parallel" }],
 };
 

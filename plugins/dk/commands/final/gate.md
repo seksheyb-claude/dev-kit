@@ -4,7 +4,7 @@ argument-hint: "[URL]"
 gate: always
 blocking: true
 ---
-Ask me up front and stop for the answers: did any phase ship UI; is there a developer-facing surface (API/CLI/SDK); is regulated data or industry in scope (GDPR/HIPAA/PCI/SOC2); is active exploitation authorized in writing? If nobody answers, the UI lane runs when a phase in the roadmap has `**UI hint:** yes`, the devex and compliance lanes run, and the pentest lane never does: an authorization you inferred is not one.
+If a phase's `VERIFICATION.md` has a human item without an answer, stop and name `/dk:verify:human`. A phase shipped UI when its roadmap entry has `**UI hint:** yes`; do not ask. Then ask me in one message, each with the answer you recommend, and stop for the answers: is there a developer-facing surface (API/CLI/SDK); is regulated data or industry in scope (GDPR/HIPAA/PCI/SOC2); is active exploitation authorized in writing? If nobody answers, the devex and compliance lanes run, and the pentest lane never does: an authorization you inferred is not one.
 
 | Lane-wave units (the security half counts as one) | Dispatch |
 | --- | --- |

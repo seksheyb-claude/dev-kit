@@ -35,7 +35,8 @@ the measures request for the same project succeeded.
   `reliability_rating`, `security_rating`, `duplicated_lines_density`, `duplicated_blocks`,
   `duplicated_lines`, `coverage`, `ncloc`. Technical debt is in minutes. A SonarQube Server in
   Multi-Quality Rule mode may report debt as `software_quality_maintainability_remediation_effort`
-  and `software_quality_maintainability_debt_ratio`; record the keys you used.
+  and `software_quality_maintainability_debt_ratio`; record the keys you used. If the server rejects a metric it does not know,
+  drop that key and ask again; `/api/metrics/search` lists what it has.
 - `/api/issues/search` with `resolved=false` and `ps=500`, scoped by `components=<key>` on SonarQube
   Server, or `componentKeys=<key>&organization=<org>` on SonarQube Cloud. Page with `p`.
 

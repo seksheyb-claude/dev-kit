@@ -1,123 +1,47 @@
 ---
 name: gdpr-ccpa-compliance
-description: Use when assessing GDPR or CCPA/CPRA compliance, reviewing data practices, or evaluating privacy requirements for a product. Invoke for privacy gap assessments, data subject rights implementation, consent flows, and privacy compliance checklists. Triggers on "GDPR", "CCPA", "privacy compliance", "data privacy", "right to deletion", "consent", "data subject rights", "California privacy".
+description: Use to assess GDPR or CCPA/CPRA compliance: privacy gap checks, data subject rights, consent, breach deadlines, US state privacy laws. Triggers on "GDPR", "CCPA", "privacy compliance", "right to deletion", "consent".
 license: MIT
-metadata:
-  version: "1.0.0"
-  domain: privacy-compliance
-  triggers: GDPR, CCPA, CPRA, privacy compliance, data privacy, consent, data subject rights, right to deletion, DSR, DPA, privacy policy
-  role: specialist
-  scope: audit
-  output-format: report
-  related-skills: hipaa-compliance, cso
 ---
 
-# GDPR / CCPA Compliance
+# GDPR / CCPA
 
-Privacy compliance methodology covering GDPR (EU) and CCPA/CPRA (California). Understand obligations, implement compliant data practices, and close compliance gaps before they become violations.
+Facts checked 26 December 2026. This is engineering guidance, not legal advice: a lawyer must review the assessment and any wording that will be published or signed. Verify dates and amounts with the regulator before relying on them.
 
-## GDPR (General Data Protection Regulation)
+## GDPR
 
-### Key Principles
-1. **Lawfulness, Fairness, Transparency**: Must have a legal basis for processing
-2. **Purpose Limitation**: Only collect data for specified, explicit purposes
-3. **Data Minimization**: Collect only what's necessary
-4. **Accuracy**: Keep data accurate and up-to-date
-5. **Storage Limitation**: Don't keep data longer than necessary
-6. **Integrity and Confidentiality**: Secure the data
-7. **Accountability**: Document and demonstrate compliance
+- Rights requests: answer within one month, extendable by two more for complex or numerous requests (Art. 12(3)).
+- Breach: notify the supervisory authority within 72 hours of **becoming aware**, unless risk is unlikely (Art. 33).
+- Fines: up to €20M or 4% of worldwide annual turnover, whichever is higher; a lower tier of €10M or 2% (Art. 83).
+- US transfers: the EU-US Data Privacy Framework covers certified companies only. The General Court upheld it in September 2025; an appeal (C-703/25 P) was open at last check.
+- **Changing:** the Commission's "Digital Omnibus" (November 2025) changes to the GDPR were still in the legislative process. A narrower change to the record-keeping exemption (Art. 30(5)) was reported adopted in December 2026; check the Official Journal for the threshold and date. Assess against the law in force.
+- EU AI Act: the AI Omnibus (in force July 2026) moved stand-alone high-risk obligations to 2 December 2027; other obligations keep their own dates.
 
-### Legal Bases for Processing (Must have ONE)
-- **Consent**: Freely given, specific, informed, unambiguous
-- **Contract**: Processing necessary to fulfill a contract with the user
-- **Legal Obligation**: Required by law
-- **Vital Interests**: Life-threatening situations
-- **Public Task**: Performing a task in the public interest
-- **Legitimate Interests**: Balanced against user rights (cannot override fundamental rights)
+## CCPA / CPRA
 
-### Data Subject Rights (Must Support All)
-- **Right to Access**: Users can request all data held about them
-- **Right to Erasure ("Right to be Forgotten")**: Delete personal data on request
-- **Right to Rectification**: Correct inaccurate data
-- **Right to Portability**: Provide data in machine-readable format
-- **Right to Restriction**: Restrict processing in certain circumstances
-- **Right to Object**: Object to processing based on legitimate interests
+Applies to a for-profit business that meets any one of:
 
-### GDPR Product Checklist
-- [ ] Privacy notice is clear, specific, and accessible
-- [ ] Consent flows are clear, non-pre-ticked, easily withdrawable
-- [ ] Cookie banner meets requirements (opt-in for non-essential cookies)
-- [ ] Data Subject Request (DSR) process exists and is tested
-- [ ] Data retention policies documented and enforced
-- [ ] Data Processing Agreements (DPAs) with all processors
-- [ ] Data breach notification process ready (72-hour window to supervisory authority, measured from becoming aware of the breach — not from containment or confirmation)
-- [ ] Data Protection Officer (DPO) appointed if required
-- [ ] Privacy by Design built into new features
+- annual gross revenue over $26,625,000 (**$28,488,750 from 1 January 2027**)
+- buys, sells or **shares** personal information of 100,000 or more consumers or households a year
+- 50% or more of annual revenue from selling or sharing personal information
 
-**Watch item:** the EU's proposed "Digital Omnibus" package (Nov 2025) would narrow Art. 13-15
-transparency/access obligations and merge breach reporting with NIS2. Not yet law (adoption
-expected late 2026, effect ~2027-2028) — don't treat current text as final, but don't rewrite
-requirements against a proposal either.
+Respond to verifiable requests within 45 days (extendable once with notice). Honour opt-out preference signals such as Global Privacy Control.
 
----
+Administrative fines per violation: $2,663, or $7,988 if intentional or involving a consumer known to be under 16 ($2,849 / $8,547 from 2027). Private damages apply to qualifying data breaches: $107–$799 per consumer per incident ($114–$855 from 2027), or actual damages if greater.
 
-## CCPA (California Consumer Privacy Act) / CPRA
+Regulations in effect since 1 January 2026:
 
-### Who It Applies To
-Businesses that meet ANY ONE of:
-- Annual revenue > $25M
-- Buy/sell/receive data of >= 100,000 California consumers per year
-- Derive >= 50% of revenue from selling personal information
+- Risk assessments for high-risk processing, from 2026; attestation and summary due 1 April 2028.
+- Automated decision-making technology used for significant decisions: comply from 1 January 2027.
+- Cybersecurity audits: certification due 1 April 2028, 2029 or 2030 by revenue (over $100M, $50–100M, under $50M).
+- Data brokers have been processing deletion requests from the state's DROP platform since 1 August 2026.
 
-### Consumer Rights Under CCPA/CPRA
-- **Right to Know**: What data is collected and how it's used
-- **Right to Delete**: Request deletion of personal data
-- **Right to Opt-Out**: Stop sale of personal information ("Do Not Sell or Share My Personal Information" link required)
-- **Right to Non-Discrimination**: Cannot be penalized for exercising rights
-- **Right to Correct** (CPRA addition)
-- **Right to Limit Use of Sensitive Personal Information** (CPRA addition)
+California breach notice (Civ. Code 1798.82, since 2026): residents within 30 calendar days of discovery, with limited exceptions; more than 500 residents also means a sample notice to the Attorney General.
 
-### CCPA Product Checklist
-- [ ] Privacy policy updated with CCPA-required disclosures
-- [ ] "Do Not Sell or Share My Personal Information" link on homepage
-- [ ] Consumer request intake process (web form or email)
-- [ ] 45-day response window for consumer requests
-- [ ] Data inventory completed: what data, where, for what purpose
-- [ ] Vendor contracts updated with CCPA service provider language
+## Other US states
 
-### CPRA 2026 Regulations Checklist (effective Jan 1, 2026)
-- [ ] Risk assessments completed before high-risk processing (selling/sharing PI, sensitive PI,
-      ADMT for significant decisions) — required starting Jan 1, 2026
-- [ ] Automated Decision-Making Technology (ADMT) notice + opt-out/appeal rights implemented for
-      consumers subject to significant decisions (employment, lending, healthcare, etc.) —
-      ADMT-specific compliance deadline Jan 1, 2027
-- [ ] Cybersecurity audits scheduled if processing personal information at scale
+About 20 states have comprehensive privacy laws (the count depends on how narrow laws are treated); Indiana, Kentucky and Rhode Island started on 1 January 2026. Thresholds and rights differ, so check the states where the users are.
 
-### Beyond California
-CCPA/CPRA is not the only US law in scope. By 2026, roughly 20 states have comprehensive
-consumer privacy laws in effect, including Virginia, Colorado, Texas, Connecticut, Oregon, and
-2026 additions like Indiana, Kentucky, and Rhode Island. Most follow a Virginia/Colorado opt-out
-model with their own automated-decision and profiling opt-out provisions (Colorado and Texas
-notably). Confirm which state laws apply to the target user base — don't assess against CCPA
-alone.
+## Deliver
 
----
-
-## GDPR vs. CCPA Quick Comparison
-
-| | GDPR | CCPA/CPRA |
-|---|---|---|
-| Scope | EU residents | California residents |
-| Consent model | Opt-in required (for most processing) | Opt-out model (except minors) |
-| Data sales | N/A as a category | Specific opt-out right |
-| Penalties (regulatory) | Up to 4% of global annual revenue | Administrative fines via CPPA/AG action: up to $2,663 per violation (unintentional) / $7,988 per violation (intentional or involving a minor's data); CPI-adjusted every odd year, next in Jan 2027 |
-| Penalties (private right of action) | N/A — GDPR has no private right of action | Statutory damages for qualifying data breaches only: $107-$799 per consumer per incident (or actual damages if greater), separate from and not capped by the regulatory fine track |
-| Breach notification | 72 hours to supervisory authority, from becoming aware | ASAP; state law separate |
-
-## Output Format
-
-Deliver:
-- Compliance gap assessment against checklist
-- Priority action items ranked by risk
-- Data subject rights implementation plan
-- Documentation requirements list
+Which laws apply and why; gaps ranked by risk (notice, lawful basis, consent and opt-out, rights requests, retention, processor contracts, breach process, risk assessments); actions; and what counsel must decide.

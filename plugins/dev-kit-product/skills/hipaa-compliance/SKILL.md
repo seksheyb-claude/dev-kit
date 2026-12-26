@@ -1,129 +1,40 @@
 ---
 name: hipaa-compliance
-description: Use when building a healthcare product that must comply with HIPAA — determining Business Associate status, handling PHI, implementing Security Rule safeguards, or preparing BAAs and breach response plans. Triggers on "HIPAA", "protected health information", "PHI", "healthcare compliance", "covered entity", "business associate", "BAA", "HITECH", "health data".
+description: Use when a product handles health data under HIPAA: business associate status, BAAs, PHI, Security Rule safeguards, breach notification. Triggers on "HIPAA", "PHI", "BAA", "covered entity", "business associate".
 license: MIT
-metadata:
-  version: "1.0.0"
-  domain: healthcare-compliance
-  triggers: HIPAA, PHI, ePHI, protected health information, covered entity, business associate, BAA, HITECH, healthcare compliance, breach notification
-  role: specialist
-  scope: audit
-  output-format: report
-  related-skills: healthcare-admin, gdpr-ccpa-compliance, cso
 ---
 
-# HIPAA Compliance
+# HIPAA
 
-HIPAA compliance methodology for healthcare technology products. Understand obligations under HIPAA, identify Business Associate status, implement required safeguards, and close compliance gaps before they create liability.
+Facts checked 26 December 2026. This is engineering guidance, not legal advice: a lawyer must review the status determination, BAAs and breach decisions.
 
-## Who Does HIPAA Apply To?
+## Status
 
-### Covered Entities (Directly subject to HIPAA)
-- Healthcare providers who transmit health information electronically
-- Health plans (insurers)
-- Healthcare clearinghouses
+- A vendor that creates, receives, maintains or transmits PHI for a covered entity (or for another business associate) is a business associate and needs a BAA before it touches PHI. Subcontractors need one too, including cloud, logging, analytics and AI model providers. Check that the specific service is covered by the provider's BAA, not just the provider.
+- De-identification means Safe Harbor (all 18 identifier types removed, with no knowledge that the rest identifies someone) or Expert Determination.
 
-### Business Associates (The likely category for a SaaS vendor)
-A Business Associate is any entity that creates, receives, maintains, or transmits PHI on behalf of a Covered Entity.
-- EHR vendors
-- Cloud storage providers hosting PHI
-- Analytics companies processing patient data
-- Any SaaS company used by a healthcare provider to handle patient data
+## Security Rule
 
-**A vendor is a Business Associate if** a healthcare provider uses its product and PHI is stored in or transmitted through the system.
+- The rule in force (45 CFR 164.308–312) still splits specifications into required and **addressable**; encryption is addressable. Addressable is not optional: implement it, or document why an equivalent is reasonable.
+- HHS proposed a rewrite (January 2025: mandatory encryption, MFA and more). It was not final at last check, and the reported target had moved to 2027. Recommend those controls; do not present them as current law.
 
-## Business Associate Agreement (BAA)
+## Breach notification
 
-A BAA is a legally required contract between the Covered Entity and Business Associate.
-- PHI CANNOT legally be handled without a signed BAA
-- The BAA defines: permitted uses of PHI, security obligations, breach reporting, access and audit rights
-- Major cloud providers (AWS, Azure, GCP) offer HIPAA BAAs — get them before storing PHI
+- Individuals: without unreasonable delay, at most 60 calendar days from discovery.
+- HHS: with the individual notices if 500 or more people; otherwise logged and filed within 60 days after the calendar year ends.
+- Media: more than 500 residents of one state or jurisdiction.
+- Business associate to covered entity: at most 60 days; BAAs usually require much faster.
+- State laws can be stricter.
 
-## Protected Health Information (PHI)
+## Penalties
 
-PHI = Any health information that identifies (or could identify) an individual.
+45 CFR 102.3 (no 2026 inflation adjustment), per violation: unknowing $145, reasonable cause $1,461, corrected wilful neglect $14,602, each up to $73,011; uncorrected wilful neglect $73,011 to $2,190,294. The regulation's calendar-year cap is $2,190,294; HHS applies lower caps to the lower tiers under its 2019 enforcement discretion.
 
-The 18 HIPAA identifiers (all must be removed for de-identification):
-Names, geographic data, dates (except year), phone numbers, fax numbers, email addresses, SSNs, medical record numbers, health plan beneficiary numbers, account numbers, certificate/license numbers, VINs, device identifiers, URLs, IP addresses, biometric identifiers, full-face photographs, any other unique identifying number.
+## Related changes
 
-**De-identified data**: Remove all 18 identifiers -> no longer PHI -> HIPAA doesn't apply.
+- Most of the 2024 reproductive-health privacy amendments were vacated by a federal court (June 2025).
+- Notice of Privacy Practices updates for substance use disorder records (42 CFR Part 2) were due 16 February 2026.
 
-## HIPAA Security Rule Safeguards (for ePHI)
+## Deliver
 
-### Administrative Safeguards
-- [ ] Security Officer designated
-- [ ] Risk analysis performed and documented (annually)
-- [ ] Workforce training on PHI handling
-- [ ] Access management procedures
-- [ ] Incident response procedures
-
-### Physical Safeguards
-- [ ] Facility access controls
-- [ ] Workstation controls (clean desk, locked screens)
-- [ ] Device and media controls (encryption, disposal policy)
-
-### Technical Safeguards
-- [ ] Access controls (unique user IDs, automatic logoff)
-- [ ] Audit controls (logging access to ePHI)
-- [ ] Integrity controls (verify ePHI hasn't been altered improperly)
-- [ ] Transmission security (encryption in transit)
-- [ ] Multi-factor authentication for access to ePHI
-- [ ] Network segmentation isolating systems that store or process ePHI
-- [ ] Annual penetration testing and vulnerability scanning
-
-**Pending rule change:** HHS OCR's January 2025 proposal to update the Security Rule (first
-major rewrite since 2013, targeted for finalization in 2026) would eliminate the "addressable vs.
-required" distinction — nearly every safeguard above would become mandatory rather than optional
-— and explicitly require MFA, encryption, network segmentation, and annual penetration testing.
-The rule isn't final; treat these as best practice today so the product isn't caught flat-footed
-if/when it is.
-
-## HIPAA Breach Notification Rule
-
-A "breach" = unauthorized acquisition, access, use, or disclosure of unsecured PHI that compromises security or privacy.
-
-**Notification timeline:**
-- Individuals: Notify within 60 days of discovery
-- HHS: Notify within 60 days (or after year-end for breaches < 500 individuals)
-- Media: If breach affects > 500 in a state — notify prominent media within 60 days
-
-## HITECH Act
-
-HITECH (2009) strengthened HIPAA:
-- Extended HIPAA obligations directly to Business Associates
-- Significantly increased penalty tiers
-- Added breach notification requirements
-
-## Penalty Tiers
-
-| Tier | Situation | Per Violation |
-|---|---|---|
-| Tier 1 | Unknowing violation | $100-$50,000 |
-| Tier 2 | Reasonable cause | $1,000-$50,000 |
-| Tier 3 | Willful neglect, corrected | $10,000-$50,000 |
-| Tier 4 | Willful neglect, uncorrected | $50,000 |
-| Annual cap | Per violation category | ~$2.1M-$2.3M |
-
-These per-violation and annual-cap figures are inflation-adjusted by HHS/DOJ most years (published
-in the Federal Register) — verify the current OCR penalty table rather than treating any number
-here as fixed.
-
-## HIPAA Compliance Roadmap for SaaS Vendors
-
-1. Determine if the vendor is a Business Associate
-2. Sign BAAs with cloud infrastructure providers (AWS, Azure, GCP)
-3. Complete and document a risk analysis
-4. Implement required administrative, physical, and technical safeguards
-5. Train workforce on HIPAA obligations
-6. Create breach response plan
-7. Sign BAAs with covered entity customers
-8. Consider HITRUST certification for enterprise sales credibility
-
-## Output Format
-
-Deliver:
-- HIPAA applicability assessment (Covered Entity vs. Business Associate vs. neither)
-- Required safeguards gap analysis against checklist
-- BAA requirement checklist
-- Breach response plan outline
-- Priority remediation steps
+Covered entity, business associate or neither; safeguard gaps against 164.308–312; BAAs needed; breach plan; priority fixes; and what counsel must decide.

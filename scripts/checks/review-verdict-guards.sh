@@ -81,7 +81,7 @@ await verdict('incomplete gate that reports zero unfinished', { round: 1, roster
 await verdict('malformed counts', { round: 1, roster: gate }, { [G]: { reportPath: 'r', severity: { P0: 'none' } } }, { nextStep: 'rerun', stopLoop: false });
 const high = await verdict('high-risk phase, open threat', { round: 1, risk: 'high', roster: L(G, S) },
   { [G]: result(), [S]: result({ P1: 1 }, { openThreats: 1, couldNotVerify: 0 }) },
-  { nextStep: 'fix_and_recheck', activeLenses: [S], cleanLenses: [G], risk: 'high' });
+  { nextStep: 'fix_and_recheck', activeLenses: [G, S], cleanLenses: [], risk: 'high' });
 await verdict('high-risk phase, unverified threat folded into zero', { round: 1, risk: 'high', roster: L(G, S) },
   { [G]: result(), [S]: result({}, { openThreats: 0, couldNotVerify: 2 }) }, { nextStep: 'rerun', indeterminateOpen: 2 });
 const ui = await verdict('UI phase, clean with items for design review', { round: 1, shippedUi: true, roster: L(G, 'design-reviewer', 'qa') },

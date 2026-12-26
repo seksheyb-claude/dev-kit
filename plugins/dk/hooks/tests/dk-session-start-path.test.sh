@@ -32,4 +32,20 @@ check "the folder resolves after sourcing" found "$(bash -c '. "$1"; dk-probe' _
 check "the existing line survives" 1 "$(sh -c '. "$1"; echo "$KEEP"' _ "$CLAUDE_ENV_FILE")"
 check "the folder goes last on PATH" "$ODD/scripts" "$(bash -c '. "$1"; printf %s "${PATH##*:}"' _ "$CLAUDE_ENV_FILE")"
 
+# A resumed session after a plugin update: the new version must win, and nothing else may change.
+for v in 1 2; do for p in dk dev-kit-core; do
+  d="$W/v$v/$p"; mkdir -p "$d/hooks" "$d/scripts" "$d/.claude-plugin"; cp "$HOOK" "$d/hooks/"
+  printf '{\n  "name": "%s"\n}\n' "$p" > "$d/.claude-plugin/plugin.json"
+  printf '#!/bin/sh\necho %s\n' "$p$v" > "$d/scripts/probe-$p"; chmod +x "$d/scripts/probe-$p"
+done; done
+export CLAUDE_ENV_FILE="$W/env2"; : > "$CLAUDE_ENV_FILE"
+for v in 1 1 2 2; do for p in dk dev-kit-core; do bash "$W/v$v/$p/hooks/dk-session-start-path.sh"; done; done
+check "one line per plugin and version" 4 "$(grep -c . "$CLAUDE_ENV_FILE")"
+for sh in sh bash; do
+  check "$sh: the updated version wins" "dk2 dev-kit-core2" "$($sh -c '. "$1"; echo "$(probe-dk) $(probe-dev-kit-core)"' _ "$CLAUDE_ENV_FILE" 2>&1)"
+  check "$sh: the old folders are gone and the rest of PATH is unchanged" "$PATH:$W/v2/dk/scripts:$W/v2/dev-kit-core/scripts" "$($sh -c '. "$1"; echo "$PATH"' _ "$CLAUDE_ENV_FILE")"
+done
+bash "$W/v1/dk/hooks/dk-session-start-path.sh"
+check "going back to the old version works too" dk1 "$(bash -c '. "$1"; probe-dk' _ "$CLAUDE_ENV_FILE")"
+
 exit $FAILED

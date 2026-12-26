@@ -84,6 +84,28 @@ git reset -q --hard "$pr"; printf '{\n  "version": "1.2.0",\n  "dependencies": {
 expect "an uncommitted dependency change counts" "r.finalGate.status==='stale' && r.uncommitted[0]==='package.json'"
 git checkout -q package.json
 
+# Version-only edits in other manifests, against a dependency edit in the same file.
+b3=$(git rev-parse HEAD)
+bump() { # bump <file> <old> <new> <expect in uncovered: 0|1>
+  git reset -q --hard "$b3"; printf '%b' "$2" >"$1"; git add -A; git commit -qm "manifest"; s=$(git rev-parse HEAD)
+  record 02-b/round-3 "$b3" "$s"; git add -A; git commit -qm "docs: record"; printf '%b' "$3" >"$1"; git add -A; git commit -qm "bump $1"
+  expect "$1: $5" "r.uncovered.length===$4"
+}
+bump pubspec.yaml 'version: 1.0.0+1\n' 'version: 1.1.0+2\n' 0 "a version bump needs no review"
+bump pubspec.yaml 'dependencies:\n  x:\n    version: 1.0.0\n' 'dependencies:\n  x:\n    version: 2.0.0\n' 1 "a dependency version does"
+bump App.csproj '<Version>1.0.0</Version>\n' '<Version>1.1.0</Version>\n' 0 "a version bump needs no review"
+bump build.gradle 'versionCode 1\nversionName "1.0"\n' 'versionCode 2\nversionName "1.1"\n' 0 "a version bump needs no review"
+bump build.gradle "implementation 'x:y:1.0'\n" "implementation 'x:y:2.0'\n" 1 "a dependency version does"
+bump mix.exs '  version: "1.0.0",\n' '  version: "1.1.0",\n' 0 "a version bump needs no review"
+bump app.json '{ "expo": {\n  "version": "1.0.0"\n} }\n' '{ "expo": {\n  "version": "1.1.0"\n} }\n' 0 "a version bump needs no review"
+git reset -q --hard "$b3"
+
+# A milestone that was squash-merged with an accepted P1 must not block a later one.
+mkdir -p docs/milestones/v0/phases/01-a/reviews/round-3
+printf '{"reviewed_sha":"%s","diff_base":"%s","complete":true,"counts":{"P0":0,"P1":1}}' 1111111111111111111111111111111111111111 "$b1" >docs/milestones/v0/phases/01-a/reviews/round-3/findings.json
+expect "an open finding of another branch does not block this one" "!r.openFindings.some((f) => f.path.includes('v0'))"
+rm -r docs/milestones/v0
+
 git checkout -q main; commit app.js "main moved" >/dev/null; commit a.js "main has its own a" >/dev/null
 git checkout -q milestone/v1; git merge -q main >/dev/null 2>&1
 printf 'resolved by hand\n' >a.js; git add -A; git commit -qm "merge main"

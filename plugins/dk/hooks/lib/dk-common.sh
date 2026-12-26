@@ -270,7 +270,7 @@ dk_type_name() {
 # dk_scope_for_path <path> — a note's scope, from its artifact's path (CONTRACTS.md, "Note
 # frontmatter"). The phases/ rule comes first because such a path matches the milestone rule too.
 dk_scope_for_path() {
-  if [[ $1 =~ ^docs/milestones/([^/]+)/phases/([0-9]+)-[^/]+/ ]]; then
+  if [[ $1 =~ ^docs/milestones/([^/]+)/phases/([0-9]+(\.[0-9]+)*)-[^/]+/ ]]; then
     printf '%s/phase-%s' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
   elif [[ $1 =~ ^docs/milestones/([^/]+)/ ]]; then
     printf '%s' "${BASH_REMATCH[1]}"

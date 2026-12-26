@@ -9,14 +9,14 @@ lane sitting at an older version than `dev-kit-core` means that lane did not cha
 is behind. Each release below lists the versions it publishes and leaves the rest alone.
 
 The one thing this costs is that mixed versions are now reachable, so each release states what it
-requires of the plugins it does *not* ship. The standing rule: `dev-kit-core` and the lanes carry
-no executables of their own and route through whatever `dk` has installed, so **`dk` is the one
-plugin whose version can gate another's behavior.** Keep it at or above the newest
-`dev-kit-core` you have installed.
+requires of the plugins it does *not* ship. **Keep `dk` and `dev-kit-core` on the same major
+version, and update them together:** from 3.0.0 on, each calls the other's scripts.
 
-## Unreleased
+## 2026-12-26 — `dk` 3.0.0, `dev-kit-core` 3.0.0 and all packs
 
-Shorter prompts, fewer repeated checks, and a pipeline sized to risk. Versions are not set yet.
+Shorter prompts, fewer repeated checks, and a pipeline sized to risk.
+
+Also publishes `dev-kit-backend`, `-web`, `-infra`, `-data-ai` and `-specialized` 2.0.0, which lose skills, and `-mobile` and `-product` 1.1.0.
 
 ### What changed for you
 

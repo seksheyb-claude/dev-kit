@@ -115,7 +115,7 @@ findings share a file. It must finish merging before you freeze again.
   fixes, and the code they touch. It does not repeat its full pass;
 - `scope: "full"` only for a lens in `fullReviewLenses`, which has no usable review yet.
 
-A reviewer that came back clean is not sent out again, and no extra round confirms a clean result.
+A reviewer that came back clean is not sent out again, except `code-review-gate`, which reads every fix. Still, no extra round confirms a clean result.
 
 ## Part 2: A single review
 

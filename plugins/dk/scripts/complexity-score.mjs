@@ -349,7 +349,10 @@ function checkPlanSet(plans, maps) {
       const phase = planKey(r.plan).split('-')[0];
       const own = [...r.dependsOn, ...(byKey.get(planKey(r.plan))?.front.dependsOn ?? [])];
       for (const key of new Set(own.map((d) => (/^\d+$/.test(d) ? planKey(`${phase}-${d}`) : planKey(d))))) {
-        if (waves.has(key)) {
+        if (key === planKey(r.plan)) {
+          // One plan can span waves (a large mechanical change): its later rows wait for its earlier ones.
+          if (!rows.some((o) => planKey(o.plan) === key && o.wave < r.wave)) problems.push(`${r.track} (${r.plan}) depends on its own plan, which has nothing in an earlier wave`);
+        } else if (waves.has(key)) {
           if (!(r.wave > waves.get(key))) problems.push(`${r.track} (${r.plan}) is in wave ${r.wave} but depends on ${key}, which is in wave ${waves.get(key)}`);
         } else if (wholeSet && key.split('-')[0] === phase && !byKey.has(key)) {
           problems.push(`${r.track} (${r.plan}) depends on ${key}, which does not exist`);

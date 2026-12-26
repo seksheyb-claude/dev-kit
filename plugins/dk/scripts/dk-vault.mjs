@@ -212,7 +212,7 @@ for (const note of notes) {
 
   const scope = one(note, 'scope');
   if (!scope) bad('missing `scope`');
-  else if (!/^[^\s/]+(\/phase-\d+)?$/.test(scope)) bad(`scope must be project, <M> or <M>/phase-<NN>, found "${scope}"`);
+  else if (!/^[^\s/]+(\/phase-\d+(\.\d+)*)?$/.test(scope)) bad(`scope must be project, <M> or <M>/phase-<NN>, found "${scope}"`);
 
   const status = one(note, 'status');
   const by = status.match(/^superseded-by\s+\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$/);

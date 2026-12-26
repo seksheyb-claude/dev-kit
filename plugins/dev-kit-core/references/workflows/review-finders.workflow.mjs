@@ -353,6 +353,13 @@ if (totals.blocking > 0 || unfinished) {
   nextStep = totals.p2 > 0 ? "fix_then_done" : "done";
 }
 
+// Every fix gets a code review, whoever asked for it: the round's record counts its commits as reviewed.
+if (nextStep === "fix_and_recheck" && !activeLenses.includes("code-review-gate")) {
+  activeLenses.unshift("code-review-gate");
+  const at = cleanLenses.indexOf("code-review-gate");
+  if (at >= 0) cleanLenses.splice(at, 1);
+}
+
 log(
   `Round ${round} result: ${nextStep}. P0/P1 ${totals.blocking}, P2 ${totals.p2}, P3/P4 ${totals.advisory}, pre-existing ${totals.preExisting}, unfinished ${totals.indeterminate}, missing ${missingLenses.length}. Triage comes next; findings it dismisses can lower this verdict.`,
 );
@@ -367,7 +374,7 @@ return {
   lenses,
   // Reviewers that returned nothing. Never clean.
   missingLenses,
-  // No P0-P2 and nothing unfinished: not sent out again.
+  // No P0-P2 and nothing unfinished: not sent out again. code-review-gate leaves this list when fixes follow.
   cleanLenses,
   // The next round's roster, when there is one.
   activeLenses,

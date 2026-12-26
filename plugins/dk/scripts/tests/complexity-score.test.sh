@@ -342,6 +342,15 @@ expect "a plan in no map fails" 1 "02-03 is in no Parallel Execution Map"
 printf -- '---\nwave: 1\ngap_closure: true\n---\n' > 02-03-PLAN.md; gate_set
 expect "a gap plan needs no map" 0 ""
 rm -f 02-*-PLAN.md
+# A large mechanical change: one plan, whose wave 2 rows wait for its own wave 1 row.
+one_plan() { # one_plan <wave of the adapter> <wave of the unit>
+  printf -- '---\nplan: 01\nwave: 1\nfiles_modified: [src/adapter.ts, src/a.ts]\n---\n## Parallel Execution Map\n\n| Wave | Track | Plan | Depends On | Files Owned | Model | Effort |\n|---|---|---|---|---|---|---|\n| %s | track-adapter | 02-01 | none | `src/adapter.ts` | sonnet | medium |\n| %s | track-a | 02-01 | 02-01 | `src/a.ts` | sonnet | medium |\n\n- `track-adapter` — complexity: files: src/adapter.ts; novelty: low; logic: medium; ambiguity: medium; tests: new\n- `track-a` — complexity: files: src/a.ts; novelty: low; logic: medium; ambiguity: medium; tests: new\n' "$1" "$2" > 02-01-PLAN.md
+}
+one_plan 1 2; run 02-01-PLAN.md --gate
+expect "later rows of one plan may depend on its earlier rows" 0 ""
+one_plan 1 1; run 02-01-PLAN.md --gate
+expect "but not on rows in the same wave" 1 "depends on its own plan"
+rm -f 02-*-PLAN.md
 
 [ "$FAIL" = 0 ] && echo "PASS — complexity-score.mjs" || echo "FAIL — complexity-score.mjs"
 exit "$FAIL"

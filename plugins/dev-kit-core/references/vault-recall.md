@@ -15,7 +15,7 @@ it before work that an earlier conclusion could change:
 Use the `dev-kit-core:vault-query` skill, or, without the Skill tool, run the same search directly:
 
 ```bash
-grep -rlE '^type: *[13]\b' wiki --include='*.md' | xargs -r grep -il '<subject>'
+grep -rlE --null '^type: *[13]\b' wiki --include='*.md' | xargs -0 -r grep -il '<subject>'
 ```
 
 If the project has a `.claude/learnings.jsonl`, also run `grep -i '<subject>' .claude/learnings.jsonl`. It holds

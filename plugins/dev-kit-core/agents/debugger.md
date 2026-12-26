@@ -78,7 +78,7 @@ An earlier diagnosis helps most before you have a theory of your own.
 - **Knowledge base:** read `docs/state/debug/knowledge-base.md` if it exists. Two or more shared words between an entry's error patterns and your symptoms make a match.
 - **Vault:** if the project has a `wiki/` folder, search its notes of type 2 (the diagnosis behind a fix) and type 3 (a constraint and its incident) once. If a note is `superseded-by` another, use that one.
   ```bash
-  grep -rlE '^type: *[23]\b' wiki --include='*.md' | xargs -r grep -il '<subject>'
+  grep -rlE --null '^type: *[23]\b' wiki --include='*.md' | xargs -0 -r grep -il '<subject>'
   ```
   An older project may also have lessons in `.claude/learnings.jsonl`; grep it for the subject. The knowledge base is archived with each milestone; the vault is not. A symptom that fits the incident behind a constraint often means the constraint is being broken somewhere new.
 

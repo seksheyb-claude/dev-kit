@@ -122,6 +122,8 @@ contains "names the vault-save skill"  "dev-kit-core:vault-save"
 contains "ADR under docs/global -> scope: project" "scope: project"
 contains "milestone-level retro -> scope: v2"      "scope: v2"
 lacks    "state's phase is NOT used for scope"     "scope: v2/phase-03"
+check    "an inserted phase keeps its decimal"     "v2/phase-02.1" \
+  "$(bash -c '. "$1"; dk_scope_for_path docs/milestones/v2/phases/02.1-fix/reviews/REVIEW.md' _ "$(dirname "$0")/../lib/dk-common.sh")"
 
 # The queue must survive: this hook cannot know whether the save happened, and the
 # SessionStart backstop depends on the entries still being there.

@@ -46,8 +46,10 @@ const mergeBase = tryGit('merge-base', base, head)?.trim().split('\n')[0] || die
 
 const DOCS = /^(docs|wiki)\//;
 const DOC_FILES = /^(README|CHANGELOG|CHANGES|HISTORY|CONTRIBUTING|LICENSE|NOTICE)\.(md|txt|rst|adoc)$|^(README|CHANGELOG|LICENSE|NOTICE|VERSION)$/;
-const MANIFESTS = /^(package|package-lock|composer|plugin|marketplace)\.json$|^(pyproject|Cargo)\.toml$|^(Cargo|uv|poetry)\.lock$/;
-const VERSION_LINE = /^[+-]\s*"?version"?\s*[:=]/;
+const MANIFESTS = /^(package|package-lock|composer|plugin|marketplace)\.json$|^(pyproject|Cargo)\.toml$|^(Cargo|uv|poetry)\.lock$|^pubspec\.yaml$|^mix\.exs$|^app\.json$|^build\.gradle(\.kts)?$|^gradle\.properties$|\.(cs|fs|vb)proj$|^Directory\.Build\.props$/;
+const VERSION_LINE = /^[+-](\s*"?version"?\s*[:=]|\s*@version\s+"|\s*"?(versionName|versionCode|buildNumber)"?[\s:=]+["'\d]|\s*<(Version|AssemblyVersion|FileVersion|VersionPrefix|InformationalVersion)>[^<]*<\/)/;
+// Indented, `version:` in a pubspec is the version of a dependency.
+const YAML_VERSION_LINE = /^[+-]version:/;
 const isDoc = (file) => DOCS.test(file) || DOC_FILES.test(basename(file)) || ['.dk-state', 'CLAUDE.md', '.claude/learnings.jsonl'].includes(file);
 
 /** The files of one diff that need review. `diff` returns the diff of a file with no context lines. */
@@ -55,7 +57,7 @@ const code = (files, diff) => files.filter((file) => {
   if (isDoc(file)) return false;
   if (!MANIFESTS.test(basename(file))) return true;
   const changed = lines(diff(file) ?? '').filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l));
-  return changed.length === 0 || !changed.every((l) => VERSION_LINE.test(l));
+  return changed.length === 0 || !changed.every((l) => (file.endsWith('.yaml') ? YAML_VERSION_LINE : VERSION_LINE).test(l));
 });
 
 // --remerge-diff shows a merge as what differs from the automatic result; git before 2.35 has only --cc.
@@ -110,7 +112,8 @@ for (const m of entries('docs/milestones')) for (const phase of entries(`docs/mi
     // Earlier rounds list what was fixed since; only the last one says what is open.
     const last = dirname(path) === reviews || dirname(path).endsWith(`/${rounds.at(-1)}`);
     const { P0 = 0, P1 = 0 } = record?.counts ?? {};
-    if (last && P0 + P1 > 0) openFindings.push({ path, P0, P1 });
+    // A record of another branch, such as a milestone that was squash-merged, says nothing about this one.
+    if (last && sha && isAncestor(sha, head) && P0 + P1 > 0) openFindings.push({ path, P0, P1 });
   }
 }
 

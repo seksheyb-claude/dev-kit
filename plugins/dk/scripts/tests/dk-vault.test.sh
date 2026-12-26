@@ -118,6 +118,7 @@ mkdir -p wiki/sub; printf -- '---\ntype: concept\n---\n[[gone]]\n' > wiki/sub/pa
 note legacy.md 1 project active ""
 vault check; check "valid vault: exit 0" 0 "$RC"; has "foreign notes are not counted" "PASS: 3 note(s)"
 note b1.md 7 project active "$ADR";        vault check; has "type out of range" "type must be 1-6"
+note b1.md 1 "v2/phase-02.1" active "$ADR";  vault check; lacks "an inserted phase is a valid scope" "scope must be"
 note b1.md 1 "v2 phase 3" active "$ADR";   vault check; has "bad scope" "scope must be"
 note b1.md 1 project done "$ADR";          vault check; has "bad status" "status must be"
 note b1.md 1 project "superseded-by [[nope]]" "$ADR"; vault check; has "superseded target missing" "superseded by a note that does not exist"

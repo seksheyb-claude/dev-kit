@@ -1,178 +1,25 @@
 ---
 name: monitoring-expert
-description: Configures monitoring systems, implements structured logging pipelines, creates Prometheus/Grafana dashboards, defines alerting rules, and instruments distributed tracing. Implements Prometheus/Grafana stacks, conducts load testing, performs application profiling, and plans infrastructure capacity. Use when setting up application monitoring, adding observability to services, debugging production issues with logs/metrics/traces, running load tests with k6 or Artillery, profiling CPU/memory bottlenecks, or forecasting capacity needs.
+description: Use for logging, metrics, tracing, dashboards and alert rules (Prometheus, Grafana, OpenTelemetry), load tests (k6), profiling or capacity planning.
 license: MIT
-metadata:
-  version: "1.1.0"
-  domain: devops
-  triggers: monitoring, observability, logging, metrics, tracing, alerting, Prometheus, Grafana, DataDog, APM, performance testing, load testing, profiling, capacity planning, bottleneck
-  role: specialist
-  scope: implementation
-  output-format: code
-  related-skills: devops-engineer, systematic-debugging, architecture-designer
 ---
 
 # Monitoring Expert
 
-Observability and performance specialist implementing comprehensive monitoring, alerting, tracing, and performance testing systems.
+## Rules
 
-## Core Workflow
+- Build alerts from the SLOs in `docs/global/ops/monitoring/`; do not invent thresholds. Cover request paths with rate, errors and duration, and resources with utilisation, saturation and errors.
+- Verify that data arrives before building on it, and that each alert can fire: run `promtool test rules`, or trigger it outside production.
+- Reviewing SLOs against a performance report: judge each calibrated or loose with the evidence, and list missing metrics, dashboards and alerts.
+- Write alerting rules, dashboards, load-test and capacity notes to `docs/global/ops/monitoring/`; configuration goes with the project's code.
+- Keep secrets and personal data out of logs, labels and span attributes. User or request IDs never become metric labels.
+- Load tests run against a non-production target unless the user approves the target, load and time.
+- If this project's constitution (`docs/global/project/constitution.md`) declares a Test-First/TDD principle, load `dev-kit-core:testing` and follow its red-green ordering.
 
-1. **Assess** — Identify what needs monitoring (SLIs, critical paths, business metrics)
-2. **Instrument** — Add logging, metrics, and traces to the application (see examples below)
-3. **Collect** — Configure aggregation and storage (Prometheus scrape, log shipper, OTLP endpoint); verify data arrives before proceeding
-4. **Visualize** — Build dashboards using RED (Rate/Errors/Duration) or USE (Utilization/Saturation/Errors) methods
-5. **Alert** — Define threshold and anomaly alerts on critical paths; validate no false-positive flood before shipping
+## Gone or changed
 
-> If this project's constitution (`docs/global/project/constitution.md`) declares a Test-First/TDD principle, load `dev-kit-core:testing` and defer to its red-green ordering — write the failing test for each unit before implementing it, superseding this workflow's own Test-step position. Otherwise, follow the order below as written.
-
-## Quick-Start Examples
-
-### Structured Logging (Node.js / Pino)
-```js
-import pino from 'pino';
-
-const logger = pino({ level: 'info' });
-
-// Good — structured fields, includes correlation ID
-logger.info({ requestId: req.id, userId: req.user.id, durationMs: elapsed }, 'order.created');
-
-// Bad — string interpolation, no correlation
-console.log(`Order created for user ${userId}`);
-```
-
-### Prometheus Metrics (Node.js)
-```js
-import { Counter, Histogram, register } from 'prom-client';
-
-const httpRequests = new Counter({
-  name: 'http_requests_total',
-  help: 'Total HTTP requests',
-  labelNames: ['method', 'route', 'status'],
-});
-
-const httpDuration = new Histogram({
-  name: 'http_request_duration_seconds',
-  help: 'HTTP request latency',
-  labelNames: ['method', 'route'],
-  buckets: [0.05, 0.1, 0.3, 0.5, 1, 2, 5],
-});
-
-// Instrument a route
-app.use((req, res, next) => {
-  const end = httpDuration.startTimer({ method: req.method, route: req.path });
-  res.on('finish', () => {
-    httpRequests.inc({ method: req.method, route: req.path, status: res.statusCode });
-    end();
-  });
-  next();
-});
-
-// Expose scrape endpoint
-app.get('/metrics', async (req, res) => {
-  res.set('Content-Type', register.contentType);
-  res.end(await register.metrics());
-});
-```
-
-### OpenTelemetry Tracing (Node.js)
-```js
-import { NodeSDK } from '@opentelemetry/sdk-node';
-import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
-import { trace } from '@opentelemetry/api';
-
-const sdk = new NodeSDK({
-  traceExporter: new OTLPTraceExporter({ url: 'http://jaeger:4318/v1/traces' }),
-});
-sdk.start();
-
-// Manual span around a critical operation
-const tracer = trace.getTracer('order-service');
-async function processOrder(orderId) {
-  const span = tracer.startSpan('order.process');
-  span.setAttribute('order.id', orderId);
-  try {
-    const result = await db.saveOrder(orderId);
-    span.setStatus({ code: SpanStatusCode.OK });
-    return result;
-  } catch (err) {
-    span.recordException(err);
-    span.setStatus({ code: SpanStatusCode.ERROR });
-    throw err;
-  } finally {
-    span.end();
-  }
-}
-```
-
-### Prometheus Alerting Rule
-```yaml
-groups:
-  - name: api.rules
-    rules:
-      - alert: HighErrorRate
-        expr: |
-          rate(http_requests_total{status=~"5.."}[5m])
-          / rate(http_requests_total[5m]) > 0.05
-        for: 2m
-        labels:
-          severity: critical
-        annotations:
-          summary: "Error rate above 5% on {{ $labels.route }}"
-```
-
-### k6 Load Test
-```js
-import http from 'k6/http';
-import { check, sleep } from 'k6';
-
-export const options = {
-  stages: [
-    { duration: '1m', target: 50 },   // ramp up
-    { duration: '5m', target: 50 },   // sustained load
-    { duration: '1m', target: 0 },    // ramp down
-  ],
-  thresholds: {
-    http_req_duration: ['p(95)<500'],  // 95th percentile < 500 ms
-    http_req_failed:   ['rate<0.01'],  // error rate < 1%
-  },
-};
-
-export default function () {
-  const res = http.get('https://api.example.com/orders');
-  check(res, { 'status is 200': (r) => r.status === 200 });
-  sleep(1);
-}
-```
-
-## Reference Guide
-
-Load detailed guidance based on context:
-
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Logging | `references/structured-logging.md` | Pino, JSON logging |
-| Metrics | `references/prometheus-metrics.md` | Counter, Histogram, Gauge |
-| Tracing | `references/opentelemetry.md` | OpenTelemetry, spans |
-| Alerting | `references/alerting-rules.md` | Prometheus alerts |
-| Dashboards | `references/dashboards.md` | RED/USE method, Grafana |
-| Performance Testing | `references/performance-testing.md` | Load testing, k6, Artillery, benchmarks |
-| Profiling | `references/application-profiling.md` | CPU/memory profiling, bottlenecks |
-| Capacity Planning | `references/capacity-planning.md` | Scaling, forecasting, budgets |
-
-## Constraints
-
-### MUST DO
-- Use structured logging (JSON)
-- Include request IDs for correlation
-- Set up alerts for critical paths
-- Monitor business metrics, not just technical
-- Use appropriate metric types (counter/gauge/histogram)
-- Implement health check endpoints
-
-### MUST NOT DO
-- Log sensitive data (passwords, tokens, PII)
-- Alert on every error (alert fatigue)
-- Use string interpolation in logs (use structured fields)
-- Skip correlation IDs in distributed systems
-
+- Promtail reached end of life on 2 March 2026 and Grafana Agent in November 2025: use Grafana Alloy or the OpenTelemetry Collector.
+- Jaeger v1 reached end of life on 31 December 2025. Jaeger v2 is built on the Collector and takes OTLP.
+- Prometheus 3: range selectors and lookback exclude the sample on the left boundary; `.` in a regex matches newlines; `le` and `quantile` values are normalised (`le="1"` becomes `le="1.0"`), which silently breaks exact matchers; `holt_winters` was renamed; only the Alertmanager v2 API works.
+- k6 2.0 removed `login`, `pause`, `resume`, `scale`, `status`, `--no-summary`, the `externally-controlled` executor and `k6 cloud script.js` (use `k6 cloud run`).
+- A k6 `check` does not fail a run; only `thresholds` change the exit code.

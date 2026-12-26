@@ -48,7 +48,7 @@ and stopped doing its job.
 
 **The two flags are kill switches for the hook layer** (`../hooks/`), which is their only consumer.
 `graphify: off` silences the graph hint and the post-merge refresh nudge; `wiki: off` silences the
-vault ingest nudge and both ends of the wiki save queue. Omit them unless switching a capture layer
+vault query nudge and both ends of the wiki save queue. Omit them unless switching a capture layer
 off — absent means on. Nothing else reads them, and no other flag key may be added here: a flag is
 part of the closed key set, so it needs a consumer before it needs a name.
 

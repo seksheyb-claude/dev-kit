@@ -95,6 +95,21 @@ queue 1 "$ADR"; queue 2 docs/state/debug/bug.md
 mkdir wiki; printf -- '---\ntype: 2 # post-mortem\nscope: project\nstatus: active\nsource:\n  - %s\n  - docs/state/debug/bug.md\n---\n' "$ADR" > wiki/m.md
 vault saved wiki/m.md; check "source list and a debug file moved to resolved/ pass" 0 "$RC"; check "both entries cleared" 0 "$(waiting)"
 
+# --- skip
+project skip; REVIEW=docs/milestones/v2/phases/03-auth/reviews/REVIEW.md
+queue 6 "$REVIEW"; queue 1 "$ADR"; queue 6 "$REVIEW"
+vault skip "$REVIEW"; check "skip exits 0" 0 "$RC"; has "skip names it" "skipped: $REVIEW"
+check "skip clears every line for the path, and only that path" 1 "$(waiting)"
+[ ! -e wiki ]; check "skip writes no vault or note" 0 "$?"
+hook dk-stop-wiki-drain.sh Stop; lacks "a skipped artifact is not asked for" "$REVIEW"
+hook dk-post-write-wiki-queue.sh PostToolUse "$PWD/$REVIEW"
+check "a later edit queues it again" 2 "$(waiting)"
+hook dk-stop-wiki-drain.sh Stop "" s2; has "and it is asked for again" "$REVIEW"
+vault skip docs/none.md "$PWD/$ADR"; check "unknown artifact: exit 1" 1 "$RC"; has "and is named" "docs/none.md: not in the queue"
+check "the known one is still skipped, given as an absolute path" 1 "$(waiting)"
+mkdir sub; cd sub; vault skip "../$REVIEW"; cd ..; check "path relative to the cwd" 0 "$(waiting)"
+vault skip; check "skip without an artifact: exit 2" 2 "$RC"
+
 # --- field and link checks over a whole vault
 project fields
 note good.md 1 v2/phase-03 active "$ADR" 'See [[Good#Note|this]], [[old]], `[[code]]` and [[sub/page]].'

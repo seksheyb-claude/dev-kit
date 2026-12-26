@@ -50,6 +50,10 @@ queue_lines() { queue_of "$1" | grep -c .; }
 
 ADR="docs/global/architecture/adr/0004-session-store.md"
 
+D="$(mkproject "stage: 4")"
+run "$(payload "$D" "$D/docs/state/debug/knowledge-base.md")"
+check "debug knowledge base -> not queued" "0" "$(queue_lines "$D")"
+
 # ---------------------------------------------------------------- 1. no .dk-state
 D="$(mkproject)"
 run "$(payload "$D" "$D/$ADR")"

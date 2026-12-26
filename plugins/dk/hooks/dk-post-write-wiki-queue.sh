@@ -37,9 +37,12 @@ esac
 case "$REL" in
   wiki/*.md)
     [ -s "$(dk_queue)" ] &&
-      node "$(dirname "$0")/../bin/dk-vault.mjs" saved --root "$ROOT" "$ROOT/$REL" >/dev/null 2>&1
+      node "$(dirname "$0")/../scripts/dk-vault.mjs" saved --root "$ROOT" "$ROOT/$REL" >/dev/null 2>&1
     exit 0 ;;
 esac
+
+# The knowledge base repeats what each bug's own session file already holds.
+[ "$REL" = docs/state/debug/knowledge-base.md ] && exit 0
 
 # Path → type, from CONTRACTS.md. Anchored regexes rather than shell globs because a glob's
 # `*` also crosses `/`: `docs/milestones/*/RETROSPECTIVE.md` would silently swallow a phase

@@ -41,5 +41,8 @@ the diagnosis behind a fix, the incident behind a constraint. Work unattended an
    artifacts from the save queue. If a later edit added no new reasoning, run it on the existing note
    without changing the note.
 
+If an artifact holds no reasoning worth keeping, write no note: run `dk-vault.mjs skip <artifact>...`
+and say which ones you skipped and why.
+
 Write only reasoning found in this conversation or the artifact. Where it is no longer known, say so in
 the note. Leave out secrets, credentials and personal data.

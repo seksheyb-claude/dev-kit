@@ -3,7 +3,7 @@
 ## Doc-path contract
 
 `docs/SITEMAP.md` is the canonical doc-path contract. **Read it before creating any document.**
-Every doc goes at the path SITEMAP gives it.
+Every doc goes at the path SITEMAP gives it; vault notes go in `wiki/` at the root.
 
 Where a product choice is open, follow the Product principles in `docs/global/project/PROJECT.md`.
 Judge security questions against `docs/global/project/SECURITY.md`.

@@ -5,6 +5,7 @@
  *   dk-vault.mjs init                 create wiki/ with an index note; does nothing if wiki/ has files
  *   dk-vault.mjs check [note...]      check the named notes, or every DevKit note in the vault
  *   dk-vault.mjs saved <note...>      check the named notes, then drop the queue entries they cover
+ *   dk-vault.mjs skip <artifact...>   drop queue entries for artifacts that need no note
  *
  * Options: --root <dir>  project root (default: nearest parent of the cwd with .dk-state or .git)
  *
@@ -56,8 +57,9 @@ for (let i = 0; i < args.length; i++) {
   else rest.push(args[i]);
 }
 const [command, ...named] = rest;
-if (!['init', 'check', 'saved'].includes(command)) fail('usage: dk-vault.mjs init | check [note...] | saved <note...>');
+if (!['init', 'check', 'saved', 'skip'].includes(command)) fail('usage: dk-vault.mjs init | check [note...] | saved <note...> | skip <artifact...>');
 if (command === 'saved' && !named.length) fail('saved needs at least one note');
+if (command === 'skip' && !named.length) fail('skip needs at least one artifact');
 if (command === 'init' && named.length) fail('init takes no arguments');
 
 function findRoot() {
@@ -92,6 +94,28 @@ if (command === 'init') {
 
 const posix = (p) => p.split(sep).join('/');
 const isFile = (p) => { try { return statSync(p).isFile(); } catch { return false; } };
+
+// ---------------------------------------------------------------- skip
+
+if (command === 'skip') {
+  try {
+    const waiting = queueLines();
+    const done = new Set();
+    let unknown = 0;
+    for (const n of named) {
+      // Read from the cwd or from the root, whichever is queued: the artifact may be gone by now.
+      const paths = [resolve(n), resolve(ROOT, n)].map((p) => resolvedDebug(posix(relative(ROOT, real(p)))));
+      const path = paths.find((p) => waiting.some((l) => resolvedDebug(l.path) === p));
+      const lines = waiting.filter((l) => resolvedDebug(l.path) === path);
+      if (!path) { console.log(`problem: ${n}: not in the queue`); unknown++; continue; }
+      blank(lines);
+      done.add(path);
+      console.log(`skipped: ${path}`);
+    }
+    console.log(`cleared from the queue: ${done.size} artifact(s)`);
+    process.exit(unknown ? 1 : 0);
+  } catch (e) { fail(e.message); }
+}
 
 function walk(dir, out = []) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -253,12 +277,16 @@ function reportQueue() {
 
 // Cleared lines are overwritten with spaces in place, never by rewriting the file: another session
 // may be appending at the same moment, and a rewrite would lose its entry.
+function blank(lines) {
+  if (!lines.length) return;
+  const fd = openSync(QUEUE, 'r+');
+  try { for (const l of lines) writeSync(fd, Buffer.alloc(l.length, 32), 0, l.length, l.start); } finally { closeSync(fd); }
+}
+
 function clearQueue() {
   const covered = new Set(notes.filter((n) => !n.failed).flatMap((n) => n.sources.map(resolvedDebug)));
   const done = queueLines().filter((l) => covered.has(resolvedDebug(l.path)));
-  if (!done.length) return 0;
-  const fd = openSync(QUEUE, 'r+');
-  try { for (const l of done) writeSync(fd, Buffer.alloc(l.length, 32), 0, l.length, l.start); } finally { closeSync(fd); }
+  blank(done);
   return new Set(done.map((l) => resolvedDebug(l.path))).size;
 }
 

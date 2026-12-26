@@ -24,6 +24,7 @@ Shorthand used below: `PHASE/` = `docs/milestones/<M>/phases/<NN>-<slug>/`.
 
 `README.md` · `CHANGELOG.md` · `CONTRIBUTING.md` · `LICENSE` · `VERSION` · `CLAUDE.md`.
 Tool state stays under `.claude/` (`learnings.jsonl`, `design/screens.json`).
+`wiki/`: the project vault, written by `vault-save`.
 **Nothing else lives at the root.**
 
 ## The tree

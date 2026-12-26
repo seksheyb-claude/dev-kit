@@ -7,7 +7,9 @@ name, or note type breaks the others silently, because hooks never see each othe
 ## The five invariants
 
 1. **Self-scoping.** A hook is a no-op unless `.dk-state` exists in the session's `cwd`. dev-kit
-   installs into repos that are not running the pipeline; those sessions must see nothing.
+   installs into repos that are not running the pipeline; those sessions must see nothing. The one
+   exception is `dk-session-start-path.sh`: it runs everywhere, because `/dk:bootstrap:init` needs
+   the scripts on `PATH` before `.dk-state` exists. It prints nothing.
 2. **Never block.** No hook in this directory blocks a tool call. Any error — bad JSON, missing
    file, unreadable state — exits `0` silently. A hook that breaks a session is worse than a hook
    that does nothing.
@@ -93,6 +95,7 @@ the same in every project. Vaults made with `claude-obsidian` still open; their 
 | `dk-vault.mjs init` | Creates `wiki/index.md` when there is no vault |
 | `dk-vault.mjs check` | Checks every DevKit note, or the ones named |
 | `dk-vault.mjs saved <note...>` | Checks the named notes and clears the queue entries they cover |
+| `dk-vault.mjs skip <artifact...>` | Clears the entries for artifacts that hold no reasoning worth keeping |
 
 A DevKit note is a file in `wiki/` whose `type` is a number. `wiki/index.md` is not a note, so a vault
 holding only that file counts as empty.
@@ -118,7 +121,9 @@ Readers use `dk_pending`, which keeps the newest entry per path. An entry goes t
 4. **Asked for again** by `dk-session-start-orient.sh` in a new or compacted session, if still unsaved.
 5. **Cleared** when a note names the path in `source` and passes the check. This runs from
    `dk-post-write-wiki-queue.sh` when the note is written with Write or Edit, and from
-   `dk-vault.mjs saved` in every case. Nothing else clears an entry.
+   `dk-vault.mjs saved` in every case.
+6. **Skipped** by `dk-vault.mjs skip` when the artifact needs no note. A later edit queues it again.
+   Nothing else clears an entry.
 
 A cleared line is overwritten with spaces in place, because rewriting the file could lose an entry that
 another session is appending. Readers skip blank lines.
@@ -149,7 +154,7 @@ Derived from `templates/SITEMAP.md`. A write whose path matches nothing here is 
 | 5 | `docs/milestones/*/RETROSPECTIVE.md` |
 | 6 | `docs/milestones/*/phases/*/reviews/round-*/findings.md` · `docs/milestones/*/phases/*/reviews/REVIEW.md` |
 
-Not queued: `*-PLAN.md`, whose decisions surface in the SDD and ADRs, and `specs/*/spec.md`, which
+Not queued: `docs/state/debug/knowledge-base.md`, which the bug's own session file covers; `*-PLAN.md`, whose decisions surface in the SDD and ADRs, and `specs/*/spec.md`, which
 `RETROSPECTIVE.md` covers.
 
 **Volume budget: 10–20 notes per milestone.** If a milestone produces far more, tighten the table.

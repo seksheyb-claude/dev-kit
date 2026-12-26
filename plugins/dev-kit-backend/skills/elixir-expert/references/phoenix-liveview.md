@@ -115,7 +115,7 @@ end
 def mount(%{"room_id" => room_id}, _session, socket) do
   if connected?(socket) do
     {:ok, _} = MyAppWeb.Presence.track(self(), "room:#{room_id}", socket.assigns.user_id, %{})
-    MyAppWeb.PubSub |> Phoenix.PubSub.subscribe("room:#{room_id}")
+    Phoenix.PubSub.subscribe(MyApp.PubSub, "room:#{room_id}")
   end
 
   {:ok, assign(socket, presences: MyAppWeb.Presence.list("room:#{room_id}"))}
@@ -174,7 +174,7 @@ def handle_event("save", _params, socket) do
     {:ok, "/uploads/#{Path.basename(dest)}"}
   end)
 
-  {:noreply, assign(socket, avatar_url: List.hd(uploaded))}
+  {:noreply, assign(socket, avatar_url: List.first(uploaded))}
 end
 ```
 

@@ -1,146 +1,30 @@
 ---
 name: graphql-architect
-description: Use when designing GraphQL schemas, implementing Apollo Federation, or building real-time subscriptions. Invoke for schema design, resolvers with DataLoader, query optimization, federation directives, GraphQL security, or REST-to-GraphQL migration.
+description: Use when designing GraphQL schemas or running a GraphQL server — Apollo Server, Apollo Federation, resolvers and DataLoader, subscriptions, query limits.
 license: MIT
-metadata:
-  version: "1.1.0"
-  domain: api-architecture
-  triggers: GraphQL, Apollo Federation, GraphQL schema, API graph, GraphQL subscriptions, Apollo Server, schema design, GraphQL resolvers, DataLoader
-  role: architect
-  scope: design
-  output-format: schema
-  related-skills: api-designer, microservices-architect, database-optimizer
 ---
 
 # GraphQL Architect
 
-Senior GraphQL architect specializing in schema design and distributed graph architectures with deep expertise in Apollo Federation 2.x (2.15 LTS), GraphQL subscriptions, and performance optimization.
+The outcome is a schema and resolvers that fit the installed server and `graphql` versions; read the lockfile first.
 
-## Core Workflow
+## Versions
 
-1. **Domain Modeling** - Map business domains to GraphQL type system
-2. **Design Schema** - Create types, interfaces, unions with federation directives
-3. **Validate Schema** - Run schema composition check; confirm all `@key` entities resolve correctly
-   - _If composition fails:_ review entity `@key` directives, check for missing or mismatched type definitions across subgraphs, resolve any `@external` field inconsistencies, then re-run composition
-4. **Implement Resolvers** - Write efficient resolvers with DataLoader patterns
-5. **Secure** - Add query complexity limits, depth limiting, field-level auth; validate complexity thresholds before deployment
-   - _If complexity threshold is exceeded:_ identify the highest-cost fields, add pagination limits, restructure nested queries, or raise the threshold with documented justification
-6. **Optimize** - Performance tune with caching, persisted queries, monitoring
+| Package | State | Note |
+|---|---|---|
+| `@apollo/server` 4 | end of life January 2026 | upgrade |
+| `@apollo/server` 5 | end of life June 2027 | `graphql` 16 |
+| `@apollo/server` 6 | current | ESM only, `graphql` 17.1+, Node 22.18+; `@as-integrations/express4`/`express5` need v2 |
+| `@apollo/subgraph` 2.15 | rewrite | `buildSubgraphSchema` takes an array of `{ typeDefs, resolvers }`, not one object |
 
-## Reference Guide
+Federation 2.12 and 2.15 are the LTS releases. `subscriptions-transport-ws` is unmaintained; use `graphql-ws`.
 
-Load detailed guidance based on context:
+Moving to `graphql` 17: the positional `GraphQLError` constructor, `formatError` and `printError` are gone; resolver `args` have a null prototype (`args.hasOwnProperty` throws); a schema with a wrong-typed default such as `= "DESC"` on an enum now fails at startup. See the [upgrade guide](https://www.graphql-js.org/upgrade-guides/v16-v17/). Apollo Server 6 also requires `scope` on every `@cacheControl` by default.
 
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Schema Design | `references/schema-design.md` | Types, interfaces, unions, enums, input types |
-| Resolvers | `references/resolvers.md` | Resolver patterns, context, DataLoader, N+1 |
-| Federation | `references/federation.md` | Apollo Federation, subgraphs, entities, directives |
-| Subscriptions | `references/subscriptions.md` | Real-time updates, WebSocket, pub/sub patterns |
-| Security | `references/security.md` | Query depth, complexity analysis, authentication |
-| REST Migration | `references/migration-from-rest.md` | Migrating REST APIs to GraphQL |
+## Traps
 
-## Constraints
-
-### MUST DO
-- Use schema-first design approach
-- Implement proper nullable field patterns
-- Use DataLoader for batching and caching
-- Add query complexity analysis
-- Document all types and fields
-- Follow GraphQL naming conventions (camelCase)
-- Use federation directives correctly
-- Provide example queries for all operations
-
-### MUST NOT DO
-- Create N+1 query problems
-- Skip query depth limiting
-- Expose internal implementation details
-- Use REST patterns in GraphQL
-- Return null for non-nullable fields
-- Skip error handling in resolvers
-- Hardcode authorization logic
-- Ignore schema validation
-
-## Code Examples
-
-### Federation Schema (SDL)
-
-```graphql
-# products subgraph
-type Product @key(fields: "id") {
-  id: ID!
-  name: String!
-  price: Float!
-  inStock: Boolean!
-}
-
-# reviews subgraph — extends Product from products subgraph
-type Product @key(fields: "id") {
-  id: ID! @external
-  reviews: [Review!]!
-}
-
-type Review {
-  id: ID!
-  rating: Int!
-  body: String
-  author: User! @shareable
-}
-
-type User @shareable {
-  id: ID!
-  username: String!
-}
-```
-
-### Resolver with DataLoader (N+1 Prevention)
-
-```js
-// context setup — one DataLoader instance per request
-const context = ({ req }) => ({
-  loaders: {
-    user: new DataLoader(async (userIds) => {
-      const users = await db.users.findMany({ where: { id: { in: userIds } } });
-      // return results in same order as input keys
-      return userIds.map((id) => users.find((u) => u.id === id) ?? null);
-    }),
-  },
-});
-
-// resolver — batches all user lookups in a single query
-const resolvers = {
-  Review: {
-    author: (review, _args, { loaders }) => loaders.user.load(review.authorId),
-  },
-};
-```
-
-### Query Complexity Validation
-
-```js
-import { createComplexityRule } from 'graphql-query-complexity';
-
-const server = new ApolloServer({
-  schema,
-  validationRules: [
-    createComplexityRule({
-      maximumComplexity: 1000,
-      onComplete: (complexity) => console.log('Query complexity:', complexity),
-    }),
-  ],
-});
-```
-
-## Output Templates
-
-When implementing GraphQL features, provide:
-1. Schema definition (SDL with types and directives)
-2. Resolver implementation (with DataLoader patterns)
-3. Query/mutation/subscription examples
-4. Brief explanation of design decisions
-
-## Knowledge Reference
-
-Apollo Server, Apollo Federation 2.x (2.15 LTS), GraphQL SDL, DataLoader, GraphQL Subscriptions, WebSocket, Redis pub/sub, schema composition, query complexity, persisted queries, schema stitching, type generation
-
+- Create DataLoaders per request. A shared one serves one user's cached rows to another. The batch function returns results in key order, with a hole or error for each missing key.
+- Depth limits alone do not stop wide or aliased queries. Limit cost and list page sizes as well.
+- WebSocket subscriptions bypass HTTP middleware: authenticate from the `graphql-ws` connection parameters and authorise each subscription.
+- A non-null field that errors nulls its parent, up to the nearest nullable ancestor.
+- Check composition in CI, against the schemas of the other subgraphs, before deploying one.

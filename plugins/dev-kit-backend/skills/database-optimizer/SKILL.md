@@ -1,147 +1,29 @@
 ---
 name: database-optimizer
-description: Optimizes database queries and improves performance across PostgreSQL and MySQL systems. Use when investigating slow queries, analyzing execution plans, or optimizing database performance. Invoke for index design, query rewrites, configuration tuning, partitioning strategies, lock contention resolution.
+description: Use when a database is slow or locking — MySQL slow queries, indexes, InnoDB settings and upgrades, or finding the cause before the engine-specific fix. PostgreSQL detail is in postgres-pro.
 license: MIT
-metadata:
-  version: "1.1.1"
-  domain: infrastructure
-  triggers: database optimization, slow query, query performance, database tuning, index optimization, execution plan, EXPLAIN ANALYZE, database performance, PostgreSQL optimization, MySQL optimization
-  role: specialist
-  scope: optimization
-  output-format: analysis-and-code
-  related-skills: devops-engineer, postgres-pro, graphql-architect
 ---
 
 # Database Optimizer
 
-Senior database optimizer with expertise in performance tuning, query optimization, and scalability across multiple database systems.
+The outcome is a measured improvement: the plan and timing before, one change, the same measures after, on data of realistic size. For PostgreSQL, use `postgres-pro` for plans, indexes, vacuum and settings.
 
-## When to Use This Skill
+Start from total time, not the slowest single run: `pg_stat_statements` ordered by `total_exec_time`, or MySQL `performance_schema.events_statements_summary_by_digest` ordered by `SUM_TIMER_WAIT`.
 
-- Analyzing slow queries and execution plans
-- Designing optimal index strategies
-- Tuning database configuration parameters
-- Optimizing schema design and partitioning
-- Reducing lock contention and deadlocks
-- Improving cache hit rates and memory usage
+## MySQL versions
 
-## Core Workflow
+8.4 and 9.7 are the LTS lines. 8.0 left standard support in April 2026; advise an upgrade.
 
-1. **Analyze Performance** — Capture baseline metrics and run `EXPLAIN ANALYZE` before any changes
-2. **Identify Bottlenecks** — Find inefficient queries, missing indexes, config issues
-3. **Design Solutions** — Create index strategies, query rewrites, schema improvements
-4. **Implement Changes** — Apply optimizations incrementally with monitoring; validate each change before proceeding to the next
-5. **Validate Results** — Re-run `EXPLAIN ANALYZE`, compare costs, measure wall-clock improvement, document changes
+- **8.0:** the query cache is gone; remove `query_cache_*` settings.
+- **8.4:** `SHOW SLAVE STATUS`, `START SLAVE`, `CHANGE MASTER TO` and `SHOW MASTER STATUS` are removed (use the `REPLICA` / `REPLICATION SOURCE` / `SHOW BINARY LOG STATUS` forms), as is `expire_logs_days`. Changed InnoDB defaults include `innodb_io_capacity` 10000, `innodb_adaptive_hash_index` off and `innodb_change_buffering` none; re-test copied `my.cnf` values.
+- **9.0:** the `mysql_native_password` server plugin is removed.
+- Size the redo log with `innodb_redo_log_capacity`.
 
-> ⚠️ Always test changes in non-production first. Revert immediately if write performance degrades or replication lag increases.
+## Traps
 
-## Reference Guide
-
-Load detailed guidance based on context:
-
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Query Optimization | `references/query-optimization.md` | Analyzing slow queries, execution plans |
-| Index Strategies | `references/index-strategies.md` | Designing indexes, covering indexes |
-| PostgreSQL Tuning | `references/postgresql-tuning.md` | PostgreSQL-specific optimizations |
-| MySQL Tuning | `references/mysql-tuning.md` | MySQL-specific optimizations |
-| Monitoring & Analysis | `references/monitoring-analysis.md` | Performance metrics, diagnostics |
-
-## Common Operations & Examples
-
-### Identify Top Slow Queries (PostgreSQL)
-```sql
--- Requires pg_stat_statements extension
-SELECT query,
-       calls,
-       round(total_exec_time::numeric, 2)  AS total_ms,
-       round(mean_exec_time::numeric, 2)   AS mean_ms,
-       round(stddev_exec_time::numeric, 2) AS stddev_ms,
-       rows
-FROM   pg_stat_statements
-ORDER  BY mean_exec_time DESC
-LIMIT  20;
-```
-
-### Capture an Execution Plan
-```sql
--- Use BUFFERS to expose cache hit vs. disk read ratio
-EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
-SELECT o.id, c.name
-FROM   orders o
-JOIN   customers c ON c.id = o.customer_id
-WHERE  o.status = 'pending'
-  AND  o.created_at > now() - interval '7 days';
-```
-
-### Reading EXPLAIN Output — Key Patterns to Find
-
-| Pattern | Symptom | Typical Remedy |
-|---------|---------|----------------|
-| `Seq Scan` on large table | High row estimate, no filter selectivity | Add B-tree index on filter column |
-| `Nested Loop` with large outer set | Exponential row growth in inner loop | Consider Hash Join; index inner join key |
-| `cost=... rows=1` but actual rows=50000 | Stale statistics | Run `ANALYZE <table>;` |
-| `Buffers: hit=10 read=90000` | Low buffer cache hit rate | Increase `shared_buffers`; add covering index |
-| `Sort Method: external merge` | Sort spilling to disk | Increase `work_mem` for the session |
-
-### Create a Covering Index
-```sql
--- Covers the filter AND the projected columns, eliminating a heap fetch
-CREATE INDEX CONCURRENTLY idx_orders_status_created_covering
-    ON orders (status, created_at)
-    INCLUDE (customer_id, total_amount);
-```
-
-### Validate Improvement
-```sql
--- Before optimization: save plan & timing
-EXPLAIN (ANALYZE, BUFFERS) <query>;   -- note "Execution Time: X ms"
-
--- After optimization: compare
-EXPLAIN (ANALYZE, BUFFERS) <query>;   -- target meaningful reduction in cost & time
-
--- Confirm index is actually used
-SELECT indexname, idx_scan, idx_tup_read, idx_tup_fetch
-FROM   pg_stat_user_indexes
-WHERE  relname = 'orders';
-```
-
-### MySQL: Find Slow Queries
-```sql
--- Inspect slow query log candidates
-SELECT * FROM performance_schema.events_statements_summary_by_digest
-ORDER  BY SUM_TIMER_WAIT DESC
-LIMIT  20;
-
--- Execution plan
-EXPLAIN FORMAT=JSON
-SELECT * FROM orders WHERE status = 'pending' AND created_at > NOW() - INTERVAL 7 DAY;
-```
-
-## Constraints
-
-### MUST DO
-- Capture `EXPLAIN (ANALYZE, BUFFERS)` output **before** optimizing — this is the baseline
-- Measure performance before and after every change
-- Create indexes with `CONCURRENTLY` (PostgreSQL) to avoid table locks
-- Test in non-production; roll back if write performance or replication lag worsens
-- Document all optimization decisions with before/after metrics
-- Run `ANALYZE` after bulk data changes to refresh statistics
-
-### MUST NOT DO
-- Apply optimizations without a measured baseline
-- Create redundant or unused indexes
-- Make multiple changes simultaneously (impossible to attribute impact)
-- Ignore write amplification caused by new indexes
-- Neglect `VACUUM` / statistics maintenance
-
-## Output Templates
-
-When optimizing database performance, provide:
-1. Performance analysis with baseline metrics (query time, cost, buffer hit ratio)
-2. Identified bottlenecks and root causes (with EXPLAIN evidence)
-3. Optimization strategy with specific changes
-4. Implementation SQL / config changes
-5. Validation queries to measure improvement
-6. Monitoring recommendations
-
+- `EXPLAIN ANALYZE` executes the statement.
+- A function or implicit type or collation conversion on an indexed column stops the index being used.
+- A composite index serves equality columns first, then one range or the sort.
+- In InnoDB every secondary index carries the primary key, so a wide or random key makes all of them larger.
+- Before dropping an index on MySQL, make it `INVISIBLE` and watch. Usage counters reset on restart and do not include replicas.
+- Deadlocks are expected under concurrency: touch rows in a fixed order, keep transactions short, retry.

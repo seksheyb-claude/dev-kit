@@ -161,7 +161,7 @@ const AI_RESEARCH_SCHEMA = {
   },
 };
 
-// Mirrors `ui-checker.md`'s <verdict_format> and <structured_returns> field for field: up to
+// Mirrors `ui-checker.md`'s verdicts and return format field for field: up to
 // six dimension verdicts (the sixth is skippable — see `dimensions` below), an overall status,
 // and the approval fields it documents for the APPROVED case. `additionalProperties` stays open
 // for the Undetermined/Blocking/Recommendations prose the agent's structured return also carries.
@@ -280,7 +280,7 @@ function uiCheckPrompt() {
     `- ui_spec_path: ${uiSpecPath}`,
     `- phase_id: ${phaseId}`,
     "",
-    "Follow your own <verification_dimensions> exactly, all six dimensions, none skipped " +
+    "Check all six of your dimensions, none skipped " +
       "unless project config explicitly disables the UI safety gate. You are read-only: " +
       "modify nothing. You are non-interactive: never wait for a user.",
   ].join("\n");

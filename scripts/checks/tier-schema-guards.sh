@@ -1072,7 +1072,7 @@ else
 fi
 
 echo
-echo "== Check 36: ui-checker keeps a COULD NOT DETERMINE verdict (gating), its own Verdict Gaps section, and the self-report PASS callout in prose + checklist =="
+echo "== Check 36: ui-checker keeps a COULD NOT DETERMINE verdict (gating), its own Verdict Gaps section, and the self-report PASS callout in rule + template =="
 UC_FILE="plugins/dev-kit-core/agents/ui-checker.md"
 if [ ! -f "$UC_FILE" ]; then
   echo "FAIL: $UC_FILE not found"
@@ -1105,18 +1105,16 @@ else
     echo "FAIL: Verdict Gaps section no longer instructs using COULD NOT DETERMINE instead of guessing"; uc_fail=1; }
 
   # --- extension: Dimension 6's self-report qualifier must survive in BOTH
-  # the inline Provenance note AND the success_criteria checklist item — a
+  # the inline rule AND the return template's Notes column — a
   # regression that drops either would let a Safety Gate self-report be
   # presentable as a bare, unqualified PASS somewhere in the file. ---
   grep -qi 'a PASS from either self-reported phrasing above is the .researcher.s. claim, carried forward' "$UC_FILE" || {
     echo "FAIL: the inline Provenance note no longer marks a Dimension 6 PASS as the researcher's carried-forward claim"; uc_fail=1; }
-  grep -q 'Dimension 6 PASS verdicts based on the researcher.s self-reported Safety Gate value are labeled as self-report' "$UC_FILE" || {
-    echo "FAIL: success_criteria checklist no longer requires a Dimension 6 self-report PASS to be labeled as such"; uc_fail=1; }
-  grep -q 'not presented as independently re-verified' "$UC_FILE" || {
-    echo "FAIL: success_criteria checklist no longer forbids presenting a self-report PASS as independently re-verified"; uc_fail=1; }
+  grep -qE '^\| 6 Registry Safety \|.*researcher self-report, \{date\}\) — not independently re-verified' "$UC_FILE" || {
+    echo "FAIL: the return template's Dimension 6 row no longer labels a self-report PASS as not independently re-verified"; uc_fail=1; }
 
   if [ "$uc_fail" -eq 0 ]; then
-    echo "PASS: COULD NOT DETERMINE stays gating, representable, and has its own Verdict Gaps section; Dimension 6 PASS keeps its self-report qualifier in prose AND the checklist"
+    echo "PASS: COULD NOT DETERMINE stays gating, representable, and has its own Verdict Gaps section; Dimension 6 PASS keeps its self-report qualifier in the rule AND the return template"
   else
     fail=1
   fi

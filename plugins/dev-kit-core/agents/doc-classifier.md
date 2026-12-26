@@ -2,6 +2,8 @@
 name: doc-classifier
 description: Classifies a single planning document as ADR, PRD, SPEC, DOC, or UNKNOWN. Extracts title, scope summary, and cross-references. Dispatched in parallel by the orchestrator/pipeline during doc ingestion. Writes a JSON classification file and returns a one-line confirmation.
 tools: Read, Write, Grep, Glob
+model: haiku
+effort: low
 ---
 
 <role>

@@ -2,6 +2,8 @@
 name: assumptions-analyzer
 description: Deeply analyzes codebase for a phase and returns structured assumptions with evidence. Dispatched by the orchestrator/pipeline (assumptions mode).
 tools: Read, Bash, Grep, Glob
+model: sonnet
+effort: medium
 color: cyan
 ---
 

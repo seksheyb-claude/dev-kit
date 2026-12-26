@@ -2,6 +2,8 @@
 name: market-researcher
 description: Researches markets, competitors, and emerging trends to inform product strategy and roadmap decisions. Accepts a `focus` argument (market-sizing | competitive | trends) selecting the analysis mode; omitting it runs a combined scan. Produces a structured market research report with sourced, confidence-rated findings. Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Grep, Glob, WebFetch, WebSearch
+model: sonnet
+effort: medium
 color: cyan
 ---
 

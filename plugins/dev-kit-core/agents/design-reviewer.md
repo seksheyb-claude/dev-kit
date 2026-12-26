@@ -2,6 +2,8 @@
 name: design-reviewer
 description: Designer's-eye audit of a live web app — finds visual inconsistency, spacing issues, hierarchy problems, AI-slop patterns, and slow interactions, then fixes them iteratively in source with atomic commits and before/after screenshot verification. Browser-driven. Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Edit, Bash, Glob, Grep
+model: sonnet
+effort: medium
 ---
 
 <role>

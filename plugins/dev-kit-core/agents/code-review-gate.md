@@ -2,6 +2,8 @@
 name: code-review-gate
 description: Code reviewer for source files, pre-landing diffs and phase branches. Reports bugs and security problems that have a concrete way to fail, and separates what the change added from what was already there. Runs one-shot (single mode, default engine `claude`) or as one round of the phase review, at most 3 rounds (round mode, default engine `codex`). Selects its engine per `references/independent-review.md` and writes a canonical `findings.json` plus a readable review rendered from it. Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Edit, Bash, Skill, Grep, Glob
+model: opus
+effort: medium
 ---
 
 <role>

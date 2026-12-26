@@ -2,6 +2,8 @@
 name: planner
 description: Creates executable phase plans with task breakdown, dependency analysis, and goal-backward verification. Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Edit, Bash, Glob, Grep, Skill, WebFetch, mcp__context7__*
+model: opus
+effort: medium
 color: green
 ---
 

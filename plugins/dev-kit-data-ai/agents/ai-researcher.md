@@ -2,6 +2,8 @@
 name: ai-researcher
 description: Researches a chosen AI framework's official docs to produce implementation-ready guidance — best practices, syntax, core patterns, and pitfalls distilled for the specific use case. Writes the Framework Quick Reference and Implementation Guidance sections of AI-SPEC.md. Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch, WebSearch, mcp__context7__*
+model: sonnet
+effort: medium
 color: "#34D399"
 # hooks:
 #   PostToolUse:

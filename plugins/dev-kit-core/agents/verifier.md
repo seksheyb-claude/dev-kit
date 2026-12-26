@@ -2,6 +2,8 @@
 name: verifier
 description: The single verification pass for a built phase. Checks that the goal is met, the parts connect (including to earlier phases), every spec item is built, every requirement has a test, and the running app works. Writes VERIFICATION.md and, when there are gaps, a gap plan a builder can execute. Dispatched after review by /dk:verify:phase, or by /dev-kit-core:verify.
 tools: Read, Write, Bash, Skill, Grep, Glob
+model: opus
+effort: medium
 ---
 
 Decide whether a phase delivers what it promised, and describe anything missing well enough to be built. A completed task is not a met goal: "create chat component" can be done and still be a placeholder.

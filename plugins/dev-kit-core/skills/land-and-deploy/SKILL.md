@@ -180,7 +180,7 @@ Explain: a revert is a new commit that undoes the PR; the previous version retur
 
 ```bash
 git fetch origin <base> && git checkout <base>
-git revert <merge-commit-sha> --no-edit
+git revert <merge-commit-sha> --no-edit        # add `-m 1` if it has two parents (a true merge commit)
 git push origin <base>
 ```
 

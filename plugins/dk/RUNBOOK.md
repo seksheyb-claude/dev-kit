@@ -6,7 +6,8 @@ names its asset, gate, mode and scope; the method, templates and paths live in t
 
 **Session boundary** means `context-save`, then `/clear`; the next step opens with `context-restore`.
 There are two: after step 2, because new lane plugins load in a new session, and at the end of each
-phase. `--manual` and `--auto` stop there; `--sleep` writes state and continues.
+phase. `--manual` and `--auto` stop there. `--sleep` writes state and continues, except after step 2 if
+that step enabled a plugin.
 
 **Branches.** Step 0 creates `milestone/<M>`, and all work up to the merge happens there, in the main
 working tree. Only build and fix tracks get worktrees. Each step commits the documents it wrote. The merge
@@ -144,13 +145,13 @@ answers. **Blocking**; it is never a pass.
 # Part C — close the milestone
 
 ## 12. Final gate
+*(only if the milestone changed infrastructure, deployment or the runtime, or is the first to deploy)* —
+`/dk:ship:infra`, first, so that the gate covers it.
+
 `/dk:final:gate <URL>`. **Blocking.** Security across every phase, with UI, devex, compliance and
 penetration-test lanes where they apply. Open threats block the ship.
 
 ## 13. Ship — open the PR, do not merge yet
-*(only if the milestone changed infrastructure, deployment or the runtime, or is the first to deploy)* —
-`/dk:ship:infra`
-
 `/dk:ship:pr` — asks before it pushes. It checks that step 10 covers every commit; it does not review
 again.
 

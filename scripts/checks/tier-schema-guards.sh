@@ -238,27 +238,36 @@ fi
 echo
 echo "== Check 8: devex-review keeps COULD NOT DETERMINE/N/A scoring AND per-finding severity tags in Next Steps =="
 DXR_FILE="plugins/dev-kit-core/skills/devex-review/SKILL.md"
-if [ ! -f "$DXR_FILE" ]; then
-  echo "FAIL: $DXR_FILE not found"
+DXS_FILE="plugins/dev-kit-core/references/dx-scorecard.md"
+FGL_FILE="plugins/dev-kit-core/references/workflows/final-gate-lanes.workflow.mjs"
+if [ ! -f "$DXR_FILE" ] || [ ! -f "$DXS_FILE" ]; then
+  echo "FAIL: $DXR_FILE or $DXS_FILE not found"
   fail=1
 else
   dxr_fail=0
-  grep -q 'COULD NOT DETERMINE' "$DXR_FILE" || {
-    echo "FAIL: no 'COULD NOT DETERMINE' Method value found in the scope-declaration/scorecard section"; dxr_fail=1; }
-  grep -q 'Score cell as `N/A`' "$DXR_FILE" || {
-    echo "FAIL: no paired 'Score cell as N/A' instruction alongside COULD NOT DETERMINE"; dxr_fail=1; }
+  grep -q 'COULD NOT DETERMINE.*Score cell as `N/A`' "$DXR_FILE" || {
+    echo "FAIL: devex-review no longer pairs the COULD NOT DETERMINE method with an N/A score"; dxr_fail=1; }
+  grep -q '`N/A` | COULD NOT DETERMINE.*[Nn]ever a 0' "$DXS_FILE" || {
+    echo "FAIL: the shared scorecard no longer keeps COULD NOT DETERMINE apart from a 0"; dxr_fail=1; }
+  for f in "$DXR_FILE" plugins/dev-kit-core/skills/plan-review-devex/SKILL.md; do
+    grep -q '{CLAUDE_PLUGIN_ROOT}/references/dx-scorecard.md' "$f" || {
+      echo "FAIL: $f does not read the shared scorecard"; dxr_fail=1; }
+  done
+  # The final gate accepts only these dimension and method names.
+  while IFS= read -r name; do
+    grep -qF "| $name |" "$DXS_FILE" || {
+      echo "FAIL: dimension '$name' in final-gate-lanes.workflow.mjs is not in the scorecard"; dxr_fail=1; }
+  done < <(sed -n '/^const DEVEX_SCHEMA/,/^};/p' "$FGL_FILE" | awk '/dimension: \{/{f=1} f&&/\]/{exit} f' | sed -n 's/^ *"\(.*\)",$/\1/p')
+  for m in TESTED PARTIAL INFERRED 'COULD NOT DETERMINE'; do
+    grep -qF "\`$m\`" "$DXR_FILE" || { echo "FAIL: method '$m' is not in devex-review"; dxr_fail=1; }
+  done
+  grep -q '^| BLOCKER | TTHW over 10 minutes; any dimension at 2 or lower;' "$DXS_FILE" || {
+    echo "FAIL: the scorecard's BLOCKER conditions changed"; dxr_fail=1; }
   next_steps_section="$(awk '/^## Next Steps/{f=1} f{print}' "$DXR_FILE")"
-  if [ -z "$next_steps_section" ]; then
-    echo "FAIL: no '## Next Steps' section found"
-    dxr_fail=1
-  else
-    grep -qE '\*\*BLOCKER\*\*.*\*\*MAJOR\*\*.*\*\*MINOR\*\*' <<<"$next_steps_section" || {
-      echo "FAIL: '## Next Steps' no longer tags each recommended fix with BLOCKER/MAJOR/MINOR"; dxr_fail=1; }
-    grep -qi 'tagged with its severity' <<<"$next_steps_section" || {
-      echo "FAIL: '## Next Steps' no longer states each fix is tagged with its severity"; dxr_fail=1; }
-  fi
+  grep -qE 'tagged with its severity.*BLOCKER.*MAJOR.*MINOR' <<<"$next_steps_section" || {
+    echo "FAIL: '## Next Steps' no longer tags each fix with BLOCKER/MAJOR/MINOR"; dxr_fail=1; }
   if [ "$dxr_fail" -eq 0 ]; then
-    echo "PASS: devex-review keeps COULD NOT DETERMINE/N/A scoring and per-finding severity tags in Next Steps"
+    echo "PASS: one DX scorecard, matching the final gate's names, keeps COULD NOT DETERMINE and per-finding severity"
   else
     fail=1
   fi
@@ -327,7 +336,7 @@ else
 fi
 
 echo
-echo "== Check 11: plan-review-devex's DX debt Severity field, CND touchpoints, and a distinct Decisions Needed bullet all survive =="
+echo "== Check 11: plan-review-devex's DX debt has a severity, and an unscored dimension reaches the Decisions Needed list =="
 PR_DEVEX_FILE="plugins/dev-kit-core/skills/plan-review-devex/SKILL.md"
 if [ ! -f "$PR_DEVEX_FILE" ]; then
   echo "FAIL: $PR_DEVEX_FILE not found"
@@ -335,38 +344,14 @@ if [ ! -f "$PR_DEVEX_FILE" ]; then
 else
   prdx_fail=0
   grep -q 'Severity\*\* (BLOCKER / MAJOR / MINOR' "$PR_DEVEX_FILE" || {
-    echo "FAIL: 'DX debt items' bullet has no Severity sub-field naming BLOCKER/MAJOR/MINOR"; prdx_fail=1; }
-  cnd_count="$(grep -c 'CND' "$PR_DEVEX_FILE")"
-  if [ "$cnd_count" -lt 4 ]; then
-    echo "FAIL: expected >=4 'CND' occurrences (rubric row, anti-skip sentence, scorecard note, Lens Verdict sentence), found $cnd_count"
-    prdx_fail=1
-  fi
-  grep -q 'DECISION NEEDED' "$PR_DEVEX_FILE" || {
-    echo "FAIL: Lens Verdict no longer requires a CND pass be tagged DECISION NEEDED"; prdx_fail=1; }
-
-  # --- extension: '## Lens Verdict' must carry a 'Decisions Needed' bullet
-  # that is its own consolidating template slot, textually distinct from the
-  # 'Verdict' bullet — regression signature: DECISION NEEDED tags left only
-  # in per-pass prose, with no dedicated bullet collecting them here. ---
-  decisions_line="$(grep -n '\*\*Decisions Needed:\*\*' "$PR_DEVEX_FILE" | head -1)"
-  verdict_line="$(grep -n '\*\*Verdict:\*\* APPROVE' "$PR_DEVEX_FILE" | head -1)"
-  if [ -z "$decisions_line" ]; then
-    echo "FAIL: '## Lens Verdict' has no '**Decisions Needed:**' bullet"
-    prdx_fail=1
-  elif [ -z "$verdict_line" ]; then
-    echo "FAIL: '## Lens Verdict' has no '**Verdict:**' bullet to compare against"
-    prdx_fail=1
-  elif [ "${decisions_line%%:*}" = "${verdict_line%%:*}" ]; then
-    echo "FAIL: 'Decisions Needed' and 'Verdict' collapsed onto the same line — no distinct consolidating slot"
-    prdx_fail=1
-  fi
-  grep -q 'collected here even though each also appears inline where it occurs' "$PR_DEVEX_FILE" || {
-    echo "FAIL: Decisions Needed bullet no longer states items are collected here in addition to inline"; prdx_fail=1; }
-  grep -qi 'left only in per-pass prose, with nothing surfacing it here, is incomplete' "$PR_DEVEX_FILE" || {
-    echo "FAIL: no rule marking a DECISION NEEDED tag left only in per-pass prose as incomplete"; prdx_fail=1; }
-
+    echo "FAIL: 'DX debt' has no Severity field naming BLOCKER/MAJOR/MINOR"; prdx_fail=1; }
+  decisions="$(awk '/^- \*\*Decisions Needed:\*\*/{f=1; print; next} f&&/^(- |#|$)/{exit} f' "$PR_DEVEX_FILE" | tr '\n' ' ')"
+  grep -q 'every `DECISION NEEDED` item in one list' <<<"$decisions" || {
+    echo "FAIL: no Decisions Needed item that collects every DECISION NEEDED"; prdx_fail=1; }
+  grep -q '`N/A` is *always one' <<<"$decisions" || {
+    echo "FAIL: a dimension scored N/A no longer reaches a person as a decision"; prdx_fail=1; }
   if [ "$prdx_fail" -eq 0 ]; then
-    echo "PASS: DX debt items keeps its Severity sub-field, CND stays wired end-to-end, and Decisions Needed stays a distinct consolidating bullet"
+    echo "PASS: DX debt keeps its severity, and unscored dimensions reach the Decisions Needed list"
   else
     fail=1
   fi
@@ -397,60 +382,26 @@ else
 fi
 
 echo
-echo "== Check 13: plan-review-goal-backward keeps Skipped Dimensions AND Suggestions (info) in both Structured Return templates =="
+echo "== Check 13: plan-review-goal-backward keeps its blocking conditions and reports skipped checks =="
 PRGB_FILE="plugins/dev-kit-core/skills/plan-review-goal-backward/SKILL.md"
 if [ ! -f "$PRGB_FILE" ]; then
   echo "FAIL: $PRGB_FILE not found"
   fail=1
 else
   prgb_fail=0
-  skipped_dim_count="$(grep -c '^### Skipped Dimensions' "$PRGB_FILE")"
-  if [ "$skipped_dim_count" -lt 2 ]; then
-    echo "FAIL: expected a '### Skipped Dimensions' section in both VERIFICATION PASSED and ISSUES FOUND templates, found $skipped_dim_count"
-    prgb_fail=1
-  fi
-  grep -qi 'Carry every SKIPPED dimension' "$PRGB_FILE" || {
-    echo "FAIL: Verification Process no longer instructs carrying SKIPPED dimension notes into the Skipped Dimensions section"; prgb_fail=1; }
-
-  # --- extension: INFO-tier findings (present in the Issue Format's
-  # `blocker | warning | info` enum and in the ISSUES FOUND summary line
-  # "{Z} info") must always have an evidence-section slot to land in — a
-  # '### Suggestions (info)' heading in BOTH output-template code blocks
-  # under '## Structured Returns' — so this tier can't silently regress back
-  # to summary-only reporting. ---
-  suggestions_count="$(grep -c '^### Suggestions (info)' "$PRGB_FILE")"
-  if [ "$suggestions_count" -lt 2 ]; then
-    echo "FAIL: expected a '### Suggestions (info)' section in both VERIFICATION PASSED and ISSUES FOUND templates, found $suggestions_count"
-    prgb_fail=1
-  fi
-  grep -q 'blocker | warning | info' "$PRGB_FILE" || {
-    echo "FAIL: Issue Format no longer declares the blocker | warning | info severity enum"; prgb_fail=1; }
-  grep -q '{Z} info' "$PRGB_FILE" || {
-    echo "FAIL: ISSUES FOUND's Issues summary line no longer counts '{Z} info'"; prgb_fail=1; }
-
-  # Positional check inside each fenced template block: Suggestions (info)
-  # must sit ahead of Skipped Dimensions in VERIFICATION PASSED, and between
-  # Warnings (should fix) and Skipped Dimensions in ISSUES FOUND — a template
-  # slot with no defined position is as good as no slot.
-  vp_block="$(awk '/\*\*VERIFICATION PASSED:\*\*/{f=1} f{print} f && /^```/{c++; if (c==2) exit}' "$PRGB_FILE")"
-  if_block="$(awk '/\*\*ISSUES FOUND:\*\*/{f=1} f{print} f && /^```/{c++; if (c==2) exit}' "$PRGB_FILE")"
-  vp_sugg_line="$(grep -n '^### Suggestions (info)' <<<"$vp_block" | head -1 | cut -d: -f1)"
-  vp_skip_line="$(grep -n '^### Skipped Dimensions' <<<"$vp_block" | head -1 | cut -d: -f1)"
-  if [ -z "$vp_sugg_line" ] || [ -z "$vp_skip_line" ] || [ "$vp_sugg_line" -ge "$vp_skip_line" ]; then
-    echo "FAIL: VERIFICATION PASSED template no longer positions Suggestions (info) ahead of Skipped Dimensions"
-    prgb_fail=1
-  fi
-  if_warn_line="$(grep -n '^### Warnings (should fix)' <<<"$if_block" | head -1 | cut -d: -f1)"
-  if_sugg_line="$(grep -n '^### Suggestions (info)' <<<"$if_block" | head -1 | cut -d: -f1)"
-  if_skip_line="$(grep -n '^### Skipped Dimensions' <<<"$if_block" | head -1 | cut -d: -f1)"
-  if [ -z "$if_warn_line" ] || [ -z "$if_sugg_line" ] || [ -z "$if_skip_line" ] || \
-     ! { [ "$if_warn_line" -lt "$if_sugg_line" ] && [ "$if_sugg_line" -lt "$if_skip_line" ]; }; then
-    echo "FAIL: ISSUES FOUND template no longer orders Warnings (should fix) -> Suggestions (info) -> Skipped Dimensions"
-    prgb_fail=1
-  fi
-
+  prgb_text="$(tr '\n' ' ' <"$PRGB_FILE" | tr -s ' ')"
+  for cond in 'BLOCKER: no task delivers it' 'BLOCKER on a path the goal needs' \
+    'BLOCKER: no task implements a locked decision, a task contradicts one, or a task builds a deferred idea' \
+    'BLOCKER, never less: a task delivers a reduced version' 'BLOCKER: a security-sensitive job' \
+    'BLOCKER: a check that never exits' 'BLOCKER: one plan strips or changes data' \
+    'BLOCKER: the plan uses something it forbids' 'BLOCKER: one that the plan depends on has no recorded answer'; do
+    grep -qF "$cond" <<<"$prgb_text" || { echo "FAIL: blocking condition gone: $cond"; prgb_fail=1; }
+  done
+  grep -qF 'is skipped, not passed' <<<"$prgb_text" && grep -qF 'SKIPPED (no <input> found)' <<<"$prgb_text" \
+    && grep -qF 'covers only what was checked' <<<"$prgb_text" || {
+    echo "FAIL: a check that could not run is no longer reported as skipped beside the verdict"; prgb_fail=1; }
   if [ "$prgb_fail" -eq 0 ]; then
-    echo "PASS: Skipped Dimensions AND Suggestions (info) both survive, correctly positioned, in both Structured Return templates"
+    echo "PASS: every blocking condition is stated, and a skipped check never counts as passed"
   else
     fail=1
   fi
@@ -554,8 +505,11 @@ else
     echo "FAIL: persisted CPO Review template's Verdict line no longer enumerates APPROVE/APPROVE-WITH-CHANGES/REVISE"; srcpo_fail=1; }
   grep -q '\*\*Premise verdict:\*\* VALIDATED / REFRAMED / REJECTED / INSUFFICIENT EVIDENCE' "$SRCPO_FILE" || {
     echo "FAIL: Premise verdict enum no longer includes INSUFFICIENT EVIDENCE alongside VALIDATED/REFRAMED/REJECTED"; srcpo_fail=1; }
-  grep -qi 'Record the Completeness score, the severity-tagged Findings list, and the overall Verdict' "$SRCPO_FILE" || {
-    echo "FAIL: Lens Verdict's closing bullet no longer wires Completeness/Findings/Verdict into the named template fields"; srcpo_fail=1; }
+  srcpo_text="$(tr '\n' ' ' <"$SRCPO_FILE" | tr -s ' ')"
+  grep -qF 'because the verdict has to stay with it' <<<"$srcpo_text" || {
+    echo "FAIL: the review is no longer recorded on the spec itself"; srcpo_fail=1; }
+  grep -qF 'Any BLOCKER makes the verdict REVISE' <<<"$srcpo_text" || {
+    echo "FAIL: a BLOCKER no longer forces REVISE"; srcpo_fail=1; }
 
   # --- extension: upstream MARKET.md / assumption-mapping input must be
   # re-weighed, not inherited at face value — tying "floor, not a ceiling"
@@ -573,53 +527,27 @@ else
   # must be co-located with 'name the source', not just present somewhere in
   # the file — otherwise an inherited MARKET.md/assumption-mapping claim
   # could be adopted at face value with no provenance requirement attached. ---
-  pre_review_section="$(awk '/^## Pre-Review Context Gathering/{f=1} f{print} f && /^## Step 0/{exit}' "$SRCPO_FILE")"
+  pre_review_section="$(awk '/^## Pre-Review Context Gathering/{f=1} f{print} f && /^## Posture/{exit}' "$SRCPO_FILE")"
   if [ -z "$pre_review_section" ]; then
     echo "FAIL: no '## Pre-Review Context Gathering' section found in $SRCPO_FILE"
     srcpo_fail=1
   else
     grep -q 'floor, not a ceiling' <<<"$pre_review_section" || {
       echo "FAIL: Pre-Review Context Gathering section lost the 'floor, not a ceiling' phrase"; srcpo_fail=1; }
-    grep -q 'name the source' <<<"$pre_review_section" || {
+    grep -q 'name the source' <<<"$(tr '\n' ' ' <<<"$pre_review_section")" || {
       echo "FAIL: Pre-Review Context Gathering section no longer co-locates 'name the source' with the floor/ceiling framing"; srcpo_fail=1; }
   fi
 
-  # --- extension: REFRAMED must survive in BOTH §0A's first-principles-rebuild
-  # guidance (co-located with 'materially different framing', so a rebuilt
-  # premise is never forced into VALIDATED or REJECTED) AND the CPO Review
-  # template's Premise verdict enum. ---
-  reframed_total="$(grep -c 'REFRAMED' "$SRCPO_FILE")"
-  if [ "$reframed_total" -lt 2 ]; then
-    echo "FAIL: expected 'REFRAMED' in at least 2 places (§0A rebuild guidance + CPO Review template enum), found $reframed_total"
-    srcpo_fail=1
-  fi
-  rebuild_section="$(awk '/Feed the rebuilt framing into 0C-bis/{f=1} f{print} f && /rebuilt framing\.$/{exit}' "$SRCPO_FILE")"
-  if [ -z "$rebuild_section" ]; then
-    echo "FAIL: could not locate §0A's first-principles-rebuild paragraph (Feed the rebuilt framing into 0C-bis ... rebuilt framing.)"
-    srcpo_fail=1
-  else
-    grep -q 'REFRAMED' <<<"$rebuild_section" || {
-      echo "FAIL: §0A's rebuild-guidance paragraph no longer records the premise verdict as REFRAMED"; srcpo_fail=1; }
-    grep -q 'materially different' <<<"$rebuild_section" || {
-      echo "FAIL: §0A's rebuild-guidance paragraph no longer co-locates REFRAMED with 'materially different framing'"; srcpo_fail=1; }
-  fi
-  grep -q '\*\*Premise verdict:\*\* VALIDATED / REFRAMED / REJECTED / INSUFFICIENT EVIDENCE' "$SRCPO_FILE" || {
-    echo "FAIL: CPO Review template's Premise verdict enum no longer lists REFRAMED"; srcpo_fail=1; }
-
-  # --- extension: INSUFFICIENT EVIDENCE must appear in exactly the two
-  # places it was fixed to land — §0A's instruction not to force a
-  # VALIDATED/REJECTED call when evidence is absent, and the CPO Review
-  # template's Premise-verdict enum line — not zero (dropped), not one
-  # (only in one of the two), and §0A itself must not force VALIDATED. ---
-  ie_count="$(grep -c 'INSUFFICIENT EVIDENCE' "$SRCPO_FILE")"
-  if [ "$ie_count" -ne 2 ]; then
-    echo "FAIL: expected 'INSUFFICIENT EVIDENCE' in exactly 2 places (§0A + CPO Review template), found $ie_count"
-    srcpo_fail=1
-  fi
-  grep -q 'do not force a VALIDATED or REJECTED' "$SRCPO_FILE" || {
-    echo "FAIL: §0A no longer forbids forcing a VALIDATED/REJECTED call when evidence is absent"; srcpo_fail=1; }
-  grep -qi 'rather than silently defaulting to VALIDATED' "$SRCPO_FILE" || {
-    echo "FAIL: §0A no longer forbids silently defaulting an absent-evidence case to VALIDATED"; srcpo_fail=1; }
+  # --- extension: the premise section must offer all four verdicts, so that a rebuilt premise is not forced
+  # into VALIDATED or REJECTED and missing evidence is not read as a pass. ---
+  premise="$(awk '/^## The premise/{f=1; next} f&&/^## /{exit} f' "$SRCPO_FILE" | tr '\n' ' ' | tr -s ' ')"
+  for v in VALIDATED REJECTED REFRAMED 'INSUFFICIENT EVIDENCE'; do
+    grep -qF "**$v**" <<<"$premise" || { echo "FAIL: the premise section no longer offers $v"; srcpo_fail=1; }
+  done
+  grep -q 'REFRAMED.*materially different framing' <<<"$premise" || {
+    echo "FAIL: REFRAMED is no longer defined as a materially different framing"; srcpo_fail=1; }
+  grep -q 'INSUFFICIENT EVIDENCE.*Do not force a VALIDATED or REJECTED call.*not a pass' <<<"$premise" || {
+    echo "FAIL: missing evidence may be forced into VALIDATED or REJECTED, or read as a pass"; srcpo_fail=1; }
 
   if [ "$srcpo_fail" -eq 0 ]; then
     echo "PASS: CPO Review template keeps Completeness/Findings/Verdict, INSUFFICIENT EVIDENCE, and the floor/carry-forward provenance wiring"
@@ -672,25 +600,14 @@ else
 fi
 
 echo
-echo "== Check 20: the-fool's Attack Vectors table keeps Unknown in both cells, wired to the Process step 4 instruction =="
-FOOL_FILE="plugins/dev-kit-core/skills/the-fool/references/red-team-adversarial.md"
-if [ ! -f "$FOOL_FILE" ]; then
-  echo "FAIL: $FOOL_FILE not found"
-  fail=1
+echo "== Check 20: the-fool marks an attack it could not assess as Unknown =="
+FOOL_FILE="plugins/dev-kit-core/skills/the-fool/SKILL.md"
+red_team="$(awk '/^## Report/{r=1} r&&/^- \*\*Red team:\*\*/{f=1; print; next} f&&/^- /{exit} f' "$FOOL_FILE" 2>/dev/null | tr '\n' ' ' | tr -s ' ')"
+if grep -qF 'mark it **Unknown** rather than guessing' <<<"$red_team" && grep -q 'Never report an attack that you could not assess as one that the design survived' <<<"$red_team"; then
+  echo "PASS: an unassessed attack is Unknown, never a survived one"
 else
-  fool_fail=0
-  unknown_cells="$(grep -c 'High/Med/Low/\*\*Unknown\*\*' "$FOOL_FILE")"
-  if [ "$unknown_cells" -lt 2 ]; then
-    echo "FAIL: expected the literal 'Unknown' enum value in both Likelihood and Impact cell templates, found $unknown_cells"
-    fool_fail=1
-  fi
-  grep -q 'mark it \*\*Unknown\*\* rather than guessing' "$FOOL_FILE" || {
-    echo "FAIL: Process step 4 no longer instructs marking an unassessed vector Unknown rather than guessing"; fool_fail=1; }
-  if [ "$fool_fail" -eq 0 ]; then
-    echo "PASS: Attack Vectors table keeps Unknown in both cells, wired to the Process step 4 instruction"
-  else
-    fail=1
-  fi
+  echo "FAIL: the red-team report no longer keeps an unassessed attack apart from a survived one"
+  fail=1
 fi
 
 echo
@@ -955,8 +872,8 @@ if [ ! -f "$GA_FILE" ]; then
   fail=1
 else
   ga_fail=0
-  step6="$(sed -n '/^6\. Run the new flows locally:/,/^7\. Check for an on-demand E2E CI job:/p' "$GA_FILE")"
-  step7="$(sed -n '/^7\. Check for an on-demand E2E CI job:/,/^8\. Write `authoring-report.md`/p' "$GA_FILE")"
+  step6="$(sed -n '/^6\. \*\*Run the new flows/,/^7\. /p' "$GA_FILE")"
+  step7="$(sed -n '/^7\. \*\*Check CI/,/^8\. /p' "$GA_FILE")"
   grep -qi 'could not determine' <<<"$step6" || {
     echo "FAIL: step 6 (local flow execution) no longer distinguishes an un-executable flow as 'could not determine'"; ga_fail=1; }
   grep -qi 'could not determine' <<<"$step7" || {
@@ -976,20 +893,19 @@ if [ ! -f "$GPR_FILE" ]; then
   fail=1
 else
   gpr_fail=0
-  grep -q "won't fix — <reason>" "$GPR_FILE" || {
+  gpr_text="$(tr '\n' ' ' <"$GPR_FILE" | tr -s ' ')"
+  grep -qF "won't fix — <reason>" <<<"$gpr_text" || {
     echo "FAIL: no inline \"won't fix — <reason>\" detection instruction"; gpr_fail=1; }
-  grep -q 'gate_spot_checked' "$GPR_FILE" || {
-    echo "FAIL: waived_highs entry no longer records gate_spot_checked"; gpr_fail=1; }
-  grep -qF 'in `waived_highs` (step 4); only the ones that pass the spot check are excluded' "$GPR_FILE" || {
-    echo "FAIL: every waived HIGH is no longer recorded in waived_highs regardless of spot-check outcome"; gpr_fail=1; }
-  grep -q 'accepted.*boolean.*did the justification pass the spot check' "$GPR_FILE" || {
-    echo "FAIL: waived_highs no longer records an accepted boolean gating HIGH exclusion"; gpr_fail=1; }
-  grep -q 'subtracting only the HIGHs whose .waived_highs. entry has .accepted: true' "$GPR_FILE" || {
-    echo "FAIL: gate_passed no longer requires accepted:true before excluding a waived HIGH"; gpr_fail=1; }
-  grep -q '\[complexity\]' "$GPR_FILE" || { echo "FAIL: no [complexity] provenance tag"; gpr_fail=1; }
-  grep -q '\[engine:<name>\]' "$GPR_FILE" || { echo "FAIL: no [engine:<name>] provenance tag"; gpr_fail=1; }
-  grep -qi 'distinguishable in the same list rather than merging both provenances' "$GPR_FILE" || {
-    echo "FAIL: blockers no longer keep self-verified and relayed-unverified findings distinguishable"; gpr_fail=1; }
+  grep -qF 'Record every waived HIGH in `waived_highs`, accepted or not. Only accepted ones leave the HIGH count' <<<"$gpr_text" || {
+    echo "FAIL: waived HIGHs are no longer all recorded, with only accepted ones excluded"; gpr_fail=1; }
+  grep -q 'gate_spot_checked: true.*`accepted`' <<<"$gpr_text" || {
+    echo "FAIL: a waived_highs entry no longer records gate_spot_checked and accepted"; gpr_fail=1; }
+  grep -qF 'A complexity blocker cannot be waived' <<<"$gpr_text" || {
+    echo "FAIL: a complexity blocker may be waived"; gpr_fail=1; }
+  grep -qF '`true` only if `complete` and `complexity_ok` are `true` and `severity_counts.HIGH` is 0' <<<"$gpr_text" || {
+    echo "FAIL: the gate_passed rule changed"; gpr_fail=1; }
+  grep -q '\[complexity\].*\[engine:<name>\]' <<<"$gpr_text" || {
+    echo "FAIL: blockers no longer separate self-checked findings from relayed ones"; gpr_fail=1; }
   if [ "$gpr_fail" -eq 0 ]; then
     echo "PASS: waived_highs stays recorded for every won't-fix HIGH with accepted-gated exclusion, and blockers stay provenance-tagged"
   else

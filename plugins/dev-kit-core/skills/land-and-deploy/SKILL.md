@@ -41,7 +41,8 @@ If the project tracks a VERSION file and another PR has landed, making this vers
 
 ## Step 3: Readiness report and yes
 
-- **Review:** compare the newest review evidence (review records, commits or PR approvals) with the head, ignoring commits that only change docs, comments, version or changelog. 0 commits since → CURRENT; 1-3 → RECENT; 4 or more, or a later fix, refactor or rewrite, or 5 or more files → STALE. STALE or NOT RUN: offer a quick review of the diff now, a full review first, or skip. If the quick review commits fixes, stop and run this step again from Step 2.
+- **Records:** with the PR's branch checked out and `<head>` in its history, run `review-coverage.mjs <base>`. When `finalGate.status` is not `none`, each of these is a blocker: a status other than `passed` (`stale`, `BLOCKER`, `missing`, `invalid`), an entry in `uncovered`, `uncommitted` or `openFindings`. Go back to `/dk:final:gate` or `ship`.
+- **Review**, when the status is `none`: compare the newest review evidence (review records, commits or PR approvals) with the head, ignoring commits that only change docs, comments, version or changelog. 0 commits since → CURRENT; 1-3 → RECENT; 4 or more, or a later fix, refactor or rewrite, or 5 or more files → STALE. STALE or NOT RUN is a warning: offer a quick review of the diff now, a full review first, or skip. If the quick review commits fixes, stop and run this step again from Step 2.
 - **Tests:** run them now. A failure is a blocker. No recent result for existing E2E or eval suites is a warning.
 - **PR body:** missing features, stale text or wrong version against `git log origin/<base>..HEAD` is a warning.
 - **Docs:** a new feature with no CHANGELOG or VERSION change is a warning.

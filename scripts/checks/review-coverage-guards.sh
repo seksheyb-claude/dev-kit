@@ -18,10 +18,10 @@ record() {
   printf '{"diff_base":"%s","reviewed_sha":"%s","complete":%s,"counts":{"P0":0,"P1":%s}}' "$2" "$3" "${4:-true}" "${5:-0}" >"$dir/findings.json"
   git add -A; git commit -qm "docs: record $1"
 }
-# gate <verdict> <sha> [open_threats] [not_run]
+# gate <verdict> <sha> [open_threats] [not_run] [failed_lanes]
 gate() {
   mkdir -p docs/milestones/v1/reports
-  printf '{"verdict":"%s","sha":"%s","open_threats":[%s],"not_run":[%s]}' "$1" "$2" "${3:-}" "${4:-}" >docs/milestones/v1/reports/final-gate.json
+  printf '{"verdict":"%s","sha":"%s","open_threats":[%s],"not_run":[%s],"failed_lanes":[%s]}' "$1" "$2" "${3:-}" "${4:-}" "${5:-}" >docs/milestones/v1/reports/final-gate.json
   git add -A; git commit -qm "docs: final gate"
 }
 # expect <name> <js expression over the output r>
@@ -63,6 +63,10 @@ gate BLOCKER "$b1" '"T-02-01"'
 expect "BLOCKER is reported" "r.finalGate.status==='BLOCKER' && r.finalGate.open_threats[0]==='T-02-01'"
 gate passed "$b1" '' '"security-auditor 02: not audited"'
 expect "passed with a check that did not run is invalid" "r.finalGate.status==='invalid'"
+gate passed "$b1" '' '' '"devex-review: REVISE"'
+expect "passed with a failed lane is invalid" "r.finalGate.status==='invalid'"
+gate BLOCKER "$b1" '' '' '"devex-review: REVISE"'
+expect "a failed lane is reported" "r.finalGate.failed_lanes[0]==='devex-review: REVISE'"
 gate passed 0000000000000000000000000000000000000000
 expect "a sha that is not on the branch is invalid" "r.finalGate.status==='invalid'"
 gate passed "$b1"
@@ -70,10 +74,13 @@ expect "the record's own commit does not make it stale" "r.finalGate.status==='p
 printf '{\n  "version": "1.0.0",\n  "dependencies": {}\n}\n' >package.json; git add -A; git commit -qm "manifest"
 b2=$(git rev-parse HEAD); record 02-b/round-2 "$b1" "$b2"; gate passed "$b2"
 sed -i.bak 's/1\.0\.0/1.1.0/' package.json; rm package.json.bak; echo 1.1.0 >VERSION; echo new >CHANGELOG.md
-git add -A; git commit -qm "chore: release"; commit docs/guide.md "docs" >/dev/null
+git add -A; git commit -qm "chore: release"; commit docs/guide.md "docs" >/dev/null; commit CLAUDE.md "docs: deploy configuration" >/dev/null
 commit .dk-state "chore: state" >/dev/null; commit wiki/note.md "note" >/dev/null; commit docs/state/x.yml "state" >/dev/null
 expect "state, docs, wiki, version and changelog need neither review nor gate" "r.finalGate.status==='passed' && !r.uncovered.length"
 printf '{\n  "version": "1.2.0",\n  "dependencies": {"x": "1"}\n}\n' >package.json
+git checkout -q package.json; pr=$(git rev-parse HEAD); commit b.js "fix pushed after the PR opened" >/dev/null
+expect "a code fix after the gate makes it stale and is uncovered" "r.finalGate.status==='stale' && $subjects==='fix pushed after the PR opened'"
+git reset -q --hard "$pr"; printf '{\n  "version": "1.2.0",\n  "dependencies": {"x": "1"}\n}\n' >package.json
 expect "an uncommitted dependency change counts" "r.finalGate.status==='stale' && r.uncommitted[0]==='package.json'"
 git checkout -q package.json
 

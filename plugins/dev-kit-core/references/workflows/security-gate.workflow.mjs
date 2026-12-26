@@ -166,8 +166,9 @@ const PHASE_TITLE = "Per-phase audit";
 // auditor must not invalidate the whole result and cost us a phase's entire audit.
 const PHASE_AUDIT_SCHEMA = {
   type: "object",
-  required: ["phaseId", "securityMdPath", "threats", "openThreats", "couldNotVerifyThreats"],
+  required: ["phaseId", "result", "securityMdPath", "threats", "openThreats", "couldNotVerifyThreats"],
   properties: {
+    result: { type: "string", enum: ["SECURED", "OPEN_THREATS", "ESCALATE"], description: "The heading of the agent's return." },
     phaseId: {
       type: "string",
       description: "Phase id, verbatim from the dispatch prompt. Never re-derived.",
@@ -346,7 +347,10 @@ const audits = [];
 const unauditedPhases = [];
 raw.forEach((result, i) => {
   const p = phases[i];
-  if (result) {
+  const listed = (result?.openThreats || []).length + (result?.couldNotVerifyThreats || []).length;
+  // ESCALATE, or a failing result that names no threat, would otherwise read as a clean phase.
+  const unusable = result && (result.result === "ESCALATE" || (result.result === "OPEN_THREATS" && listed === 0));
+  if (result && !unusable) {
     audits.push({ phase: p, result });
     return;
   }
@@ -356,10 +360,12 @@ raw.forEach((result, i) => {
     phaseId: p.phaseId,
     phaseDir: p.phaseDir,
     threatModelPath: p.threatModelPath,
-    reason: "no result returned (agent failed, was skipped, or its output failed schema validation)",
+    reason: unusable
+      ? `the auditor returned ${result.result} and named no threat`
+      : "no result returned (agent failed, was skipped, or its output failed schema validation)",
   });
   log(
-    `COVERAGE GAP: phase ${p.phaseId} was NOT audited — the security-auditor returned nothing (agent failed, was skipped, or its output failed schema validation). ` +
+    `COVERAGE GAP: phase ${p.phaseId} was NOT audited — ${unusable ? `the security-auditor returned ${result.result} and named no threat` : "the security-auditor returned nothing (agent failed, was skipped, or its output failed schema validation)"}. ` +
       `No threat in ${pathList(p.threatModelPath).join(", ")} has been verified, and ${securityMdFor(p)} may be absent or partial. ` +
       "The gate CANNOT PASS while a phase is unaudited: this phase's threats are neither closed nor open, they are unknown. " +
       `Re-run the audit for ${p.phaseId} BEFORE merging the register, and before running cso — cso diffs against the whole register and a missing phase makes that diff wrong too.`,
@@ -401,7 +407,7 @@ for (const r of perPhase) {
 log(
   `Audit barrier reached: ${audits.length}/${phases.length} phases audited, ${unauditedPhases.length} unaudited, ` +
     `${openThreats.length} open threat(s), ${couldNotVerify.length} could-not-verify threat(s). ` +
-    "Merging these into one threat register (with any dedup) is the caller's next action, then the cso skill in --diff mode over this milestone's accumulated changes — once every audit has returned, never beside them — and only once cso has finished, dependency-manager (escalating license questions to license-engineer).",
+    "Merging these into one threat register (with any dedup) is the caller's next action, then the cso skill in --diff mode over this milestone's accumulated changes — once every audit has returned, never beside them — and only once cso has finished, dependency-manager (license questions it cannot settle go to license-engineer, if installed).",
 );
 
 // The caller's worklist. Echoes enough input to be self-describing, and keeps every failure
@@ -423,7 +429,7 @@ return {
   // vulnerabilities — and they are emphatically not closed. A nonempty list here means the
   // register is incomplete even if openThreats is empty.
   couldNotVerify,
-  // Phases whose auditor returned nothing at all. Distinct from both lists above: nothing
+  // Phases whose auditor returned nothing usable. Distinct from both lists above: nothing
   // about these phases is known, not even a could-not-verify reason. The gate cannot pass
   // while this is nonempty; re-run these audits before merging the register.
   unauditedPhases,

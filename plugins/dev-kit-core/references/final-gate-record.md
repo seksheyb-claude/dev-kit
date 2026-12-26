@@ -1,7 +1,7 @@
 # Final gate record
 
-`/dk:final:gate` writes `docs/milestones/<M>/reports/final-gate.json` on every run, and the ship skill
-reads it. First commit what the gate itself changed, such as design fixes and dependency updates; then
+`/dk:final:gate` writes `docs/milestones/<M>/reports/final-gate.json` on every run; `ship` and
+`land-and-deploy` read it through `review-coverage.mjs`. First commit what the gate itself changed, such as design fixes and dependency updates; then
 write the record and commit it.
 
 ```json
@@ -9,15 +9,20 @@ write the record and commit it.
   "verdict": "passed | BLOCKER",
   "sha": "<full HEAD sha before the record's own commit>",
   "open_threats": [],
+  "failed_lanes": [],
   "not_run": [],
   "lanes": { "security": "<result>", "ui": "not in scope" },
   "waivers": [{ "item": "", "reason": "", "by": "", "at": "YYYY-MM-DD" }]
 }
 ```
 
-- `open_threats`: every open threat from the audits, `cso` and the penetration test.
-- `not_run`: every unaudited phase, every threat nobody could verify, and every lane that was meant to
-  run and did not.
-- `final-gate-lanes.workflow.mjs` returns both lists so far as `blocking`. Add what came after it.
-- The verdict is `BLOCKER` while either list has an entry, otherwise `passed`.
+- `open_threats`: every open threat from the audits and `cso`, every confirmed critical or high finding of the
+  penetration test, and every critical or high vulnerability with a fix that `dependency-manager` left in place.
+- `failed_lanes`: devex with `gatePassed: false`; compliance with a critical finding or a suspected reportable
+  incident; accessibility with a critical violation. The design review has no failing result: put its
+  scores and the high-impact findings it left open in `lanes.ui`.
+- `not_run`: every unaudited phase, every threat nobody could verify, every penetration test not
+  completed, and every lane that was meant to run and did not.
+- `final-gate-lanes.workflow.mjs` returns the three lists so far as `blocking`. Add what came after it.
+- The verdict is `BLOCKER` while any of the three lists has an entry, otherwise `passed`.
 - Only the operator can waive an entry. Move it to `waivers` with who and when.

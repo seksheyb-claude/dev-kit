@@ -7,7 +7,7 @@ description: Ship a feature branch as a PR — merge the base, run tests, check 
 
 The outcome is an open PR or MR whose tests, review and gate records hold for the commits pushed. End with its URL. Ship never merges.
 
-Run without asking for confirmation. Include uncommitted changes (unless Step 3 finds they came after the final gate), pick MICRO or PATCH yourself, write the changelog and commit messages from the diff. Stop only where a step says so.
+Run without asking for confirmation. Include uncommitted changes (unless Step 3 finds they came after the final gate), pick MICRO or PATCH yourself, write the changelog and commit messages from the diff. Stop only where a step says so. When nobody can answer (an unattended run), each question below is a **STOP**: report it and push nothing, except where the step names a default.
 
 A re-run repeats every check. Only actions are skipped when already done: the version bump and the push. An existing PR is updated, not duplicated.
 
@@ -51,7 +51,7 @@ An open P0 or P1, in `openFindings` or from this run, is a **STOP**: show it and
 
 - `passed` → go on. The PR body names the record and any `waivers`.
 - `none` → go on. This branch does not use the pipeline.
-- `BLOCKER`, `missing` or `invalid` → **STOP**. Show the open threats and the checks that did not run, or the reason.
+- `BLOCKER`, `missing` or `invalid` → **STOP**. Show the open threats, the failed lanes and the checks that did not run, or the reason.
 - `stale` → **STOP**. Code changed after the gate: list `changed` and `uncommitted`, commit what is not committed, and say that `/dk:final:gate` must run on the new head.
 
 **Verification.** For each phase on this branch, read the status in its `VERIFICATION.md`. `passed`, or `human_needed` with `result: passed` on every `human_verification` item → go on. `gaps_found`, or an item with any other result or none → **STOP** and ask: finish now, defer explicitly in the PR body, or drop. With no such file, the PR body says the work was not verified against a plan.
@@ -61,7 +61,7 @@ An open P0 or P1, in `openFindings` or from this run, is a **STOP**: show it and
 Skip the version part if the project tracks none.
 
 - Compare with `git show origin/<base>:VERSION` (and the manifest). Already bumped → check that VERSION and the manifest agree. A mismatch means they drifted (a partial merge, a failed release script, a revert or a manual edit): read `git log` for the last write to each and reconcile.
-- MICRO or PATCH (fixes, small additions): pick it. MINOR (new capability, migration, new module, large diff) or MAJOR (breaking change or milestone): **ask**.
+- MICRO or PATCH (fixes, small additions): pick it. MINOR (new capability, migration, new module, large diff) or MAJOR (breaking change or milestone): **ask**. Unattended, use MINOR for a milestone and say so in the PR body.
 - Write VERSION and the manifest together.
 
 Changelog: follow the file's format. Write one dated entry for the difference between base and branch, led by what users can now do, without internal history. Fold in unreleased branch entries. Every commit in `git log origin/<base>..HEAD` maps to a bullet.

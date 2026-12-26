@@ -7,8 +7,8 @@
  * A review record is a findings.json under docs/milestones/<M>/phases/<phase>/reviews/. It covers the commits
  * in `diff_base..reviewed_sha`, if `complete` is true and the commit is on this branch. A commit on
  * the branch but in no record is uncovered. Commits that came from the base branch do not count, a
- * merge counts only for what its author changed by hand, and .dk-state, docs/, wiki/, version and
- * changelog edits need no review.
+ * merge counts only for what its author changed by hand, and .dk-state, docs/, wiki/, the root CLAUDE.md,
+ * README, version and changelog edits need no review.
  *
  *   reviewBase    start the next review here: the newest reviewed commit with nothing uncovered
  *                 behind it, or the merge base
@@ -48,7 +48,7 @@ const DOCS = /^(docs|wiki)\//;
 const DOC_FILES = /^(README|CHANGELOG|CHANGES|HISTORY|CONTRIBUTING|LICENSE|NOTICE)\.(md|txt|rst|adoc)$|^(README|CHANGELOG|LICENSE|NOTICE|VERSION)$/;
 const MANIFESTS = /^(package|package-lock|composer|plugin|marketplace)\.json$|^(pyproject|Cargo)\.toml$|^(Cargo|uv|poetry)\.lock$/;
 const VERSION_LINE = /^[+-]\s*"?version"?\s*[:=]/;
-const isDoc = (file) => DOCS.test(file) || DOC_FILES.test(basename(file)) || file === '.dk-state' || file === '.claude/learnings.jsonl';
+const isDoc = (file) => DOCS.test(file) || DOC_FILES.test(basename(file)) || ['.dk-state', 'CLAUDE.md', '.claude/learnings.jsonl'].includes(file);
 
 /** The files of one diff that need review. `diff` returns the diff of a file with no context lines. */
 const code = (files, diff) => files.filter((file) => {
@@ -131,9 +131,9 @@ function finalGate() {
   const record = json(path);
   const invalid = (reason) => ({ status: 'invalid', path, reason });
   if (!record || !['passed', 'BLOCKER'].includes(record.verdict)) return invalid('no verdict `passed` or `BLOCKER`');
-  const { open_threats, not_run, waivers = [] } = record;
-  if (record.verdict === 'BLOCKER') return { status: 'BLOCKER', path, open_threats, not_run };
-  if (![open_threats, not_run].every((l) => Array.isArray(l) && l.length === 0)) return invalid('verdict `passed`, but open_threats and not_run are not both empty lists');
+  const { open_threats, failed_lanes, not_run, waivers = [] } = record;
+  if (record.verdict === 'BLOCKER') return { status: 'BLOCKER', path, open_threats, failed_lanes, not_run };
+  if (![open_threats, failed_lanes, not_run].every((l) => Array.isArray(l) && l.length === 0)) return invalid('verdict `passed`, but open_threats, failed_lanes and not_run are not all empty lists');
   const sha = commit(record.sha);
   if (!sha || !isAncestor(sha, head)) return invalid('sha is not a commit on this branch');
   const changed = codeCommits(sha).map(describe);

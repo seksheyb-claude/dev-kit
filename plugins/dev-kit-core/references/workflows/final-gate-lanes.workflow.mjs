@@ -44,7 +44,7 @@
  *   1. the `cso` skill in `--diff` mode over the milestone's changes — only once EVERY audit
  *      is back, because it diffs against the whole merged threat register and the register
  *      does not exist until the last auditor returns. Open threats block the ship.
- *   2. THEN `dependency-manager` (escalating license questions to `license-engineer`) — only
+ *   2. THEN `dependency-manager` (license questions it cannot settle go to `license-engineer`, if installed) — only
  *      once cso has finished, because dependency-manager REWRITES the manifests and
  *      lockfiles cso just fingerprinted.
  *
@@ -224,7 +224,7 @@
  * RETURN SHAPE
  * -----------------------------------------------------------------------------
  * { milestone, lanesRequested, appUrl, security, design, devex, compliance, accessibility,
- *   pentest, deadLanes, skippedLanes, indeterminateLanes } — see the annotated return at the
+ *   pentest, deadLanes, skippedLanes, indeterminateLanes, blocking } — see the annotated return at the
  * foot of this file.
  */
 
@@ -463,9 +463,9 @@ const DEVEX_SCHEMA = {
 // jurisdictions the users and the data sit in), its Method (gap scoring across
 // implementation/documentation/process/technology/training, plus a per-gap risk assessment
 // ending in residual risk), and its Output (control-coverage percentage, critical findings, a
-// prioritized remediation roadmap, and the separately-written Interim Disclosure Assessment
+// prioritized remediation roadmap, and the Interim Disclosure Assessment
 // for a suspected reportable incident). Note: this lane's tool list is Read/Grep/Glob, so the
-// audit report normally comes back inline rather than as a file — `reportPath` is optional for
+// audit report always comes back inline rather than as a file — `reportPath` is optional for
 // exactly that reason. This is the one lane whose contract defines no could-not-determine
 // channel, so it never contributes to indeterminateLanes.
 const COMPLIANCE_SCHEMA = {
@@ -509,10 +509,10 @@ const COMPLIANCE_SCHEMA = {
         },
       },
     },
-    interimDisclosurePath: {
+    interimDisclosure: {
       type: "string",
       description:
-        "docs/global/compliance/disclosures/<date>-<slug>-interim.md — present ONLY for a suspected reportable incident, where the interim assessment must not wait on the full audit. Its deadlines are measured from DISCOVERY.",
+        "The Interim Disclosure Assessment, in full, for the caller to save — present ONLY for a suspected reportable incident, where the interim assessment must not wait on the full audit. Its deadlines are measured from DISCOVERY.",
     },
     reportPath: {
       type: "string",
@@ -627,7 +627,7 @@ const PENTEST_SCHEMA = {
         required: ["area", "reason"],
         properties: {
           area: { type: "string" },
-          reason: { type: "string", description: "blocked / out of window / target unreachable / out of scope." },
+          reason: { type: "string", description: "blocked / out of window / target unreachable. Leave out tests the authorization excludes." },
         },
       },
     },
@@ -843,7 +843,7 @@ function compliancePrompt() {
     // Deliberately no regime list: naming which regimes apply and which jurisdictions the
     // users and the data sit in is this agent's own step 1, and passing a guessed list would
     // replace that determination with the caller's assumption.
-    "Establish scope yourself: name explicitly which regimes apply and which jurisdictions the users and the data sit in, and pair yourself with the matching deep-dive skill for the regimes you land on.",
+    "Establish scope yourself: name explicitly which regimes apply and which jurisdictions the users and the data sit in, and use the matching deep-dive skill for the regimes you land on if it is installed.",
     "Read-only: recommend controls, modify nothing.",
     "Follow your own method and output contract exactly and at full depth. You are non-interactive: never wait for a user.",
   ].join("\n");
@@ -1057,7 +1057,7 @@ if (lanes.compliance && !compliance) {
   );
 } else if (compliance) {
   log(
-    `compliance-auditor: regimes ${(compliance.regimes || []).join(", ") || "none named"} | jurisdictions ${(compliance.jurisdictions || []).join(", ") || "none named"} | control coverage ${compliance.controlCoveragePct}% | ${compliance.criticalFindings} critical finding(s) | ${(compliance.gaps || []).length} gap(s)${compliance.interimDisclosurePath ? ` | interim disclosure ${compliance.interimDisclosurePath}` : ""}.`,
+    `compliance-auditor: regimes ${(compliance.regimes || []).join(", ") || "none named"} | jurisdictions ${(compliance.jurisdictions || []).join(", ") || "none named"} | control coverage ${compliance.controlCoveragePct}% | ${compliance.criticalFindings} critical finding(s) | ${(compliance.gaps || []).length} gap(s)${compliance.interimDisclosure ? " | INTERIM DISCLOSURE returned: save it now, its deadlines run from discovery" : ""}.`,
   );
 }
 
@@ -1190,22 +1190,39 @@ if (!lanes.ui) {
 // ── Barrier summary ─────────────────────────────────────────────────────────────────────
 log(
   `final-gate-lanes ${milestone} barrier reached: ${deadLanes.length} dead lane(s), ${skippedLanes.length} skipped lane(s), ${indeterminateLanes.length} lane(s) with checks they could not determine. ` +
-    "Merging these into one verdict is the caller's next action, and so is the tail: the cso skill in --diff mode over this milestone's changes — ONLY once every audit is back and NEVER beside them — and then, only once cso has finished, dependency-manager (escalating license questions to license-engineer). Say which gates passed and name every lane that did not run.",
+    "Merging these into one verdict is the caller's next action, and so is the tail: the cso skill in --diff mode over this milestone's changes — ONLY once every audit is back and NEVER beside them — and then, only once cso has finished, dependency-manager (license questions it cannot settle go to license-engineer, if installed). Say which gates passed and name every lane that did not run.",
 );
 
 // What stops the gate, in the shape of the final-gate.json record. Counted, not judged: cso and the
-// caller's own triage can still add to it.
+// caller's own triage can still add to it. The design review has no failing result to count.
+const criticalViolations = (accessibility?.violations || []).filter((v) => v.severity === "critical");
+const severeFindings = (pentest?.findings || []).filter((f) => ["critical", "high"].includes(f.severity));
 const blocking = {
-  open_threats: (security?.openThreats || []).map((t) => `${t.phaseId} ${t.id}: ${t.title}`),
+  open_threats: [
+    ...(security?.openThreats || []).map((t) => `${t.phaseId} ${t.id}: ${t.title}`),
+    ...severeFindings.filter((f) => f.confirmation === "Confirmed").map((f) => `penetration-tester ${f.id}: ${f.title}`),
+  ],
+  // Lanes that ran and failed by their own rules.
+  failed_lanes: [
+    ...(devex && devex.gatePassed !== true ? [`devex-review: ${devex.verdict}`] : []),
+    ...(compliance?.criticalFindings > 0 ? [`compliance-auditor: ${compliance.criticalFindings} critical finding(s)`] : []),
+    ...(compliance?.interimDisclosure ? ["compliance-auditor: suspected reportable incident"] : []),
+    ...(criticalViolations.length > 0 ? [`accessibility-tester: ${criticalViolations.length} critical violation(s)`] : []),
+  ],
   not_run: [
     ...deadLanes.map((l) => `${l.lane}: ${l.reason}`),
     ...skippedLanes.map((l) => `${l.lane}: ${l.reason}`),
     ...(security?.unauditedPhases || []).map((p) => `security-auditor ${p.phaseId}: not audited`),
     ...(security?.couldNotVerify || []).map((t) => `${t.phaseId} ${t.id}: could not verify — ${t.reason}`),
     ...(security && SECURITY_GATE_RETURN_KEYS.some((key) => !(key in security)) ? ["security-gate: incomplete result"] : []),
+    ...(pentest && pentest.scopeConfirmed !== true ? ["penetration-tester: scope not confirmed, nothing was tested"] : []),
+    ...severeFindings.filter((f) => f.confirmation !== "Confirmed").map((f) => `penetration-tester ${f.id}: could not verify — ${f.title}`),
+    ...(pentest?.testsNotCompleted || []).map((t) => `penetration-tester ${t.area}: not completed — ${t.reason}`),
   ],
 };
-log(`Blocking so far: ${blocking.open_threats.length} open threat(s), ${blocking.not_run.length} check(s) that did not run.`);
+log(
+  `Blocking so far: ${blocking.open_threats.length} open threat(s), ${blocking.failed_lanes.length} failed lane(s), ${blocking.not_run.length} check(s) that did not run.`,
+);
 
 // The caller's worklist. Each lane is returned verbatim under its own key, and the three
 // failure states stay in three separately named lists: a lane that DIED is never merged with
@@ -1240,6 +1257,6 @@ return {
   // Returned, and explicitly reported checks it could NOT determine. Distinct from both lists
   // above and from a clean lane: an unattempted check is unknown, not a pass.
   indeterminateLanes,
-  // Goes into docs/milestones/<M>/reports/final-gate.json. Either list non-empty means BLOCKER.
+  // Goes into docs/milestones/<M>/reports/final-gate.json. Any list non-empty means BLOCKER.
   blocking,
 };

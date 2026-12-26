@@ -42,6 +42,10 @@ If both lists are empty, say so, change nothing, and go to step 4.
   OpenAPI or AsyncAPI entries for changed endpoints and events. Use the project's format: the
   constitution's `### Documentation Standard`, else the style of the surrounding code, else the
   language's convention. In source files change comments only, and run the build or type check after.
+- **On a `milestone/*` branch** the final gate has already passed, and a change to any other file makes it
+  stale. Change only what `review-coverage.mjs` exempts: `docs/`, the root `CLAUDE.md`, and README, CHANGELOG
+  and CONTRIBUTING files. List docstrings, API specs and other pages that need a change under `Open:`, and
+  add them to `docs/global/requirements/TODOS.md`.
 - **Changelog:** keep every entry. You may reword the newest one so that it says what users can now do.
   If an entry looks wrong or incomplete, ask.
 - Leave the version alone; `ship` sets it. If the branch changes more than the changelog entry covers,

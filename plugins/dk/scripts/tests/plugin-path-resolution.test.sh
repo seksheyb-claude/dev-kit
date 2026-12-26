@@ -54,7 +54,7 @@ done
 # ---------------------------------------------------------------------------
 # 1. Every executable the corpus invokes as a bare command resolves here.
 # ---------------------------------------------------------------------------
-EXECUTABLES="model-route.mjs complexity-score.mjs dk-converge.mjs dk-vault.mjs dev-kit-core-root"
+EXECUTABLES="model-route.mjs complexity-score.mjs dk-converge.mjs dk-vault.mjs dk-measure.mjs dev-kit-core-root"
 
 for exe in $EXECUTABLES; do
   command -v "$exe" >/dev/null 2>&1

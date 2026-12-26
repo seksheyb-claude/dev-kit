@@ -1,201 +1,44 @@
 ---
 name: spring-boot-engineer
-description: Generates Spring Boot 4.x (Spring Framework 7) configurations, creates REST controllers, implements Spring Security 7 authentication flows, sets up Spring Data JPA repositories, and configures reactive WebFlux endpoints. Use when building Spring Boot 4.x applications, microservices, or reactive Java applications; invoke for Spring Data JPA, Spring Security 7, WebFlux, Spring Cloud integration, Java REST API design, or Microservices Java architecture.
+description: Use when building, testing or upgrading a Spring Boot application — controllers, Spring Security, Spring Data JPA, WebFlux, Spring Cloud, the move to Boot 4.
 license: MIT
-metadata:
-  version: "1.1.0"
-  domain: backend
-  triggers: Spring Boot, Spring Framework, Spring Cloud, Spring Security, Spring Data JPA, Spring WebFlux, Microservices Java, Java REST API, Reactive Java
-  role: specialist
-  scope: implementation
-  output-format: code
-  related-skills: java-architect, database-optimizer, microservices-architect, devops-engineer
 ---
 
 # Spring Boot Engineer
 
-## Core Workflow
+The outcome is code that fits the project's Spring Boot version and passes `./mvnw test` or `./gradlew test`.
 
-1. **Analyze requirements** — Identify service boundaries, APIs, data models, security needs
-2. **Design architecture** — Plan microservices, data access, cloud integration, security; confirm design before coding
-3. **Implement** — Create services with constructor injection and layered architecture (see Quick Start below)
-4. **Secure** — Add Spring Security, OAuth2, method security, CORS configuration; verify security rules compile and pass tests. If compilation or tests fail: review error output, fix the failing rule or configuration, and re-run before proceeding
-5. **Test** — Write unit, integration, and slice tests; run `./mvnw test` (or `./gradlew test`) and confirm all pass before proceeding. If tests fail: review the stack trace, isolate the failing assertion or component, fix the issue, and re-run the full suite
-6. **Deploy** — Configure health checks and observability via Actuator; validate `/actuator/health` returns `UP`. If health is `DOWN`: check the `components` detail in the response, resolve the failing component (e.g., datasource, broker), and re-validate
+If this project's constitution (`docs/global/project/constitution.md`) declares a Test-First/TDD principle, load `dev-kit-core:testing` and follow its red-green order: the failing test for a unit comes before its implementation.
 
-If this project's constitution (`docs/global/project/constitution.md`) declares a Test-First/TDD principle, load `dev-kit-core:testing` and defer to its red-green ordering — write the failing test for each unit before implementing it, superseding this workflow's own Test-step position. Otherwise, follow the order below as written.
+## Support
 
-## Reference Guide
+Spring Boot 3.5 left open-source support in June 2026; 4.0 leaves on 31 December 2026. 4.1 runs to July 2027 and 4.2 to December 2027. Boot 4 needs Java 17 or later.
 
-Load detailed guidance based on context:
+## Boot 4 upgrade ([migration guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide))
 
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Web Layer | `references/web.md` | Controllers, REST APIs, validation, exception handling |
-| Data Access | `references/data.md` | Spring Data JPA, repositories, transactions, projections |
-| Security | `references/security.md` | Spring Security 7, OAuth2, JWT, method security |
-| Cloud Native | `references/cloud.md` | Spring Cloud, Config, Discovery, Gateway, resilience |
-| Testing | `references/testing.md` | @SpringBootTest, MockMvc, Testcontainers, test slices |
+Tests:
 
-## Quick Start — Minimal Working Structure
+- `@MockBean` and `@SpyBean` are removed: use `@MockitoBean` and `@MockitoSpyBean`, on test class fields. They do not work in `@Configuration` classes.
+- `@SpringBootTest` no longer sets up MockMvc or `TestRestTemplate`: add `@AutoConfigureMockMvc` or `@AutoConfigureRestTestClient`.
+- `@WithMockUser` needs `spring-boot-starter-security-test`.
 
-A standard Spring Boot feature consists of these layers. Use these as copy-paste starting points.
+Application:
 
-### Entity
+- A third-party library alone may no longer be auto-configured. Flyway needs `spring-boot-starter-flyway`, Liquibase `spring-boot-starter-liquibase`; without them migrations do not run.
+- `spring-boot-starter-web` is now `spring-boot-starter-webmvc`. Undertow is removed.
+- Jackson 3 is the default: packages are `tools.jackson` (annotations stay in `com.fasterxml.jackson`), and you define a `JsonMapper` bean, not an `ObjectMapper`.
+- MongoDB connection properties moved from `spring.data.mongodb.*` to `spring.mongodb.*`.
 
-```java
-@Entity
-@Table(name = "products")
-public class Product {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+Spring Security 7 removed `and()`, `authorizeRequests`, `AntPathRequestMatcher` and `MvcRequestMatcher`: use lambdas, `authorizeHttpRequests` and `PathPatternRequestMatcher`. The OAuth2 password grant is gone.
 
-    @NotBlank
-    private String name;
+## Newer features and deprecations
 
-    @DecimalMin("0.0")
-    private BigDecimal price;
+- `@Retryable` and `@ConcurrencyLimit` (`org.springframework.resilience.annotation`) do nothing without `@EnableResilientMethods`. Use Resilience4j for circuit breakers.
+- `RestTemplate` is deprecated: use `RestClient` or an `@HttpExchange` interface.
+- Spring Cloud Gateway's WebFlux starter is `spring-cloud-starter-gateway-server-webflux`.
 
-    // getters / setters or use @Data (Lombok)
-}
-```
+## House rules
 
-### Repository
-
-```java
-public interface ProductRepository extends JpaRepository<Product, Long> {
-    List<Product> findByNameContainingIgnoreCase(String name);
-}
-```
-
-### Service (constructor injection)
-
-```java
-@Service
-public class ProductService {
-    private final ProductRepository repo;
-
-    public ProductService(ProductRepository repo) { // constructor injection — no @Autowired
-        this.repo = repo;
-    }
-
-    @Transactional(readOnly = true)
-    public List<Product> search(String name) {
-        return repo.findByNameContainingIgnoreCase(name);
-    }
-
-    @Transactional
-    public Product create(ProductRequest request) {
-        var product = new Product();
-        product.setName(request.name());
-        product.setPrice(request.price());
-        return repo.save(product);
-    }
-}
-```
-
-### REST Controller
-
-```java
-@RestController
-@RequestMapping("/api/v1/products")
-@Validated
-public class ProductController {
-    private final ProductService service;
-
-    public ProductController(ProductService service) {
-        this.service = service;
-    }
-
-    @GetMapping
-    public List<Product> search(@RequestParam(defaultValue = "") String name) {
-        return service.search(name);
-    }
-
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public Product create(@Valid @RequestBody ProductRequest request) {
-        return service.create(request);
-    }
-}
-```
-
-### DTO (record)
-
-```java
-public record ProductRequest(
-    @NotBlank String name,
-    @DecimalMin("0.0") BigDecimal price
-) {}
-```
-
-### Global Exception Handler
-
-```java
-@RestControllerAdvice
-public class GlobalExceptionHandler {
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Map<String, String> handleValidation(MethodArgumentNotValidException ex) {
-        return ex.getBindingResult().getFieldErrors().stream()
-            .collect(Collectors.toMap(FieldError::getField, FieldError::getDefaultMessage));
-    }
-
-    @ExceptionHandler(EntityNotFoundException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    public Map<String, String> handleNotFound(EntityNotFoundException ex) {
-        return Map.of("error", ex.getMessage());
-    }
-}
-```
-
-### Test Slice
-
-```java
-@WebMvcTest(ProductController.class)
-class ProductControllerTest {
-    @Autowired MockMvc mockMvc;
-    @MockBean ProductService service;
-
-    @Test
-    void createProduct_validRequest_returns201() throws Exception {
-        var product = new Product(); product.setName("Widget"); product.setPrice(BigDecimal.TEN);
-        when(service.create(any())).thenReturn(product);
-
-        mockMvc.perform(post("/api/v1/products")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"name":"Widget","price":10.0}"""))
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.name").value("Widget"));
-    }
-}
-```
-
-## Constraints
-
-### MUST DO
-
-| Rule | Correct Pattern |
-|------|----------------|
-| Constructor injection | `public MyService(Dep dep) { this.dep = dep; }` |
-| Validate API input | `@Valid @RequestBody MyRequest req` on every mutating endpoint |
-| Type-safe config | `@ConfigurationProperties(prefix = "app")` bound to a record/class |
-| Appropriate stereotype | `@Service` for business logic, `@Repository` for data, `@RestController` for HTTP |
-| Transaction scope | `@Transactional` on multi-step writes; `@Transactional(readOnly = true)` on reads |
-| Hide internals | Catch domain exceptions in `@RestControllerAdvice`; return problem details, not stack traces |
-| Externalize secrets | Use environment variables or Spring Cloud Config — never `application.properties` |
-| Scale blocking I/O | Enable `spring.threads.virtual.enabled=true` instead of reaching for WebFlux by default |
-| Call downstream HTTP services | Prefer a declarative `@HttpExchange` interface client over hand-rolled `WebClient` boilerplate |
-| Disable CSRF explicitly for stateless APIs | `.csrf(AbstractHttpConfigurer::disable)` with a comment — Spring Security 7 enables CSRF for API requests by default |
-
-### MUST NOT DO
-- Use field injection (`@Autowired` on fields)
-- Skip input validation on API endpoints
-- Use `@Component` when `@Service`/`@Repository`/`@Controller` applies
-- Mix blocking and reactive code (e.g., calling `.block()` inside a WebFlux chain)
-- Store secrets or credentials in `application.properties`/`application.yml`
-- Hardcode URLs, credentials, or environment-specific values
-- Use deprecated Spring Boot 2.x patterns (e.g., `WebSecurityConfigurerAdapter`)
-- Assume CSRF is off by default for stateless JWT/token APIs (Spring Security 7 changed this)
-
+- Virtual threads before WebFlux for blocking I/O.
+- Constructor injection; `@ConfigurationProperties` for typed config; errors returned as problem details.
+- If CSRF protection is disabled for a token-only API, say why in a comment.

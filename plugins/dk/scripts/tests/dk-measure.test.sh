@@ -32,14 +32,14 @@ cat > "$M/ROADMAP.md" <<'MD'
 ### Phase 1: Base
 **Risk:** small — little
 ### Phase 2: Auth
-**Goal**: sign in
+**Goal:** sign in
 **Risk:** high — authentication
 ### Phase 2.1: Fix
 **Risk:** normal — a fix
 ### Phase 3: Gone
 **Risk:** normal — x
 ### Phase 4: Old
-**Goal**: no risk line
+**Goal:** no risk line
 MD
 
 # t.js writes transcripts. Each line of its input: <file> <minute> <kind> [json]

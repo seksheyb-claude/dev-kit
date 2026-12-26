@@ -27,15 +27,15 @@ Decimal phases appear between their surrounding integers in numeric order.
 ## Phase Details
 
 ### Phase 1: [Name]
-**Goal**: [What this phase delivers]
-**Depends on**: Nothing (first phase)
+**Goal:** [What this phase delivers]
+**Depends on:** Nothing (first phase)
 **Risk:** [small | normal | high] — [reason]
-**Requirements**: [REQ-01, REQ-02, REQ-03]  <!-- brackets optional, parser handles both formats -->
-**Success Criteria** (what must be TRUE):
+**Requirements:** [REQ-01, REQ-02, REQ-03]  <!-- brackets optional, parser handles both formats -->
+**Success Criteria:** (what must be TRUE)
   1. [Observable behavior from user perspective]
   2. [Observable behavior from user perspective]
   3. [Observable behavior from user perspective]
-**Plans**: [Number of plans, e.g., "3 plans" or "TBD"]
+**Plans:** [Number of plans, e.g., "3 plans" or "TBD"]
 
 Plans:
 - [ ] 01-01: [Brief description of first plan]
@@ -43,54 +43,54 @@ Plans:
 - [ ] 01-03: [Brief description of third plan]
 
 ### Phase 2: [Name]
-**Goal**: [What this phase delivers]
-**Depends on**: Phase 1
+**Goal:** [What this phase delivers]
+**Depends on:** Phase 1
 **Risk:** [small | normal | high] — [reason]
-**Requirements**: [REQ-04, REQ-05]
-**Success Criteria** (what must be TRUE):
+**Requirements:** [REQ-04, REQ-05]
+**Success Criteria:** (what must be TRUE)
   1. [Observable behavior from user perspective]
   2. [Observable behavior from user perspective]
-**Plans**: [Number of plans]
+**Plans:** [Number of plans]
 
 Plans:
 - [ ] 02-01: [Brief description]
 - [ ] 02-02: [Brief description]
 
 ### Phase 2.1: Critical Fix (INSERTED)
-**Goal**: [Urgent work inserted between phases]
-**Depends on**: Phase 2
+**Goal:** [Urgent work inserted between phases]
+**Depends on:** Phase 2
 **Risk:** [small | normal | high] — [reason]
-**Success Criteria** (what must be TRUE):
+**Success Criteria:** (what must be TRUE)
   1. [What the fix achieves]
-**Plans**: 1 plan
+**Plans:** 1 plan
 
 Plans:
 - [ ] 02.1-01: [Description]
 
 ### Phase 3: [Name]
-**Goal**: [What this phase delivers]
-**Depends on**: Phase 2
+**Goal:** [What this phase delivers]
+**Depends on:** Phase 2
 **Risk:** [small | normal | high] — [reason]
-**Requirements**: [REQ-06, REQ-07, REQ-08]
-**Success Criteria** (what must be TRUE):
+**Requirements:** [REQ-06, REQ-07, REQ-08]
+**Success Criteria:** (what must be TRUE)
   1. [Observable behavior from user perspective]
   2. [Observable behavior from user perspective]
   3. [Observable behavior from user perspective]
-**Plans**: [Number of plans]
+**Plans:** [Number of plans]
 
 Plans:
 - [ ] 03-01: [Brief description]
 - [ ] 03-02: [Brief description]
 
 ### Phase 4: [Name]
-**Goal**: [What this phase delivers]
-**Depends on**: Phase 3
+**Goal:** [What this phase delivers]
+**Depends on:** Phase 3
 **Risk:** [small | normal | high] — [reason]
-**Requirements**: [REQ-09, REQ-10]
-**Success Criteria** (what must be TRUE):
+**Requirements:** [REQ-09, REQ-10]
+**Success Criteria:** (what must be TRUE)
   1. [Observable behavior from user perspective]
   2. [Observable behavior from user perspective]
-**Plans**: [Number of plans]
+**Plans:** [Number of plans]
 
 Plans:
 - [ ] 04-01: [Brief description]
@@ -127,7 +127,7 @@ Phases execute in numeric order: 2 → 2.1 → 2.2 → 3 → 3.1 → 4
 under `## Phase Details`. Phase lookups read the headings, not the checklist.
 
 **UI hint:** when a phase builds user interface (screen, page, form, component, layout, styling,
-navigation), add `**UI hint**: yes` after `**Plans**`. Leave the line out otherwise; never write `no`.
+navigation), add `**UI hint:** yes` after `**Plans**`. Leave the line out otherwise; never write `no`.
 
 **Mode:** add `**Mode:** mvp` to a phase only when the operator asks for MVP mode. Its goal is then a
 user story: `As a [role], I want to [capability], so that [outcome].`

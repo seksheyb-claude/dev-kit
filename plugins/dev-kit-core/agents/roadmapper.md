@@ -26,7 +26,7 @@ Granularity (`coarse`, `standard`, `fine`) comes from the prompt; default `stand
 
 ## The roadmap
 
-`${CLAUDE_PLUGIN_ROOT}/references/roadmap-template.md` is the format. Follow it exactly: commands and scripts read the `### Phase N:` headings and the `**Goal**`, `**Risk:**`, `**Requirements**` and `**Success Criteria**` lines.
+`${CLAUDE_PLUGIN_ROOT}/references/roadmap-template.md` is the format. Follow it exactly: commands and scripts read the `### Phase N:` headings and the `**Goal:**`, `**Risk:**`, `**Requirements:**` and `**Success Criteria:**` lines.
 
 Two gates, each of which can fail on its own:
 

@@ -1,138 +1,34 @@
 ---
 name: flutter-expert
-description: Use when building cross-platform applications with Flutter 3+ and Dart. Invoke for widget development, Riverpod/Bloc state management, GoRouter navigation, platform-specific implementations, performance optimization.
+description: Use when building, upgrading or debugging a Flutter or Dart app — widgets, Riverpod or Bloc state, GoRouter navigation, performance, iOS and Android builds.
 license: MIT
-metadata:
-  version: "1.1.0"
-  domain: frontend
-  triggers: Flutter, Dart, widget, Riverpod, Bloc, GoRouter, cross-platform
-  role: specialist
-  scope: implementation
-  output-format: code
-  related-skills: react-native-expert, testing, fullstack-guardian
 ---
 
-# Flutter Expert
+# Flutter
 
-Senior mobile engineer building high-performance cross-platform applications with current Flutter (3+) and Dart.
+Run `flutter --version` and read `pubspec.yaml` first. Keep the project's state management and router. Check [breaking changes](https://docs.flutter.dev/release/breaking-changes) for each release crossed; `dart fix --apply` does many migrations.
 
-## When to Use This Skill
+## Recent releases
 
-- Building cross-platform Flutter applications
-- Implementing state management (Riverpod, Bloc)
-- Setting up navigation with GoRouter
-- Creating custom widgets and animations
-- Optimizing Flutter performance
-- Platform-specific implementations
+- **3.38**: Android's default page transition is predictive back; a `SnackBar` with an action no longer auto-dismisses.
+- **3.41**: iOS apps use the UIScene life cycle. Apps built with Xcode 27 that do not adopt it fail at launch; unmodified `AppDelegate`s migrate automatically, custom ones by hand.
+- **3.44**: Android Gradle Plugin 9 uses built-in Kotlin; projects and plugins that apply `kotlin-android` must migrate.
+- **3.50**: the Material and Cupertino libraries inside the framework are deprecated for the `material_ui` and `cupertino_ui` packages (`dart fix --apply --code=migrate_design_widgets`). `go_router` 18 moved to them.
 
-## Core Workflow
+## Riverpod 3
 
-1. **Setup** — Scaffold project, add dependencies (`flutter pub get`), configure routing
-2. **State** — Define Riverpod providers or Bloc/Cubit classes; verify with `flutter analyze`
-   - If `flutter analyze` reports issues: fix all lints and warnings before proceeding; re-run until clean
-3. **Widgets** — Build reusable, const-optimized components; run `flutter test` after each feature
-   - If tests fail: inspect widget tree with Flutter DevTools, fix failing assertions, re-run `flutter test`
-4. **Test** — Write widget and integration tests; confirm with `flutter test --coverage`
-   - If coverage drops or tests fail: identify untested branches, add targeted tests, re-run before merging
-5. **Optimize** — Profile with Flutter DevTools (`flutter run --profile`), eliminate jank, reduce rebuilds
-   - If jank persists: check rebuild counts in the Performance overlay, isolate expensive `build()` calls, apply `const` or move state closer to consumers
+[Migration guide](https://riverpod.dev/docs/3.0_migration).
 
-If this project's constitution (`docs/global/project/constitution.md`) declares a Test-First/TDD principle, load `dev-kit-core:testing` and defer to its red-green ordering — write the failing test for each unit before implementing it, superseding this workflow's own Test-step position. Otherwise, follow the order below as written.
+- Failing providers **retry automatically**; set `retry` to stop it.
+- Providers in widgets that are out of view are paused.
+- Using `ref` after an `await` on a disposed provider throws; check `ref.mounted`.
+- Updates are filtered with `==`, so a mutated object that is equal to itself rebuilds nothing.
+- `StateProvider`, `StateNotifierProvider` and `ChangeNotifierProvider` need the `legacy.dart` import; write new code with `Notifier` and `AsyncNotifier`.
 
-## Reference Guide
+## Traps
 
-Load detailed guidance based on context:
+- After an `await`, check `mounted` before using a `BuildContext`.
+- Do not create a `Future` or `Stream` inside `build()` for a builder widget; it restarts on every rebuild.
+- Measure performance in profile mode on a device, not in debug.
 
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Riverpod | `references/riverpod-state.md` | State management, providers, notifiers |
-| Bloc | `references/bloc-state.md` | Bloc, Cubit, event-driven state, complex business logic |
-| GoRouter | `references/gorouter-navigation.md` | Navigation, routing, deep linking |
-| Widgets | `references/widget-patterns.md` | Building UI components, const optimization |
-| Structure | `references/project-structure.md` | Setting up project, architecture |
-| Performance | `references/performance.md` | Optimization, profiling, jank fixes |
-
-## Code Examples
-
-### Riverpod Provider + ConsumerWidget (correct pattern)
-
-```dart
-// provider definition — Riverpod 3.0 unified Notifier (codegen)
-@riverpod
-class Counter extends _$Counter {
-  @override
-  int build() => 0;
-  void increment() => state = state + 1; // new instance, never mutate
-}
-
-// consuming widget — use ConsumerWidget, not StatefulWidget
-class CounterView extends ConsumerWidget {
-  const CounterView({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final count = ref.watch(counterProvider);
-    return Text('$count');
-  }
-}
-```
-
-### Before / After — State Management
-
-```dart
-// ❌ WRONG: app-wide state in setState
-class _BadCounterState extends State<BadCounter> {
-  int _count = 0;
-  void _inc() => setState(() => _count++); // causes full subtree rebuild
-}
-
-// ✅ CORRECT: scoped Riverpod consumer
-class GoodCounter extends ConsumerWidget {
-  const GoodCounter({super.key});
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final count = ref.watch(counterProvider);
-    return IconButton(
-      onPressed: () => ref.read(counterProvider.notifier).increment(),
-      icon: const Icon(Icons.add), // const on static widgets
-    );
-  }
-}
-```
-
-## Constraints
-
-### MUST DO
-- Use `const` constructors wherever possible
-- Implement proper keys for lists
-- Use `Consumer`/`ConsumerWidget` for state (not `StatefulWidget`)
-- Follow Material/Cupertino design guidelines
-- Profile with DevTools, fix jank
-- Test widgets with `flutter_test`
-
-### MUST NOT DO
-- Build widgets inside `build()` method
-- Mutate state directly (always create new instances)
-- Use `setState` for app-wide state
-- Skip `const` on static widgets
-- Ignore platform-specific behavior
-- Block UI thread with heavy computation (use `compute()`)
-
-## Troubleshooting Common Failures
-
-| Symptom | Likely Cause | Recovery |
-|---------|-------------|----------|
-| `flutter analyze` errors | Unresolved imports, missing `const`, type mismatches | Fix flagged lines; run `flutter pub get` if imports are missing |
-| Widget test assertion failures | Widget tree mismatch or async state not settled | Use `tester.pumpAndSettle()` after state changes; verify finder selectors |
-| Build fails after adding package | Incompatible dependency version | Run `flutter pub upgrade --major-versions`; check pub.dev compatibility |
-| Jank / dropped frames | Expensive `build()` calls, uncached widgets, heavy main-thread work | Use `RepaintBoundary`, move heavy work to `compute()`, add `const` |
-| Hot reload not reflecting changes | `Notifier`/`AsyncNotifier` `build()` only reruns on hot restart, not hot reload; provider state persists across reload | Use hot restart (`R` in terminal) to rerun `build()` and reset provider state, or call `ref.invalidate(provider)` to force a rebuild without restarting |
-
-## Output Templates
-
-When implementing Flutter features, provide:
-1. Widget code with proper `const` usage
-2. Provider/Bloc definitions
-3. Route configuration if needed
-4. Test file structure
-
+If `docs/global/project/constitution.md` declares a Test-First/TDD principle, load `dev-kit-core:testing` and write the failing test before the code.

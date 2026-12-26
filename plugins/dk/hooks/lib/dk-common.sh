@@ -19,13 +19,144 @@ DK_STDIN=""
 # fields — every hook is always handed a payload, so unparseable is a real fault,
 # not a case to muddle through.
 dk_read_stdin() {
+  dk_slurp_stdin
+  dk_check_stdin
+}
+
+dk_slurp_stdin() {
   DK_STDIN="$(cat 2>/dev/null || true)"
   [ -n "$DK_STDIN" ] || exit 0
+}
+
+dk_check_stdin() {
   printf '%s' "$DK_STDIN" | node -e '
     let d="";
     process.stdin.on("data", c => d += c);
     process.stdin.on("end", () => { try { JSON.parse(d); } catch { process.exit(1); } });
   ' >/dev/null 2>&1 || exit 0
+}
+
+# dk_read_search_stdin — dk_read_stdin for the two pre-search hooks. They are matched on Bash
+# too, so they run before every shell command: a Bash payload naming no search tool anywhere
+# exits here, before node is spawned at all.
+dk_read_search_stdin() {
+  dk_slurp_stdin
+  local bash_tool='"tool_name"[[:space:]]*:[[:space:]]*"Bash"'
+  local word='(grep|rg|find|ag|ack|fd|fdfind)([^[:alnum:]_-]|$)'
+  if [[ $DK_STDIN =~ $bash_tool ]]; then
+    [[ $DK_STDIN =~ $word ]] || exit 0
+  fi
+  dk_check_stdin
+}
+
+# dk_is_search — true when the tool call searches the codebase. Current Claude Code leaves Glob
+# and Grep out of the default tool set on macOS, Linux and WSL, so searches arrive as Bash.
+# Any non-Bash tool that reaches a pre-search hook is Glob or Grep, so it counts.
+#
+# For Bash, only a command that STARTS a pipeline counts: `npm test | grep FAIL` filters output,
+# it does not search files. The exception is `... | xargs grep`, which does read files.
+# Quoted text and heredoc bodies are data, never commands.
+dk_is_search() {
+  [ "$(dk_json tool_name)" = "Bash" ] || return 0
+  dk_json tool_input.command | node -e '
+    let src = "";
+    process.stdin.on("data", c => src += c);
+    process.stdin.on("end", () => {
+      const SEARCH = /^(grep|egrep|fgrep|rg|find|ag|ack|fd|fdfind)$/;
+      const PREFIX = /^(if|then|elif|else|while|until|do|!|\{|time|sudo|command|env|nice|nohup|stdbuf|timeout)$/;
+      let words = [], word = null, piped = false, fromString = false, found = false;
+      const heredocs = [];
+      let wantDelim = false;
+
+      const endWord = () => {
+        if (word === null) return;
+        if (wantDelim) { heredocs.push(word); wantDelim = false; }
+        else words.push(word);
+        word = null;
+      };
+      const endStage = () => {
+        endWord();
+        let i = 0, wrapped = false, lookup = false;
+        for (; i < words.length; i++) {
+          const w = words[i];
+          if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w)) continue;
+          if (PREFIX.test(w)) { wrapped = true; continue; }
+          if (wrapped && /^(-|\d)/.test(w)) { if (/^-[vV]$/.test(w)) lookup = true; continue; }
+          break;
+        }
+        let name = (words[i] || "").replace(/^.*\//, "");
+        let args = words.slice(i + 1);
+        let viaXargs = false;
+        if (name === "xargs") {
+          const j = args.findIndex(a => SEARCH.test(a));
+          if (j >= 0) { name = args[j]; args = args.slice(j + 1); viaXargs = true; }
+        }
+        if (name === "git") {
+          let j = 0;
+          while (j < args.length && args[j].startsWith("-")) j += /^-[Cc]$/.test(args[j]) ? 2 : 1;
+          if (args[j] === "grep") { name = "grep"; args = args.slice(j + 1); }
+        }
+        if (SEARCH.test(name) && (!piped || viaXargs) && !fromString && !lookup &&
+            !args.some(a => a === "--version" || a === "--help" || a === "-delete")) found = true;
+        words = [];
+        fromString = false;
+      };
+
+      for (let i = 0; i < src.length; i++) {
+        const ch = src[i], next = src[i + 1];
+        if (ch === "\x27") {
+          const end = src.indexOf("\x27", i + 1);
+          const stop = end < 0 ? src.length : end;
+          word = (word || "") + src.slice(i + 1, stop);
+          i = stop;
+        } else if (ch === "\"") {
+          word = word || "";
+          for (i++; i < src.length && src[i] !== "\""; i++) {
+            if (src[i] === "\\") i++;
+            word += src[i] || "";
+          }
+        } else if (ch === "\\") {
+          if (next !== "\n") word = (word || "") + (next || "");
+          i++;
+        } else if (ch === " " || ch === "\t") {
+          endWord();
+        } else if (ch === "#" && word === null) {
+          while (i + 1 < src.length && src[i + 1] !== "\n") i++;
+        } else if (ch === "<" && next === "<") {
+          endWord();
+          fromString = true;
+          if (src[i + 2] === "<") i += 2;
+          else { i += src[i + 2] === "-" ? 2 : 1; wantDelim = true; }
+        } else if (ch === ">" || ch === "<" || (ch === "&" && next === ">")) {
+          endWord();
+          if (next === "&" || next === ">") i++;
+        } else if (ch === "|" && next !== "|") {
+          endStage();
+          piped = true;
+          if (next === "&") i++;
+        } else if (";&|()`\n".includes(ch)) {
+          endStage();
+          piped = false;
+          if ((ch === "&" || ch === "|") && next === ch) i++;
+          if (ch === "\n") {
+            while (heredocs.length) {
+              const delim = heredocs.shift();
+              while (i < src.length) {
+                const end = src.indexOf("\n", i + 1);
+                const line = src.slice(i + 1, end < 0 ? src.length : end);
+                i = end < 0 ? src.length : end;
+                if (line.trim() === delim) break;
+              }
+            }
+          }
+        } else {
+          word = (word || "") + ch;
+        }
+      }
+      endStage();
+      process.exit(found ? 0 : 1);
+    });
+  ' >/dev/null 2>&1
 }
 
 # dk_json <dotted.path> — read a field from the payload. Prints the value or nothing.

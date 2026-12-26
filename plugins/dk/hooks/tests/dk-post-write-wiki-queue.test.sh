@@ -134,7 +134,7 @@ expect_type "constitution"   "docs/global/project/constitution.md"              
 expect_type "DESIGN.md"      "docs/global/design/DESIGN.md"                               1
 expect_type "debug note"     "docs/state/debug/resolved/flaky-login.md"                   2
 expect_type "postmortem"     "docs/global/ops/postmortems/2026-07-01-outage.md"           2
-expect_type "PRD"            "docs/global/requirements/PRD.md"                            4
+expect_type "PRD"            "docs/global/requirements/PRD.md"                            4 # retired path, still queued for older projects
 expect_type "research doc"   "docs/milestones/v2/research/MARKET.md"                      4
 expect_type "retrospective"  "docs/milestones/v2/RETROSPECTIVE.md"                        5
 expect_type "round findings" "docs/milestones/v2/phases/03-x/reviews/round-2/findings.md" 6

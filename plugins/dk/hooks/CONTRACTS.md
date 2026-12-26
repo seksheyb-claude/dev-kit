@@ -60,6 +60,8 @@ drift apart.
 | Shell | Node | Does |
 |---|---|---|
 | `dk_read_stdin` | `readPayload(cb)` | Slurp + validate the payload. **Exits 0 on empty or unparseable input** — call it first |
+| `dk_read_search_stdin` | — | `dk_read_stdin` for the pre-search hooks. Exits before spawning node on a Bash call that names no search tool |
+| `dk_is_search` | — | True for `Glob`/`Grep`, and for a `Bash` command that searches files (see "What counts as a search") |
 | `dk_guard` | `guard(data)` | Invariant 1 — exit unless `.dk-state` exists |
 | `dk_flag_off <name>` | `flagOff(data, name)` | Invariant 3 — kill switch check |
 | `dk_state <key>` | `stateKey(data, key)` | Read a `.dk-state` key; `-` reads as empty |
@@ -109,7 +111,7 @@ Derived from `templates/SITEMAP.md`. A write whose path matches nothing here is 
 | 1 | `docs/global/architecture/adr/*.md` · `docs/global/architecture/SDD.md` · `docs/global/architecture/ARCHITECTURE.md` · `docs/global/architecture/cloud-design.md` · `docs/global/project/constitution.md` · `docs/global/design/DESIGN.md` |
 | 2 | `docs/state/debug/**/*.md` · `docs/global/ops/postmortems/*.md` |
 | 3 | `CLAUDE.md` *(only when the diff touches the Project Constraints section)* |
-| 4 | `docs/milestones/*/research/*.md` · `docs/global/requirements/PRD.md` |
+| 4 | `docs/milestones/*/research/*.md` · `docs/global/requirements/PRD.md` (retired path, still queued for older projects) |
 | 5 | `docs/milestones/*/RETROSPECTIVE.md` |
 | 6 | `docs/milestones/*/phases/*/reviews/round-*/findings.md` · `docs/milestones/*/phases/*/reviews/REVIEW.md` |
 
@@ -151,7 +153,19 @@ Two hooks read, and they cover different moments on purpose:
 | Hook | Moment | Why there |
 |---|---|---|
 | `dk-session-start-orient.sh` §b | SessionStart | The next step is known and the window is empty, so a scoped pointer is cheapest here |
-| `dk-pre-search-wiki-hint.sh` | first `Glob`/`Grep` of a session | §b's sentence dies with its turn; searches run for hours afterward, on the far side of a `/clear` |
+| `dk-pre-search-wiki-hint.sh` | first codebase search of a session | §b's sentence dies with its turn; searches run for hours afterward, on the far side of a `/clear` |
+
+### What counts as a search
+
+Both pre-search hooks (this one and `dk-pre-search-graph-hint.sh`) match `Glob|Grep|Bash`.
+Current Claude Code leaves `Glob` and `Grep` out of the default tool set on macOS, Linux and WSL
+and searches through `Bash`; Windows still has both.
+
+A `Bash` command counts when `grep`, `rg`, `find`, `ag`, `ack`, `fd` or `git grep` starts a
+pipeline, or runs through `xargs`. A command that only filters another's output
+(`npm test | grep FAIL`) does not count, nor does one that only mentions a search tool in quotes
+or a heredoc. A call that does not count prints nothing and leaves the once-per-session marker
+unused. The detection lives once, in `dk_is_search`.
 
 **§b reads, it does not ingest.** The "Step → types needed" table above is a *retrieval* spec — a
 step cannot be told which types to write, only which it would benefit from having read, and none

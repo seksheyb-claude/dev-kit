@@ -177,7 +177,7 @@ check    "mixed: v2/phase-03 appears once"    "1" "$(printf '%s' "$CTX" | grep -
 contains "mixed: type 6 by NAME"              "dismissed finding"
 
 D="$(mkproject "stage: 2")"
-seed_queue "$D" "2026-07-28T14:02:11Z${TAB}4${TAB}docs/global/requirements/PRD.md"
+seed_queue "$D" "2026-07-28T14:02:11Z${TAB}4${TAB}docs/global/requirements/PRD.md" # retired path, older projects
 run "$(payload "$D" Stop)"
 contains "PRD -> scope: project" "scope: project"
 contains "type 4 by NAME"        "domain knowledge"

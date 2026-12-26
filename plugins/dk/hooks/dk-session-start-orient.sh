@@ -7,8 +7,8 @@
 # lands on every dk boundary — and it lands at the one moment injecting context is cheap, because
 # there is nothing in the window yet to compete with.
 #
-# Three jobs, one message: where the run is, what the vault could supply for the next step, and
-# which artifacts still have no note.
+# Four jobs, one message: where the run is, what the vault could supply for the next step, which
+# artifacts still have no note, and how to call DevKit's scripts.
 #
 # Every contract used here lives in ./CONTRACTS.md — the wiki queue format, the six note types,
 # and the "Step → types needed" table. None of it is re-decided in this file.
@@ -16,7 +16,6 @@
 . "$(dirname "$0")/lib/dk-common.sh"
 
 dk_read_stdin
-dk_guard
 
 # A forked session is a copy that already carries the parent's full context. Orienting it repeats
 # what it can already see, so `fork` is the one source that gets nothing at all — not defensive
@@ -24,6 +23,17 @@ dk_guard
 case "$(dk_json source)" in
   fork) exit 0 ;;
 esac
+
+# Commands name these scripts without a path. Without this line, sessions searched the whole disk for them
+# and could pick another version's copy.
+SCRIPTS="DevKit's scripts are commands on the Bash PATH: call \`dk-measure.mjs\`, \`dk-vault.mjs\`, \`complexity-score.mjs\`, \`review-coverage.mjs\` or \`dev-kit-core-root\` by name, without a path. Do not search the disk for them."
+
+# A step typed by hand also runs in a scaffolded project where no run has written .dk-state yet.
+if [ ! -f "$(dk_root)/.dk-state" ]; then
+  grep -qi 'dev-kit' "$(dk_root)/docs/SITEMAP.md" 2>/dev/null && dk_emit SessionStart "$SCRIPTS"
+  exit 0
+fi
+dk_guard
 
 # --- contract lookups (CONTRACTS.md, verbatim — do not extend here) -------------------------
 
@@ -120,7 +130,7 @@ summary in this conversation supports it, and say in the note where it is no lon
 fi
 
 # --- emit ------------------------------------------------------------------------------------
-# One message, up to three sections. Invariant 4: if every section is empty, dk_emit says nothing.
+# One message, up to four sections.
 
 MSG="$HEAD"
 [ -n "$NUDGE" ]    && MSG="${MSG:+$MSG
@@ -130,4 +140,6 @@ MSG="$HEAD"
 
 }$BACKSTOP"
 
-dk_emit SessionStart "$MSG"
+dk_emit SessionStart "${MSG:+$MSG
+
+}$SCRIPTS"

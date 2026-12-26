@@ -25,9 +25,9 @@ HOOKS_DIR="plugins/dk/hooks"
 MANIFEST="$HOOKS_DIR/hooks.json"
 fail=0
 
-# Hook sources, excluding the shared libs and the tests.
+# Hook sources, excluding the shared libs, the tests and dk-context.js, which is a statusLine command.
 hook_files() {
-  find "$HOOKS_DIR" -maxdepth 1 -type f \( -name '*.sh' -o -name '*.js' \) | sort
+  find "$HOOKS_DIR" -maxdepth 1 -type f \( -name '*.sh' -o -name '*.js' \) ! -name dk-context.js | sort
 }
 
 echo "== Check 1: every hook referenced by the manifest exists =="
@@ -84,16 +84,8 @@ for f in $(hook_files); do
   # Exception: it puts the scripts on PATH, which /dk:bootstrap:init needs before .dk-state exists.
   [ "$base" = "dk-session-start-path.sh" ] && continue
   if ! grep -qE 'dk_guard|\bguard\(' "$f" 2>/dev/null; then
-    # dk-context.js is the documented exception: in --statusline mode it renders
-    # for any project, and only its --monitor half is guarded.
-    if [ "$base" = "dk-context.js" ]; then
-      if grep -qE 'dk_guard|\bguard\(' "$f" 2>/dev/null; then continue; fi
-      echo "FAIL: $base never calls guard() — even the --monitor half must self-scope"
-      unscoped=1; fail=1
-    else
-      echo "FAIL: $base never calls dk_guard/guard() — it would fire outside a dk run"
-      unscoped=1; fail=1
-    fi
+    echo "FAIL: $base never calls dk_guard/guard() — it would fire outside a dk run"
+    unscoped=1; fail=1
   fi
 done
 [ "$unscoped" -eq 0 ] && echo "PASS: every hook self-scopes"

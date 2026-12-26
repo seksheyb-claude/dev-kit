@@ -58,6 +58,15 @@ D="$(fixture no-state)"
 run_hook "$D" startup
 ok "1a. no .dk-state emits nothing" "$([ -z "$OUT" ]; yes_no $?)"
 ok "1b. no .dk-state exits 0" "$([ "$RC" -eq 0 ]; yes_no $?)"
+mkdir -p "$D/docs"; echo '# Sitemap' > "$D/docs/SITEMAP.md"; run_hook "$D" startup
+ok "1c. another project's SITEMAP.md emits nothing" "$([ -z "$OUT" ]; yes_no $?)"
+cp "$(dirname "$HOOK")/../templates/SITEMAP.md" "$D/docs/SITEMAP.md"; run_hook "$D" startup
+ok "1d. a scaffolded project without .dk-state learns how to call the scripts" "$(has 'dk-measure.mjs')"
+ok "1e. and nothing else" "$(lacks 'dk run active')"
+for s in $(printf '%s' "$OUT" | grep -oE '[a-z-]+\.mjs|dev-kit-core-root'); do
+  ls "$(dirname "$HOOK")"/../scripts/"$s" "$(dirname "$HOOK")"/../../dev-kit-core/scripts/"$s" 2>/dev/null | grep -q .
+  ok "1f. $s is a shipped script" "$(yes_no $?)"
+done
 
 # --- 2. Malformed JSON on stdin → invariant 2, never block ------------------------------------
 D="$(fixture bad-json)"
@@ -184,7 +193,7 @@ ok "7j. the duplicate ADR path is listed once" \
    "$([ "$(printf '%s' "$OUT" | grep -c '0004-session-store.md')" -eq 1 ]; yes_no $?)"
 ok "7k. the queue file is left unmodified" "$([ "$(cksum < "$Q")" = "$BEFORE" ]; yes_no $?)"
 
-# --- 8. All fields '-' and an empty queue → nothing at all -------------------------------------
+# --- 8. All fields '-' and an empty queue → only how to call the scripts -----------------------
 D="$(fixture empty-state)"
 cat > "$D/.dk-state" <<'STATE'
 stage: -
@@ -197,7 +206,7 @@ next: -
 STATE
 : > "$D/.claude/dk-wiki-pending"
 run_hook "$D" clear
-ok "8a. empty state and empty queue emit nothing" "$([ -z "$OUT" ]; yes_no $?)"
+ok "8a. empty state and empty queue emit only the scripts line" "$([ "$(has 'commands on the Bash PATH')$(lacks 'dk run active')$(lacks 'vault-')" = 000 ]; yes_no $?)"
 ok "8b. exits 0" "$([ "$RC" -eq 0 ]; yes_no $?)"
 
 # --- 9. A step the table matches, but no readable vault → head only ----------------------------

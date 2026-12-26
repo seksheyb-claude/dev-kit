@@ -9,7 +9,9 @@ name, or note type breaks the others silently, because hooks never see each othe
 1. **Self-scoping.** A hook is a no-op unless `.dk-state` exists in the session's `cwd`. dev-kit
    installs into repos that are not running the pipeline; those sessions must see nothing. The one
    exception is `dk-session-start-path.sh`: it runs everywhere, because `/dk:bootstrap:init` needs
-   the scripts on `PATH` before `.dk-state` exists. It prints nothing.
+   the scripts on `PATH` before `.dk-state` exists. It prints nothing. In a scaffolded project without
+   `.dk-state` (its `docs/SITEMAP.md` names dev-kit), `dk-session-start-orient.sh` says one line: that the
+   scripts are commands to call by name.
 2. **Never block.** No hook in this directory blocks a tool call. Any error — bad JSON, missing
    file, unreadable state — exits `0` silently. A hook that breaks a session is worse than a hook
    that does nothing.
@@ -41,7 +43,7 @@ Event-specific fields actually used here:
 | `PreCompact` | common only |
 
 **There is no `context_window` field in any hook payload.** It reaches the `statusLine` command
-only. `dk-context.js` bridges it; see that file's header.
+only.
 
 ## Hook output
 
@@ -256,20 +258,16 @@ milestone command) ends it. Unrelated chat between two claims is counted.
 write to a file outside `docs/`, `.claude/`, `wiki/` and `.dk-state`, by any agent.
 
 **Graph setting.** `dk-measure.mjs graph <M> <NN>` prints `on` or `off` from the `graph:` line of
-`docs/milestones/<M>/OPTIONS.md`; `compare` turns it on for the 1st, 3rd, 5th phase of the roadmap.
+`docs/milestones/<M>/OPTIONS.md`; `compare` turns it on for the 1st, 3rd, 5th phase of the
+roadmap that is not `small`. A `small` phase skips the step that builds the graph, so it is `off`.
 A missing file or line is `off`, and `graphify: off` in `.dk-state` wins. The graph search hint is
 silent when this prints `off`, except in a milestone with no `OPTIONS.md`.
 
-## The statusline is opt-in, and not shipped by this plugin
+## The statusline
 
 A plugin's `settings.json` supports only the `agent` and `subagentStatusLine` keys — **a plugin
 cannot declare the main `statusLine`.** So `dk-context.js --statusline` ships here but is not
 wired here.
-
-This is why `--monitor` has a transcript fallback rather than treating the bridge file as
-required: until an operator opts in, the fallback *is* the path, and the monitor still works.
-Wiring the statusline upgrades it from an estimate to the authoritative number, since
-`context_window` reaches the statusLine command and nothing else.
 
 `/dk:bootstrap:init` wires it: it copies `dk-context.js` + `lib/dk-common.js` into `.claude/hooks/`
 and writes this into the scaffolded `.claude/settings.json`:
@@ -291,23 +289,12 @@ stale silently. Re-run `bootstrap:init` after a plugin update to refresh the cop
 path has not been confirmed against a live session; if the bar comes up blank, switch to an absolute
 path. This is a ten-second check that could not be made from inside the repo.
 
-### Why the statusline is worth wiring, not just nice to have
+### No context warnings
 
-Measured across 8 real sessions, the transcript reconstruction matched the authoritative number
-**exactly** in 7. The eighth read 67% authoritative against 14% reconstructed: that session ran
-`claude-opus-5` — the same model id as the 1M sessions — against a **200k** window.
-
-The fraction has two halves, and only one is recoverable without a statusline:
-
-| | Numerator (tokens used) | Denominator (window) |
-|---|---|---|
-| Transcript | **exact** | **absent** — no `context_window`, `total_tokens` or equivalent appears anywhere in the JSONL |
-| Statusline | exact | `context_window.total_tokens` |
-
-So the window can only be guessed, and guessing from the model id fails in the dangerous
-direction — silent under-reporting at 68% used. `dk-context.js` therefore defaults its fallback
-to the *smaller* window and revises upward only on evidence (observed tokens exceeding it), which
-over-warns rather than under-warns. Wiring the statusline replaces the guess with the real value.
+DevKit does not warn Claude about context. The window size reaches only the statusline, so in a print or cloud
+session a hook can only guess it. The former monitor guessed 200k in a 1M session and stopped runs early. Claude
+Code compacts by itself, and at `PreCompact` and `SessionStart` the hooks above keep and restore what a run needs.
+Do not add such a warning again.
 
 ## Naming convention
 
@@ -316,8 +303,8 @@ over-warns rather than under-warns. Wiring the statusline replaces the guess wit
 matchers churn when tools are added; the thing being watched does not. Filenames sort into
 lifecycle order.
 
-`dk-context.js` is the one deliberate exception: it is dual-trigger (`statusLine` **and**
-`PostToolUse`), so it is named by subject.
+`dk-context.js` is the one exception: it is a `statusLine` command and not a hook, and projects hold copies of
+it under that name.
 
 ## Testing
 

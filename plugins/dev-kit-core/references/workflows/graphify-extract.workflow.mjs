@@ -1,23 +1,14 @@
 /**
- * graphify-extract — Part B semantic extraction, one subagent per chunk.
+ * graphify-extract — the document pass (semantic extraction), one subagent per chunk.
  * =============================================================================
  * Owns ONE thing: fanning the graphify skill's pre-rendered chunk prompts out in parallel
  * and reporting which chunks came back. Each subagent writes its own
  * `docs/state/graphs/.graphify_chunk_NN.json`; this script never touches that file, never
  * merges chunks, never caches, and never reads the disk at all.
  *
- * Invoked by `skills/graphify/SKILL.md` Step 3, Part B, Step B2 — and only when there are
- * 2 or more UNCACHED chunks. A 1-chunk run is a plain inline `Agent` call: a Workflow for
- * one agent is pure overhead. The Kimi bypass (`MOONSHOT_API_KEY` set, which routes
- * semantic extraction through `graphify.llm.extract_corpus_parallel(..., backend="kimi")`)
- * never reaches this script at all, and neither does the code-only fast path that skips
- * Part B entirely.
- *
- * Part A (AST extraction) is a Bash call that runs in the ORCHESTRATOR's own turn,
- * concurrently with this backgrounded run. It is deliberately not modelled here: it is not
- * an agent, it needs no isolation from these subagents (different file types, different
- * output file), and pulling it in would give this script a filesystem dependency it does
- * not otherwise have.
+ * Invoked by step B2 of `skills/graphify/references/semantic-extraction.md`, and only when
+ * there are 2 or more UNCACHED chunks. A 1-chunk run is a plain inline `Agent` call: a
+ * Workflow for one agent is pure overhead. A code-only repo never gets here.
  *
  * -----------------------------------------------------------------------------
  * ZERO JUDGMENT LIVES HERE
@@ -32,7 +23,7 @@
  *   - same-directory grouping                 -> Step B1 (related artifacts land together
  *                                                so cross-file edges get found).
  *   - one image per chunk                     -> Step B1 (vision needs its own context).
- *   - DEEP_MODE substitution                  -> Step 3's opening note; the `--mode deep`
+ *   - DEEP_MODE substitution                  -> step B2; the `--mode deep`
  *                                                flag is baked into each prompt string
  *                                                BEFORE it arrives here.
  *   - FILE_LIST / CHUNK_NUM / TOTAL_CHUNKS    -> Step B2's template substitution.
@@ -49,14 +40,11 @@
  *                             substituted into `prompt`; the script cannot check that.
  *   chunk.chunkFile  string   REQUIRED. The exact path the subagent was told to write,
  *                             e.g. `docs/state/graphs/.graphify_chunk_03.json`. Echoed
- *                             back so the caller's Part C disk check is self-describing.
- *   chunk.prompt     string   REQUIRED. The fully-rendered Step B2 subagent prompt —
- *                             file list, EXTRACTED/INFERRED/AMBIGUOUS rules, per-file-type
- *                             guidance, confidence_score rubric, node-ID format, the exact
- *                             output JSON shape, and the DEEP_MODE paragraph if it applies.
- *                             Passed through untouched. The script writes no prompt text of
- *                             its own, so anything missing from your rendering is missing
- *                             from the dispatch.
+ *                             back so the caller's step B3 disk check is self-describing.
+ *   chunk.prompt     string   REQUIRED. The step B2 prompt with its values filled in; it
+ *                             points the subagent at the extraction spec that ships with
+ *                             graphify. Passed through untouched. The script writes no
+ *                             prompt text of its own.
  * deepMode  boolean  optional, default false. LOG LINE ONLY. Deep mode is already baked
  *                    into every prompt string; setting this flag does not turn it on and
  *                    clearing it does not turn it off. It exists so the run log says which
@@ -68,23 +56,17 @@
  * -----------------------------------------------------------------------------
  * PROMPT STRATEGY 3 — the orchestrator pre-renders, the script never composes
  * -----------------------------------------------------------------------------
- * Step B2 of SKILL.md says "Each subagent receives this exact prompt" and then gives the
- * template verbatim — the skill file is the single source of truth for that text, and it
- * is long, precise, and revised often (the confidence-score rubric alone encodes a
- * production calibration finding). Rebuilding it in JS here would fork that source of
- * truth: the next edit to the skill would silently stop reaching dispatched subagents.
- * Same rationale as `bugfix-wave.workflow.mjs`, which passes its §2.3 prompts through for
- * exactly this reason. Contrast `plan-review.workflow.mjs`, which composes an inputs-only
- * prompt because the METHODOLOGY lives in the agent .md rather than in the caller.
+ * The extraction prompt ships with the installed graphify package and changes with it (the
+ * node ID format has changed before), so it is never rebuilt here.
  *
  * -----------------------------------------------------------------------------
  * ROSTER — general-purpose, and it is not negotiable
  * -----------------------------------------------------------------------------
  * N agents, all `agentType: "general-purpose"`, one per chunk. This is the graphify
- * skill's own hard rule (Step B2, "IMPORTANT - subagent type"), not a default this script
+ * skill's own hard rule (step B2), not a default this script
  * picked: `Explore` is READ-ONLY and cannot write a chunk file to disk, so an Explore
  * dispatch returns a plausible-looking summary while SILENTLY DROPPING the extraction —
- * the chunk JSON never appears, and Part C's disk check is the only thing that catches it.
+ * the chunk JSON never appears, and step B3's disk check is the only thing that catches it.
  * general-purpose has the Write and Bash access the subagent needs. `agentType` is
  * therefore always set here.
  *
@@ -104,22 +86,15 @@
  * file (`.graphify_chunk_NN.json`, NN unique per chunk by construction in Step B1), reads
  * source files read-only, and makes no git call at all. There is no concurrent mutation to
  * isolate. A worktree would be strictly harmful here: it would strand every chunk JSON in
- * a throwaway tree, so Part C's glob over `docs/state/graphs/.graphify_chunk_*.json` would
+ * a throwaway tree, so step B3's glob over `docs/state/graphs/.graphify_chunk_*.json` would
  * find nothing and the whole run would read as a total failure.
  *
  * -----------------------------------------------------------------------------
- * TOKEN-USAGE WRITEBACK IS DROPPED UNDER WORKFLOW DISPATCH
+ * TOKEN USAGE
  * -----------------------------------------------------------------------------
- * The inline route has the orchestrator read each Agent tool result's `usage` field and
- * write the real counts back into the chunk JSON, which always carries placeholder zeros.
- * That is not available here, in either direction:
- *   - the orchestrator never sees per-call `usage` for agents dispatched inside a Workflow;
- *   - a subagent cannot know its own token counts, so asking it to self-report would
- *     manufacture a number, and a fabricated token count is worse than a zero because it
- *     looks authoritative in the merge output.
- * So the counts stay zero, the script says so out loud, and it returns
- * `tokenUsage: "unavailable"`. SKILL.md Part C makes its writeback step conditional on
- * exactly this.
+ * Per-call usage is not visible inside a Workflow and a subagent cannot know its own token
+ * counts, so the chunk files keep placeholder zeros and the script returns
+ * `tokenUsage: "unavailable"`. A made-up count is worse than a zero.
  *
  * -----------------------------------------------------------------------------
  * DISK VERIFICATION STAYS WITH THE CALLER
@@ -134,7 +109,7 @@
  * -----------------------------------------------------------------------------
  * THE MECHANICAL ABORT RULE
  * -----------------------------------------------------------------------------
- * SKILL.md Step B3: "If more than half the chunks failed or are missing, stop." That rule
+ * Step B3: "If more than half the chunks failed or are missing, stop." That rule
  * is judgment-free arithmetic, so it lives here rather than in the caller's turn. When it
  * trips, the script RETURNS `{ aborted: true, ... }` — it does NOT throw. The chunk JSONs
  * that DID land are real files on disk and stay usable for a partial re-run, and a thrown
@@ -151,7 +126,7 @@ export const meta = {
   description:
     'Dispatch pre-rendered graphify semantic-extraction chunk prompts in parallel; each subagent writes docs/state/graphs/.graphify_chunk_NN.json. Applies the mechanical >half-failed abort rule.',
   whenToUse:
-    'Called by the graphify skill Step 3B when there are 2 or more uncached chunks. 1 chunk goes inline. The Kimi bypass (MOONSHOT_API_KEY set) never reaches this script. Part A (AST) runs in the orchestrator\'s own turn, concurrently with this backgrounded run.',
+    'Called by the graphify skill step B2 when there are 2 or more uncached chunks. 1 chunk goes inline.',
   phases: [
     { title: 'Semantic extraction', detail: 'one general-purpose subagent per chunk, each writing its chunk JSON' },
   ],
@@ -162,7 +137,7 @@ const PHASE_TITLE = 'Semantic extraction'
 // The graphify skill's Step B2 subagent is a FILE WRITER: its real output is
 // `.graphify_chunk_NN.json` on disk, and the nodes/edges/hyperedges arrays defined by that
 // template's "Output exactly this JSON" line belong in that file, never in a return value
-// (they are large, and Part C reads them from disk anyway). What comes back through the
+// (they are large, and step B3 reads them from disk anyway). What comes back through the
 // workflow boundary is a small receipt, so the log can say what each chunk claims to have
 // produced without pulling the graph fragment through the agent transcript.
 //
@@ -204,7 +179,7 @@ if (!Array.isArray(rawChunks)) {
 }
 if (rawChunks.length < 2) {
   throw new Error(
-    `graphify-extract: needs 2 or more chunks (got ${rawChunks.length}). Step B2 routes a single chunk to a plain inline Agent call with subagent_type="general-purpose" — a Workflow for one agent is pure overhead. Zero chunks means every file was a cache hit (Step B0) or the corpus is code-only, and Part B should have been skipped entirely.`,
+    `graphify-extract: needs 2 or more chunks (got ${rawChunks.length}). Step B2 routes a single chunk to a plain inline Agent call with subagent_type="general-purpose" — a Workflow for one agent is pure overhead. Zero chunks means every file was a cache hit (Step B0) or the corpus is code-only, and the document pass is not needed.`,
   )
 }
 
@@ -234,10 +209,10 @@ function buildOpts(chunk) {
 
 phase(PHASE_TITLE)
 log(
-  `graphify-extract: ${chunks.length} uncached chunk(s), deep mode ${deepMode ? 'ON' : 'off'} (already baked into the prompts). One general-purpose subagent per chunk — Explore would be read-only and would silently drop every chunk file. Part A (AST) runs concurrently in the orchestrator's turn.`,
+  `graphify-extract: ${chunks.length} uncached chunk(s), deep mode ${deepMode ? 'ON' : 'off'} (already baked into the prompts). One general-purpose subagent per chunk — Explore would be read-only and would silently drop every chunk file.`,
 )
 log(
-  `token counts unavailable under Workflow dispatch — chunk JSONs keep placeholder zeros. Per-call usage is not visible to the orchestrator inside a Workflow, and a subagent cannot know its own token counts, so no writeback is attempted and none should be faked in Part C.`,
+  `token counts unavailable under Workflow dispatch — chunk JSONs keep placeholder zeros. Per-call usage is not visible to the orchestrator inside a Workflow, and a subagent cannot know its own token counts, so no writeback is attempted.`,
 )
 
 // Thunks, never live promises: `parallel()` is the barrier AND the concurrency governor,
@@ -277,7 +252,7 @@ if (returned.length === 0) {
   )
 }
 
-// SKILL.md Step B3's rule, arithmetic only: strictly MORE than half failed. An exact half
+// step B3's rule, arithmetic only: strictly MORE than half failed. An exact half
 // (2 of 4) does not trip it. No judgment is applied on top — the caller decides what to do
 // with a partial run that did not trip the rule.
 const aborted = failedChunks.length > chunks.length / 2
@@ -292,14 +267,14 @@ if (aborted) {
   )
 }
 
-// The caller's Part C worklist. Every field echoes enough input to be self-describing so
+// The caller's step B3 worklist. Every field echoes enough input to be self-describing so
 // Step B3 never has to re-derive which chunk was which.
 return {
   // How many subagents were actually dispatched (== chunks.length; nothing is pre-filtered
   // here, malformed input throws above rather than being silently dropped).
   dispatched: chunks.length,
   // One entry per chunk that came back, with its echoed chunkNum/chunkFile plus the counts
-  // it CLAIMS to have written. Claims, not verified facts — the disk check is Part C's.
+  // it CLAIMS to have written. Claims, not verified facts — the disk check is step B3's.
   returned,
   // Chunk numbers that returned nothing, named separately and by number so a dead chunk is
   // never mistaken for a chunk that ran and found little. Their files are absent from the
@@ -310,7 +285,6 @@ return {
   // aborted run must NOT be merged or cached.
   aborted,
   // Always the literal "unavailable" — not 0, not an estimate. Per-call usage is invisible
-  // inside a Workflow and a subagent cannot self-report its own counts, so Part C must skip
-  // the token writeback and let the chunk JSONs keep their placeholder zeros.
+  // inside a Workflow and a subagent cannot self-report its own counts.
   tokenUsage: 'unavailable',
 }

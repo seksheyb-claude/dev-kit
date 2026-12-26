@@ -80,6 +80,12 @@ replaced in files that Claude opens itself, such as a reference that names anoth
 Reading plugin files needs permission outside auto mode. The scaffolded `settings.json` allows
 `Read(~/.claude/plugins/**)`.
 
+## Which plugin a skill goes in
+
+Each capability has one home. A skill that several lanes or the pipeline use goes in `dev-kit-core`; a
+lane-specific one goes in its lane plugin. A skill that belongs to one project goes in that project's
+`.claude/skills/`. Write skills with Anthropic's `skill-creator`.
+
 ## Where a repo-relative `plugins/…` path is still correct
 
 Prose that documents dev-kit's own source layout — `README.md`, `docs/`, "the shipped config lives

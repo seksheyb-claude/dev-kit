@@ -23,8 +23,7 @@ path-only brief; otherwise use the environment's Codex CLI. The engine runs its 
 runs `git diff` and reads files itself.
 
 **Strengths / when to prefer:** Independent adversarial passes over a diff — the default
-engine for adversarial review rounds (`code-review-gate` round mode) and for docs-vs-code
-drift review (`document-release`).
+engine for adversarial review rounds (`code-review-gate` round mode).
 
 **If unavailable:** callers fall back to the next engine in the role's chain (see the
 registry's Default Engine per Role table), terminating at `claude`.

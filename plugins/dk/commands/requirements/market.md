@@ -2,7 +2,7 @@
 description: Market-sizing, competitive, or trends research for the milestone.
 argument-hint: "[M]"
 gate: auto
-precondition: case "$(grep '^market:' docs/milestones/<M>/OPTIONS.md 2>/dev/null | tr -d '[:space:]')" in market:on) true;; market:off) false;; *) (exit 2);; esac
+precondition: 'case "$(awk "/^market:/{print \$2}" docs/milestones/<M>/OPTIONS.md 2>/dev/null)" in on) true;; off) false;; *) echo "no market answer in OPTIONS.md: ask the operator" >&2; exit 2;; esac'
 asks: "Is a product-direction, sizing, or competitive call genuinely open?"
 ---
 Use the market-researcher agent for milestone <M>, naming its focus: market-sizing, competitive, or

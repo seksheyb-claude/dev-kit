@@ -17,8 +17,8 @@ closed key set, ≤15 lines, overwritten never appended. Follow it exactly; do n
 - `gate: auto` — run `precondition:` as a shell test in the repo root, with `<M>` and `<NN>`
   replaced by the current milestone and phase. Exit `0` runs the step and `1` skips it. Any other
   exit, or no `precondition:`, means it could not be evaluated: treat the step as `gate: operator`
-  and use its `asks:`. A milestone option with no answer in `OPTIONS.md` exits `2` for this reason,
-  so it is asked, never skipped.
+  and use its `asks:` (in `--sleep`, the policy answers or the run stops). A milestone option with no
+  answer in `OPTIONS.md` exits `2` for this reason, so it is asked, never skipped.
 - `gate: verdict` — run only if `on:` matches the last recorded verdict in `.dk-state`.
 - `gate: operator` — see mode table below.
 - A skip is a decided result, not a missing one. When a false precondition, or the command's own

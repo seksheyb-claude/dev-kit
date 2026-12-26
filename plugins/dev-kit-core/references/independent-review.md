@@ -2,8 +2,8 @@
 
 > Generic rule for any gate that needs an **independent** (non-self) review pass: dispatch
 > a review engine chosen from this registry, not a hardcoded plugin. Referenced by
-> `agents/gate-plan-review.md`, `agents/code-review-gate.md`, `commands/review.md`,
-> `skills/code-review-protocol/SKILL.md`, and `skills/document-release/SKILL.md`.
+> `agents/gate-plan-review.md`, `agents/code-review-gate.md`, `commands/review.md` and
+> `skills/code-review-protocol/SKILL.md`.
 
 ## Why Independence Matters
 
@@ -24,7 +24,7 @@ renaming, or wiring an engine touches exactly one adapter file.
 |---|---|---|---|
 | `claude` | `review-engines/claude.md` | Self-family (always available) | Default one-shot review; terminal fallback for every role |
 | `gemini` | `review-engines/gemini.md` | Cross-model | Large-context, structured-data-heavy passes; default plan-gate review |
-| `codex` | `review-engines/codex.md` | Cross-model | Independent adversarial diff passes; default for review rounds & docs-drift |
+| `codex` | `review-engines/codex.md` | Cross-model | Independent adversarial diff passes; default for review rounds |
 | `cursor` | `review-engines/cursor.md` | Cross-model | Bash-CLI reviewer (`cursor-agent`); explicit override where installed |
 | `antigravity` | `review-engines/antigravity.md` | Cross-model | Bash-CLI reviewer running Gemini; explicit override, and a valid `gemini` binding where installed |
 
@@ -40,7 +40,6 @@ changes needed.
 | Plan-gate review (`gate-plan-review`) | `gemini` | `gemini` → `codex` → `claude` |
 | One-shot code review (`code-review-gate`, non-round mode) | `claude` | `claude` (always available; no fallback needed) |
 | Adversarial review rounds (`code-review-gate`, round mode) | `codex` | `codex` → `gemini` → `claude` |
-| Docs-vs-code drift review (`document-release`) | `codex` | `codex` → `claude` (general-purpose subagent) |
 
 A caller may override the default explicitly (e.g. `/review --engine gemini`, or
 `--engine cursor` / `--engine antigravity` where those are wired up). When the default

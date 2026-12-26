@@ -151,7 +151,10 @@ while read -r f; do
   key=$(basename "$f" .md)
   pre=$(sed -n 's/^precondition: *//p' "$f" | head -1 | sed 's/<M>/v1/g; s/<NN>/01/g')
   case "$pre" in *OPTIONS.md*) ;; *) continue ;; esac
-  case "$pre" in \"*\") pre=${pre#\"}; pre=${pre%\"}; pre=$(sed 's/\\"/"/g; s/\\\\/\\/g' <<<"$pre") ;; esac  # YAML quoting
+  case "$pre" in   # YAML quoting
+    \"*\") pre=${pre#\"}; pre=${pre%\"}; pre=$(sed 's/\\"/"/g; s/\\\\/\\/g' <<<"$pre") ;;
+    \'*\') pre=${pre#\'}; pre=${pre%\'}; pre=$(sed "s/''/'/g" <<<"$pre") ;;
+  esac
   for want in "on 0" "off 1" "line ask" "file ask"; do
     rm -f "$opts"
     case "${want% *}" in
@@ -163,9 +166,9 @@ while read -r f; do
     bad "${f#$ROOT/}: option case '${want% *}' exits $rc, expected ${want#* }"; g7=1
   done
 done < <(step_commands)
-for key in market premortem; do
-  grep -q '^precondition:.*OPTIONS.md' "$CMDS/requirements/$key.md" \
-    || { bad "commands/requirements/$key.md no longer reads its milestone option"; g7=1; }
+for key in requirements/market requirements/premortem close/product-loop close/followups; do
+  grep -q '^precondition:.*OPTIONS.md' "$CMDS/$key.md" \
+    || { bad "commands/$key.md no longer reads its milestone option"; g7=1; }
 done
 [ $g7 -eq 0 ] && note "ok"
 

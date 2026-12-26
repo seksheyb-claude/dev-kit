@@ -17,7 +17,8 @@ phase. `--manual` and `--auto` stop there; `--sleep` writes state and continues.
 | `gate: verdict` + `on:` | the previous verdict | you decide | runs or skips | runs or skips |
 | `gate: operator` + `asks:` | you | you decide | **stops, asks you** | policy answers, or hard stop |
 
-A precondition that cannot be evaluated is asked, like an operator gate. `blocking: true` means that no
+A precondition exits `0` to run and `1` to skip; anything else means it cannot be evaluated, so it is
+asked, like an operator gate. `blocking: true` means that no
 mode passes a bad verdict.
 
 ## Milestone options
@@ -143,12 +144,13 @@ penetration-test lanes where they apply. Open threats block the ship.
 *(only if the milestone changed infrastructure, deployment or the runtime, or is the first to deploy)* —
 `/dk:ship:infra`
 
-`/dk:ship:pr` — checks that step 10 covers every commit; it does not review again.
+`/dk:ship:pr` — asks before it pushes. It checks that step 10 covers every commit; it does not review
+again.
 
 ## 14. Document and deploy
 `/dk:docs:update` — on the open PR, so the docs describe the real diff.
 
-`/dk:ship:deploy` — merges, deploys and checks production. If it hands off, finish by hand.
+`/dk:ship:deploy` — merges after your yes, deploys, checks production, and reverts if it goes wrong.
 
 ## 15. Operate and close
 `/dk:close:operate`

@@ -15,9 +15,9 @@
 # revert, a fixup, an amend that is itself the fix — each of which would need its own exemption in
 # the blocking path, and every missing exemption is a wedged session.
 #
-# WHY IT MATTERS AT ALL, given the message is only a string: three assets read commit history as
-# data. `document-release` and `ship` build CHANGELOG entries from it, and `retro` mines it for
-# week-over-week trends. A subject none of them can parse does not error — it silently drops that
+# WHY IT MATTERS AT ALL, given the message is only a string: two assets read commit history as
+# data. `ship` builds CHANGELOG entries from it, and `retro` mines it for week-over-week trends. A
+# subject neither of them can parse does not error — it silently drops that
 # commit out of the changelog and the retro, which is the kind of gap nobody finds later.
 #
 # The check is subject-line only. Body, trailers and co-author lines are never inspected.
@@ -65,5 +65,5 @@ fi
 
 [ -n "$PROBLEM" ] || exit 0
 
-dk_emit PostToolUse "dk commit convention: the commit just written does not follow Conventional Commits — $PROBLEM. Subject was: \"$SUBJECT\". This is advisory and nothing is blocked, but document-release, ship and retro all parse commit subjects, and a non-conforming one drops out of the CHANGELOG and the retrospective silently. It has not been pushed yet, so \`git commit --amend\` is still the cheap fix. If the message is deliberate, ignore this."
+dk_emit PostToolUse "dk commit convention: the commit just written does not follow Conventional Commits — $PROBLEM. Subject was: \"$SUBJECT\". This is advisory and nothing is blocked, but ship and retro both parse commit subjects, and a non-conforming one drops out of the CHANGELOG and the retrospective silently. It has not been pushed yet, so \`git commit --amend\` is still the cheap fix. If the message is deliberate, ignore this."
 exit 0

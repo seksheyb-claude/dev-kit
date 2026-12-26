@@ -10,11 +10,11 @@ Use the level on the phase's `**Risk:**` line in the roadmap. If the line is mis
 
 Two members, gate-plan-review and the analyze pass, always run together through the Workflow script. Wave 1 does not start until it returns `gate_passed: true`; a gate that ran and returned nothing has not passed.
 
-**Model routing (mandatory, before dispatch).** Per references/model-routing.md § The routing step: build one descriptor per agent role — `gate-plan-review`, `analyze` — surface "workflow", profile review, signals declared per that doc's profile tables; write them keyed by role to a temp JSON; run `model-route.mjs --caller plan:gate --batch <file>`; forward the output verbatim as `args.routing` on the Workflow call. "inherit" is a router decision — never skip the step to get it.
+Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 
 ```js
 Workflow({ scriptPath: "<dev-kit-core>/references/workflows/plan-gate.workflow.mjs", args: { phase: "<NN>", planPath, sddPath, adrDir, specPath, graphifyPath,   // all required; graphifyPath may be "none"
-  obsidianPath, constitutionPath } })                                 // optional
+  obsidianPath, constitutionPath, routing } })                        // optional; routing only for agents that differ from their default
 ```
 
 Resolve `<dev-kit-core>` with the bare command `dev-kit-core-root`; resume a dead run with `Workflow({ scriptPath, resumeFromRunId: "<runId>" })`.

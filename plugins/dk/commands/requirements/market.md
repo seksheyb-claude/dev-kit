@@ -1,8 +1,11 @@
 ---
 description: Market-sizing, competitive, or trends research for the milestone.
 argument-hint: "[M]"
-gate: operator
+gate: auto
+precondition: case "$(grep '^market:' docs/milestones/<M>/OPTIONS.md 2>/dev/null | tr -d '[:space:]')" in market:on) true;; market:off) false;; *) (exit 2);; esac
 asks: "Is a product-direction, sizing, or competitive call genuinely open?"
 ---
-Use the market-researcher agent for milestone <M>, naming its focus — market-sizing, competitive, or
-trends. Dispatch it alongside the assumption-mapping run above: different files, no ordering.
+Use the market-researcher agent for milestone <M>, naming its focus: market-sizing, competitive, or
+trends. It can run beside the assumption-mapping skill; they write different files. It must return
+before the scope gate, which reads its report.
+Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.

@@ -6,13 +6,13 @@
  * fan-out, and handing the caller back the advisors' comparison tables plus the
  * pattern-mapper's artifact pointer.
  *
- * Invoked by `plugins/dk/commands/discover/research.md` after discovery wave 1 has run
- * (`discovery-map.workflow.mjs`, sized by the phase's risk). Wave 1 is what
- * leaves the gray areas open; this script never discovers them.
+ * Invoked by `plugins/dk/commands/discover/phase.md` on a high-risk phase, after discovery wave 1
+ * (`discovery-map.workflow.mjs`) in the same step. Wave 1 is what leaves the gray areas open; this
+ * script never discovers them. Below `high` there is no wave 2.
  *
- * The pattern-mapper runs on a high-risk phase and is left out below that (`patternMapper:
- * false`). This script needs 2 or more units: one gray area plus the pattern-mapper, or two
- * gray areas without it. A single unit is the caller's plain inline Agent call, because a
+ * The pattern-mapper runs with the advisors; `patternMapper: false` re-runs advisors without it.
+ * This script needs 2 or more units: one gray area plus the pattern-mapper, or two gray areas
+ * without it. A single unit is the caller's plain inline Agent call, because a
  * Workflow for one agent is pure overhead; the validation below rejects it.
  *
  * -----------------------------------------------------------------------------
@@ -68,7 +68,7 @@
  * -----------------------------------------------------------------------------
  * Every decision this wave needs was made before the call:
  *   - which gray areas are open, and which 5 of them get an advisor — the CALLER
- *     (`commands/discover/research.md`), from wave 1's research output.
+ *     (`commands/discover/phase.md`), from wave 1's research output.
  *   - how each area is described, and what the phase/project context says — the CALLER.
  *   - the calibration tier — the project's `CLAUDE.md`, read by the CALLER; the "standard"
  *     fallback is `advisor-researcher.md`'s own documented rule, not a choice made here.
@@ -139,9 +139,9 @@
 export const meta = {
   name: "discovery-research",
   description:
-    "Discovery wave 2: one advisor-researcher per pre-selected gray area (max 5), plus the pattern-mapper on a high-risk phase, in one parallel fan-out. Advisor tables return via schema for the caller to fold.",
+    "Discovery wave 2: one advisor-researcher per pre-selected gray area (max 5), plus the pattern-mapper, in one parallel fan-out. Advisor tables return via schema for the caller to fold.",
   whenToUse:
-    "Called by the discovery research step when the advisors and the pattern-mapper together come to 2 or more units. A single unit is a plain inline Agent call instead.",
+    "Called by the discovery step on a high-risk phase, when the advisors and the pattern-mapper together come to 2 or more units. A single unit is a plain inline Agent call instead.",
   phases: [
     {
       title: "Research fan-out",
@@ -357,7 +357,7 @@ phase(PHASE_TITLE);
 log(
   `discovery-research phase ${phaseId}: ${grayAreas.length} advisor-researcher(s) at tier ${calibrationTier} — ${grayAreas
     .map((g) => g.name)
-    .join(", ")} — ${withPatternMapper ? "plus the pattern-mapper, the only writer" : "no pattern-mapper at this risk level"}, all in one fan-out. Advisors write nothing.`,
+    .join(", ")} — ${withPatternMapper ? "plus the pattern-mapper, the only writer" : "no pattern-mapper in this run"}, all in one fan-out. Advisors write nothing.`,
 );
 
 // Thunks, never live promises. `parallel()` is the barrier for the whole wave and never

@@ -35,10 +35,10 @@ dk_types_for_step() {
     arch:design|arch:gate)                                            printf '1 3' ;;
     plan:write|plan:review|plan:gate)                                 printf '1 3' ;;
     debug:run)                                                        printf '2 3' ;;
-    discover:research|discover:map)                                   printf '4' ;;
-    requirements:brainstorm|requirements:specify|requirements:market) printf '4 5' ;;
+    discover:phase)                                                   printf '4' ;;
+    requirements:specify|requirements:market)                         printf '4 5' ;;
     review:cycle|review:once)                                         printf '6' ;;
-    close:retro|close:milestone)                                      printf '1 2 3 4 5 6' ;;
+    close:milestone)                                                  printf '1 2 3 4 5 6' ;;
     *)                                                                return 0 ;;
   esac
 }

@@ -1,26 +1,30 @@
 # RUNBOOK: idea → shipped milestone, stage by stage
 
-The ordered stage list for a dev-kit milestone. Type the commands yourself, or let `/dk:run` walk it.
+The ordered steps of a milestone. Type the commands yourself, or let `/dk:run` walk them. A command
+names its asset, gate, mode and scope; the method, templates and paths live in the asset
+(`scripts/checks/pipeline-command-guards.sh`).
 
-This file and the `dk` commands carry only what no asset can know: which asset to invoke, ids (never
-paths), mode, gates, order, session boundaries and scope narrowing. Methodology, templates and paths
-belong in the asset. Enforced by `scripts/checks/pipeline-command-guards.sh`.
+**Session boundary** means `context-save`, then `/clear`; the next step opens with `context-restore`.
+There are two: after step 2, because new lane plugins load in a new session, and at the end of each
+phase. `--manual` and `--auto` stop there; `--sleep` writes state and continues.
 
-**Session boundary** means `context-save`, then `/clear`; the next step opens with
-`context-restore`. There are two: after step 2, because new lane plugins load in a new session, and
-at the end of each phase, because a fresh view plans the next one from what is on disk. Compaction
-handles the rest. `--manual` and `--auto` stop there; `--sleep` writes state and continues.
+## Gates
 
-## The three gate classes
-
-| Class | Frontmatter | Manual | Auto | Sleep |
+| Frontmatter | Decided by | Manual | Auto | Sleep |
 |---|---|---|---|---|
-| **A** — decidable from the repo | `gate: auto` + `precondition:` | you decide | predicate decides | predicate decides |
-| **B** — decided by the previous verdict | `gate: verdict` + `on:` | you decide | routes on verdict | routes on verdict |
-| **C** — operator judgment | `gate: operator` + `asks:` | you decide | **stops, asks you** | policy answers, or hard stop |
-| — unconditional | `gate: always` | you run it | runs | runs |
+| `gate: always` | nothing to decide | you run it | runs | runs |
+| `gate: auto` + `precondition:` | the repo | you decide | runs or skips | runs or skips |
+| `gate: verdict` + `on:` | the previous verdict | you decide | runs or skips | runs or skips |
+| `gate: operator` + `asks:` | you | you decide | **stops, asks you** | policy answers, or hard stop |
 
-`blocking: true` means a bad verdict stops the pipeline — no mode may advance past it.
+A precondition that cannot be evaluated is asked, like an operator gate. `blocking: true` means that no
+mode passes a bad verdict.
+
+## Milestone options
+
+Step 0 asks once which optional steps this milestone wants and writes `OPTIONS.md` in the milestone's
+folder: `market`, `premortem`, `product-loop`, `followups` (`on` or `off`) and `graph` (`on`, `off` or
+`compare`). A missing file or line means the step asks. A command you type yourself always runs.
 
 ## Phase risk
 
@@ -33,179 +37,132 @@ that finds no line judges the level and says so.
 
 | Step | `small` | `normal` | `high` |
 |---|---|---|---|
-| 5 Discovery | skipped | one mapper, one researcher | the full set, both waves |
+| 5 Discovery | skipped | a researcher or mappers, only if needed | the full set, both waves |
 | 7 Plan checks | none | the plan gate | the plan gate plus the engineering lens |
 | 10 Review | one review | one review, one re-check | review plus security, up to 3 rounds |
 
-A diff on a critical sensitive path is reviewed as `high` whatever the line says. No step lowers a
-level. The scope, architecture and final gates block at every level.
+Model and effort start from each agent's default, and the level adjusts them. A diff on a critical
+sensitive path is reviewed as `high` whatever the line says. No step lowers a level. The scope,
+architecture and final gates block at every level.
 
 ---
 
 # Part A — once per milestone
 
 ## 0. Bootstrap
-`/dk:bootstrap:init myProject` — or `--here` to adopt an existing repo. Then start a session in it.
+`/dk:bootstrap:init myProject`, or `--here` to adopt an existing repo. Then start a session in it.
 
-*(after any `dk` plugin update, in each project you have already scaffolded)* —
-`/dk:bootstrap:converge`: a stale vendored copy overrides the plugin's own. Exit `3` means a file
-needs your decision.
+*(after a `dk` plugin update, in a project already scaffolded)* — `/dk:bootstrap:converge`. Exit `3`
+means a file needs your decision.
 
-`/dk:bootstrap:constitution <M>`
+`/dk:bootstrap:constitution <M>` — governance, `PROJECT.md` and the milestone options.
 
-*(only if the repo has undocumented existing code, or ADRs/PRDs/specs outside the canonical
-locations)* — `/dk:bootstrap:intake <M>`.
+*(once per repo, only if it has existing code or documents)* — `/dk:bootstrap:intake <M>`
 
-*(only if there is anything to index — the doc corpus above, or existing code)* — `/dk:bootstrap:baseline`
+## 1. Requirements
+`/dk:requirements:specify <idea, one line>` — one interview that ends in the approved spec.
 
-## 1. Requirements & product framing
-`/dk:requirements:brainstorm <product, one line>` · `/dk:requirements:specify`
-
-*(only if a product-direction, sizing, or competitive call is genuinely open)* —
-`/dk:requirements:market <M>`, alongside `specify`'s assumption-mapping run.
+*(option `market`)* — `/dk:requirements:market <M>`, before the scope gate.
 
 **The scope gate** — `/dk:requirements:scope-gate`. **Blocking.**
 
-*(only if this spec is unusually high-stakes)* — `/dk:requirements:premortem`
+*(option `premortem`)* — `/dk:requirements:premortem`
 
-## 2. Architecture & tech stack
-`/dk:arch:design`
+## 2. Architecture
+`/dk:arch:design` — the SDD and the lane plugins for this stack.
 
 **The architecture gate** — `/dk:arch:gate`. **Blocking.**
 
-`/dk:arch:lanes`
-
 **Session boundary** — the lane plugins load in the new session.
 
-## 3. Research & roadmap
-`/dk:roadmap:build <M>` — then check each phase's risk level, which sizes Part B.
+## 3. Roadmap
+`/dk:roadmap:build <M>` — researches first only for a new product, a new domain or an unproven
+technology. Then check each phase's risk level, which sizes Part B.
 
-## 4. Design system — *(once ever, only if this project has UI and no design system yet)*
-`/dk:design:system <product>`
-
-*(only if it stopped at a system-creation prompt, once you have the id)* —
-`/dk:design:bind <uuid>`
+## 4. Design system
+*(once ever, only if the project has UI and no design system)* — `/dk:design:system <product>`. If it
+stops at a system-creation prompt, run it again with the id.
 
 ---
 
-# Part B — the per-phase loop, once per phase in the roadmap
+# Part B — once per phase in the roadmap
 
-## 5. Phase discovery
-*(only if this milestone has shipped code, at any risk level)* — `/dk:discover:graph-update`, before
-anything here or in step 7 queries the repo graph.
+## 5. Discovery
+*(unless `small`)* — `/dk:discover:phase <NN>`. It first refreshes the code graph, if
+`dk-measure.mjs graph <M> <NN>` prints `on`.
 
-*(unless `small`)* — `/dk:discover:map <NN>`
+## 6. Phase specs
+*(only if the phase has UI, or builds an AI system that needs an eval contract)* —
+`/dk:spec:phase <M> <NN> <NNN>`
 
-*(only if `high`, or `map` found an open decision that needs research)* —
-`/dk:discover:research <NN>`
-
-## 6. Phase specs — *(conditional)*
-*(only if this phase builds an AI/LLM system needing an eval contract, or has UI work)* —
-`/dk:spec:phase <M> <NN> <NNN>`. With both, the two chains run concurrently inside it.
-
-## 7. Plan the phase
+## 7. Plan
 `/dk:plan:write <NN>`
 
-*(only if `high`, or you name a lens)* — `/dk:plan:review <NN>`. It does **not** run the gate.
+*(only if `high`, or you name a lens)* — `/dk:plan:review <NN>`
 
-*(unless `small`)* — `/dk:plan:gate <NN>` — **blocking.** Wave 1 does not start until
-`gate_passed: true`, or the gate was skipped for a `small` phase.
+*(unless `small`)* — `/dk:plan:gate <NN>`. **Blocking:** wave 1 waits for `gate_passed: true`.
 
-## 8. Build it
-`/dk:build:waves <NN> <MM>` · `/dk:build:tracks`. Tests run here; review waits for step 10.
+## 8. Build
+`/dk:build:waves <NN> <MM>` — every track, UI included, with its lane skill. Tests run here; review
+waits for step 10.
 
-*(only if you have 2+ independent tasks outside this plan — no written plan, no triaged bug list)*
-— `/dk:build:adhoc`
+*(only if you have 2+ independent tasks outside this plan)* — `/dk:build:adhoc`
 
-*(only if this phase ships UI)* — `/dk:build:ui`, beside wave 1's non-UI tracks; only the UI tracks
-wait on its handoff.
-
-## 9. Debug — *(as needed)*
-`/dk:debug:run <symptom>` — when a step fails.
+## 9. Debug
+*(when a step fails)* — `/dk:debug:run <symptom>`
 
 ## 10. Review
-`/dk:review:cycle <NN> <branch>` — one review of the whole diff, one fix pass, then one re-check of
-the fixes by the reviewers that had findings. Another round starts only while a P0 or P1 is open.
-The limit is **3 rounds**, counting the first; a P0 or P1 still open then stops every mode and asks
-you. P3, P4 and bugs older than the change are listed, not fixed.
+`/dk:review:cycle <NN> <branch>` — review, one fix pass, one re-check. Another round starts only while
+a P0 or P1 is open. The limit is **3 rounds**, counting the first; one still open then stops every mode
+and asks you.
 
-*(only if you want a one-shot look at the diff)* — `/dk:review:once`, never a substitute for
-round 1.
+*(only for a one-shot look at the diff)* — `/dk:review:once`, never instead of round 1.
 
-## 11. Verify the goal
-`/dk:verify:phase <NN>` — one read-only pass by one agent: the goal is met, the parts connect,
-requirements have tests, the running app works. The eval audit runs beside it *(only if step 6 wrote
-an AI eval contract)*.
+## 11. Verify
+`/dk:verify:phase <NN>` — one read-only pass over the goal, the connections, the tests and the running
+app. When it passes, `dk-measure.mjs phase <M> <NN>` records the phase's metrics.
 
-*(only if verify came back `human_needed`)* — `/dk:verify:human`. **Blocking** — `human_needed` is
-never a pass.
+*(only on `human_needed`)* — `/dk:verify:human`. **Blocking**; it is never a pass.
 
-*(only if verify came back `gaps_found`, the eval audit returned a BLOCKER, or a human item failed)* —
-`/dk:verify:remediate` builds the gaps and verifies again. The same gap surviving two cycles comes
-to you.
+*(only on `gaps_found`, an eval BLOCKER, or a failed human item)* — `/dk:verify:remediate`. The same
+gap surviving two cycles comes to you.
 
-*(only if this phase added or changed **primary** user flows)* — `/dk:verify:e2e <NN> <branch>`
+*(only if primary user flows were added or changed)* — `/dk:verify:e2e <NN> <branch>`
 
-**Session boundary** — run `learn` first. Then **back to step 5**;
-when every phase is done, continue to Part C.
+**Session boundary** — run `learn` first. Then **back to step 5**; after the last phase, go to Part C.
 
 ---
 
 # Part C — close the milestone
 
-## 12. Final review — the milestone gate
-`/dk:final:gate <URL>` — **blocking.**
-
-Security covers every phase, whatever its risk, against the project's threat model. Beside it: UI *(only if any phase shipped UI)*, devex *(only if it shipped an API, CLI or SDK)*, and
-compliance *(only if regulated data or industry is in scope)*. The command asks which apply. Pentest
-*(only if active exploitation is authorized in writing)* waits for the UI lane to release the app
-URL. `cso` runs last, over the whole register; open threats block the ship.
+## 12. Final gate
+`/dk:final:gate <URL>`. **Blocking.** Security across every phase, with UI, devex, compliance and
+penetration-test lanes where they apply. Open threats block the ship.
 
 ## 13. Ship — open the PR, do not merge yet
-**Stop at the PR**: step 14 documents the unmerged diff, then merges and deploys. Ship checks that
-step 10 covers every commit it pushes; it does not repeat the review.
+*(only if the milestone changed infrastructure, deployment or the runtime, or is the first to deploy)* —
+`/dk:ship:infra`
 
-`/dk:ship:safety`
+`/dk:ship:pr` — checks that step 10 covers every commit; it does not review again.
 
-*(only if land-and-deploy has never been configured in this repo)* —
-`/dk:ship:deploy-setup`, beside the rails above.
+## 14. Document and deploy
+`/dk:docs:update` — on the open PR, so the docs describe the real diff.
 
-*(only if this milestone changed the deploy, infra, or runtime surface — or is the first to deploy
-at all)* — `/dk:ship:infra`
+`/dk:ship:deploy` — merges, deploys and checks production. If it hands off, finish by hand.
 
-**Now open the PR. Pick one path** — `/dk:ship:pr` (manual) **or** `/dk:ship:auto` (automated).
-Mutually exclusive.
+## 15. Operate and close
+`/dk:close:operate`
 
-## 14. Document — while the PR is still open
-**Run the doc chain in this order**; none of these replaces another.
-
-`/dk:docs:sync` — its changelog half fires *(only if you took the manual path at step 13)*, and
-it runs **alongside** `api`. `release` needs both back.
-
-*(skip only if this milestone shipped no code-level public surface)* — `/dk:docs:api`
-
-`/dk:docs:release` · `/dk:docs:verify`
-
-*(then land it — only if you took the automated path at step 13)* — `/dk:docs:land`. If it hands
-off, that is correct — fall through to the manual merge.
-
-*(only if you took the manual path at step 13, or land handed off)* — `/dk:docs:merge`
-
-## 15. Operate, retrospect, close
-`/dk:close:health` · `/dk:close:operate` · `/dk:close:retro <Nd>` — set the window to the whole
-milestone, not the 7-day default. Run `health`, `retro` and the product loop concurrently.
-
-*(only if this milestone shipped user-facing changes with usage data behind them)* —
-`/dk:close:product-loop`
+*(option `product-loop`)* — `/dk:close:product-loop`
 
 *(only during a production incident)* — `/dk:close:incident`
 
-*(only if the retro surfaced a repeated manual workflow, or the postmortem an unrehearsed failure
-mode)* — `/dk:close:followups`.
+*(option `followups`)* — `/dk:close:followups`
 
-*(only if you want maintenance running on a schedule in the cloud)* — `/dk:close:routines`
+*(only to set up or change scheduled cloud maintenance: health, Sonar and others)* —
+`/dk:close:routines`
 
-Only once nothing is on fire — `/dk:close:milestone <M>`
+Only once nothing is on fire — `/dk:close:milestone <M>`: the retrospective,
+`dk-measure.mjs report <M>`, then the close.
 
-**Milestone 2+ starts over at step 0**, not step 1, answering `continuing` to the greenfield question.
-Step 1 then takes its requirements from the backlog.
+**Milestone 2+ starts at step 0**, not step 1. Step 1 then takes its requirements from the backlog.

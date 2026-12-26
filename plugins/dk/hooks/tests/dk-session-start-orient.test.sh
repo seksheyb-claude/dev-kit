@@ -224,6 +224,19 @@ echo '# Project vault' > "$D/wiki/index.md"
 run_hook "$D" clear
 ok "9f. an index-only vault still emits no query nudge" "$(lacks 'vault-query')"
 
+# --- 9b. Merged commands keep their row in the step→types table; removed names have none ---------
+types_for() {
+  D="$(fixture "types-$(printf '%s' "$1" | tr ':' '-')")"; with_vault "$D"
+  printf 'stage: 5\nmilestone: v2\nphase: 03\nnext: "run /dk:%s"\n' "$1" > "$D/.dk-state"
+  run_hook "$D" clear
+}
+for step in discover:phase requirements:specify requirements:market close:milestone; do
+  types_for "$step"; ok "9g. $step gets a query nudge" "$(has 'vault-query')"
+done
+for step in discover:map requirements:brainstorm close:retro; do
+  types_for "$step"; ok "9h. removed $step gets none" "$(lacks 'vault-query')"
+done
+
 # --- 10. What the backstop listed is not asked for again by the drain in the same session ------
 D="$(fixture asked)"
 printf 'stage: 7\n' > "$D/.dk-state"

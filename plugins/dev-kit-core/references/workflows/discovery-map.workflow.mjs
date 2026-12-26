@@ -1,15 +1,17 @@
 /**
  * discovery-map — Discovery wave 1, sized by the phase's risk level.
  *
- * Invoked by `plugins/dk/commands/discover/map.md`. The caller passes the level; this script maps
- * it to a fixed roster:
+ * Invoked by `plugins/dk/commands/discover/phase.md`, which then runs wave 2 in the same step. The
+ * caller passes the level:
  *
- *   normal  2 agents: one `codebase-mapper` (one focus) and the `phase-researcher`
- *   high    6 agents: four `codebase-mapper`s (tech/arch/quality/concerns), the
+ *   normal  what this phase needs: the `phase-researcher` when it needs outside knowledge, and
+ *           `codebase-mapper`s when the repo is large and this part is unmapped. The caller says
+ *           which, through `research` and `mapperFoci`
+ *   high    the fixed set of 6: four `codebase-mapper`s (tech/arch/quality/concerns), the
  *           `assumptions-analyzer`, and the `phase-researcher`
  *
- * `small` skips discovery, so it never reaches this script and is rejected. Re-running one
- * dropped unit is an inline Agent call.
+ * `small` skips discovery, so it never reaches this script and is rejected. A single unit, whether
+ * a normal phase needs only one or one dropped unit is re-run, is an inline Agent call.
  *
  * -----------------------------------------------------------------------------
  * args contract
@@ -20,12 +22,14 @@
  *   risk              string   "normal" | "high". Selects the roster. Absent means "high": a
  *                               caller that forgets it gets the full set, never a silently
  *                               reduced one.
- *   mapperFocus       string   optional, `normal` only. The one focus to map: "tech" | "arch" |
- *                               "quality" | "concerns". Default "arch", which answers where new
- *                               code belongs.
+ *   mapperFoci        string[] `normal` only, default []. The focuses to map, from "tech",
+ *                               "arch", "quality" and "concerns". "arch" answers where new code
+ *                               belongs. Ignored on `high`, which always maps all four.
+ *   research          boolean  `normal` only, default true. False leaves the phase-researcher out.
+ *                               Ignored on `high`, which always runs it.
  *   calibrationTier   string   REQUIRED. One of assumptions-analyzer's/phase-researcher's tiers
  *                               ("full_maturity" | "standard" | "minimal_decisive"). The CALLER
- *                               (`commands/discover/map.md`) is the one that reads CLAUDE.md's
+ *                               (`commands/discover/phase.md`) is the one that reads CLAUDE.md's
  *                               Discovery Calibration section and defaults a missing/blank
  *                               section to "standard" — that defaulting rule lives in the
  *                               command, not here. This script passes whatever string it is
@@ -51,11 +55,11 @@
  *                               (whole-repo scan).
  *
  * -----------------------------------------------------------------------------
- * DESIGN RATIONALE — why the roster is a function of `risk`, not a data-driven list
+ * DESIGN RATIONALE — why `high` has a fixed roster
  * -----------------------------------------------------------------------------
- * The caller picks a level, not a list of agents. Taking the units themselves as data would let a
- * caller drop a focus area by accident and still call it discovery. With a level, everything left
- * out is left out by rule, and `notDispatched` names it.
+ * On `high` the caller cannot drop a unit, by accident or otherwise: `mapperFoci` and `research` are
+ * ignored. On `normal` the caller sizes the wave to the phase, and `notDispatched` names every unit
+ * that was left out, so a smaller wave is always visible.
  *
  * STRUCTURAL ISOLATION (the phase-researcher / codebase-map problem). The codebase-mapper
  * agents in THIS SAME WAVE are rewriting `docs/global/codebase/{STACK,ARCHITECTURE,...}.md` —
@@ -72,13 +76,13 @@
  *
  * `grayAreasOpen` in the phase-researcher's returned schema (below) is not cosmetic: it is the
  * exact list Discovery wave 2 (`discovery-research.workflow.mjs`, dispatched by
- * `commands/discover/research.md`) needs to fan its advisor-researchers out over, one per gray
+ * the same `commands/discover/phase.md`) needs to fan its advisor-researchers out over, one per gray
  * area. The caller passes `research.grayAreasOpen` from this script's return straight into that
  * wave's args — this script's return shape is that handoff's input contract, not just a report.
  *
- * ZERO JUDGMENT LIVES HERE. The risk level, the calibration-tier default, the
+ * ZERO JUDGMENT LIVES HERE. The risk level, what a normal phase needs, the calibration-tier default, the
  * roadmap path, and the phase description are all decided by the CALLER
- * (`commands/discover/map.md`, which reads CLAUDE.md's Discovery Calibration section). Folding
+ * (`commands/discover/phase.md`, which reads CLAUDE.md's Discovery Calibration section). Folding
  * the assumptions and the phase-relevant map findings into the phase's CONTEXT.md is also the
  * caller's job — explicitly, per its own routing note — never this script's. This script only
  * dispatches that level's roster, classifies what came back, and returns a worklist.
@@ -99,7 +103,7 @@
  * is no per-run override arg for this, because the agent types are fixed.
  *
  * Returns: { phase, risk, mappers, assumptions, research, notDispatched, missingUnits } — see the
- * bottom of this file. A `null` `assumptions` or `research` was either never rostered at this risk
+ * bottom of this file. A `null` `assumptions` or `research` was either not asked for at this risk
  * level (named in `notDispatched`, not a gap) or dropped (named in `missingUnits`, COVERAGE GAP
  * logged); `mappers` only ever contains units that actually returned.
  *
@@ -115,11 +119,11 @@
 export const meta = {
   name: "discovery-map",
   description:
-    "Discovery wave 1, sized by phase risk: normal runs one codebase-mapper and the phase-researcher; high runs four codebase-mappers (tech/arch/quality/concerns), the assumptions-analyzer, and the phase-researcher. One parallel fan-out; the fold stays with the caller.",
+    "Discovery wave 1, sized by phase risk: normal runs the phase-researcher and the codebase-mappers the caller asks for; high runs four codebase-mappers (tech/arch/quality/concerns), the assumptions-analyzer, and the phase-researcher. One parallel fan-out; the fold stays with the caller.",
   whenToUse:
-    "Phase risk is normal or high. A small phase skips discovery. Route a single unit inline only to re-run one dropped unit after a prior run.",
+    "Phase risk is high, or normal with 2 or more units to run. A small phase skips discovery. A single unit is an inline Agent call.",
   phases: [
-    { title: "Discovery fan-out", detail: "normal: 1 mapper + phase-researcher; high: 4 mappers + assumptions-analyzer + phase-researcher" },
+    { title: "Discovery fan-out", detail: "normal: the units the caller asks for; high: 4 mappers + assumptions-analyzer + phase-researcher" },
   ],
 };
 
@@ -206,7 +210,7 @@ const RESEARCH_SCHEMA = {
 };
 
 // Eager arg validation — throw with actionable messages BEFORE any phase()/dispatch.
-const { phase: phaseId, risk = "high", mapperFocus = "arch", calibrationTier, roadmapPath, phaseDescription, milestone, scopePaths } = args;
+const { phase: phaseId, risk = "high", mapperFoci = [], research: wantResearch = true, calibrationTier, roadmapPath, phaseDescription, milestone, scopePaths } = args;
 
 if (!phaseId) throw new Error("discovery-map workflow: `phase` arg is required (phase number/id, e.g. \"03\").");
 if (risk !== "normal" && risk !== "high") {
@@ -215,14 +219,25 @@ if (risk !== "normal" && risk !== "high") {
       "skips discovery and never dispatches this script.",
   );
 }
-if (risk === "normal" && !FOCI.includes(mapperFocus)) {
-  throw new Error(
-    `discovery-map workflow: \`mapperFocus\` must be one of ${FOCI.join(", ")}, got ${JSON.stringify(mapperFocus)}.`,
-  );
+if (risk === "normal") {
+  if (!Array.isArray(mapperFoci) || mapperFoci.some((f) => !FOCI.includes(f)) || new Set(mapperFoci).size !== mapperFoci.length) {
+    throw new Error(
+      `discovery-map workflow: \`mapperFoci\` must be an array of distinct focuses from ${FOCI.join(", ")}, got ${JSON.stringify(mapperFoci)}.`,
+    );
+  }
+  if (typeof wantResearch !== "boolean") {
+    throw new Error(`discovery-map workflow: \`research\` must be true or false, got ${JSON.stringify(wantResearch)}.`);
+  }
+  if (mapperFoci.length + (wantResearch ? 1 : 0) < 2) {
+    throw new Error(
+      "discovery-map workflow: a normal phase asked for fewer than 2 units. Dispatch a single unit as a plain " +
+        "inline Agent call, and run nothing when the phase needs none.",
+    );
+  }
 }
 if (!calibrationTier) {
   throw new Error(
-    "discovery-map workflow: `calibrationTier` arg is required. The caller (commands/discover/map.md) " +
+    "discovery-map workflow: `calibrationTier` arg is required. The caller (commands/discover/phase.md) " +
       "reads CLAUDE.md's Discovery Calibration section and defaults to \"standard\" when that section is " +
       "missing or blank — this script never guesses a default itself.",
   );
@@ -232,13 +247,14 @@ if (!phaseDescription) {
   throw new Error("discovery-map workflow: `phaseDescription` arg is required (the phase's description/goal text).");
 }
 const scopePathList = Array.isArray(scopePaths) ? scopePaths : [];
-const foci = risk === "high" ? FOCI : [mapperFocus];
+const foci = risk === "high" ? FOCI : mapperFoci;
+const withResearch = risk === "high" || wantResearch;
 
 // Inputs only — codebase-mapper.md owns the exploration procedure and document templates.
 function buildMapperPrompt(focus) {
   const lines = [
     foci.length > 1
-      ? "You are one of four codebase-mapper agents dispatched in parallel this wave, each with a " +
+      ? `You are one of ${foci.length} codebase-mapper agents dispatched in parallel this wave, each with a ` +
         "different focus. Cover ONLY your own focus area — do not write another focus area's documents."
       : "You are the only codebase-mapper this wave. Cover ONLY your own focus area and leave the other " +
         "focus areas' documents as they are.",
@@ -324,18 +340,22 @@ const units = [
         },
       ]
     : []),
-  {
-    kind: "research",
-    label: "phase-researcher",
-    dispatch: () =>
-      agent(
-        buildResearcherPrompt(roadmapPath, phaseDescription),
-        buildOpts("phase-researcher", AGENT_TYPES.research, RESEARCH_SCHEMA),
-      ),
-  },
+  ...(withResearch
+    ? [
+        {
+          kind: "research",
+          label: "phase-researcher",
+          dispatch: () =>
+            agent(
+              buildResearcherPrompt(roadmapPath, phaseDescription),
+              buildOpts("phase-researcher", AGENT_TYPES.research, RESEARCH_SCHEMA),
+            ),
+        },
+      ]
+    : []),
 ];
 
-// Units the full set has and this level does not. Reported apart from missingUnits: a unit nobody
+// Units the full set has and this run does not. Reported apart from missingUnits: a unit nobody
 // dispatched is not a coverage gap.
 const notDispatched = [...FOCI.map((f) => `mapper:${f}`), "assumptions-analyzer", "phase-researcher"].filter(
   (label) => !units.some((u) => u.label === label),
@@ -396,11 +416,11 @@ if (missingUnits.length === units.length) {
 
 log(
   `discovery-map: ${units.length - missingUnits.length}/${units.length} units returned ` +
-    `(${mappers.length} mapper(s), assumptions ${assumptions ? "ok" : risk === "high" ? "MISSING" : "not dispatched"}, research ${research ? "ok" : "MISSING"}). ` +
+    `(${mappers.length} mapper(s), assumptions ${assumptions ? "ok" : risk === "high" ? "MISSING" : "not dispatched"}, research ${research ? "ok" : withResearch ? "MISSING" : "not dispatched"}). ` +
     "Folding the assumptions and phase-relevant map findings into the phase's CONTEXT.md is the caller's job, not this script's.",
 );
 
-// Returned to the caller (commands/discover/map.md), which folds the assumptions and the
+// Returned to the caller (commands/discover/phase.md), which folds the assumptions and the
 // phase-relevant map findings into the phase's CONTEXT.md itself — this script never does that
 // fold. `research.grayAreasOpen`, when present, is Discovery wave 2's direct input.
 return {
@@ -412,9 +432,10 @@ return {
   // null means dropped (see the COVERAGE GAP log above) or, at normal risk, not dispatched (see
   // `notDispatched`) — never "assumptions: none found".
   assumptions,
-  // null means dropped; `research.grayAreasOpen` feeds discovery-research's args directly.
+  // null means dropped or, at normal risk, not dispatched (see `notDispatched`).
+  // `research.grayAreasOpen` feeds discovery-research's args directly.
   research,
-  // Units this risk level leaves out by design. Not a gap and not a re-dispatch worklist.
+  // Units left out by design. Not a gap and not a re-dispatch worklist.
   notDispatched,
   // Every unit label that returned nothing this run — the caller's re-dispatch worklist.
   missingUnits,

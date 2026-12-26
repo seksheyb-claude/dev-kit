@@ -1,13 +1,13 @@
 ---
-description: Establish the design system — runs once ever, not per phase.
-argument-hint: "[product]"
+description: Establish the design system — runs once ever, not per phase. Pass a design system id to bind one.
+argument-hint: "[product | uuid]"
 gate: auto
 precondition: "! test -f docs/global/design/DESIGN.md"
 asks: "Does this project have UI, and no design system yet?"
 ---
-Runs **once ever**, not per phase.
+If the spec has no UI, end with `skipped: no UI`.
 
-Use the design-consultation skill for <product>. Ask for "Variant
-shotgun" mode if you want competing directions compared first — this is the only place in the
-pipeline that choice is still open. If it binds a system, go on to design-html for the reference
-implementation; if it hands me a system-creation prompt instead, stop there.
+Use the design-consultation skill for $ARGUMENTS: a product, or the id of a design system to bind.
+Offer me "Variant shotgun" mode, which compares competing directions; this is the only step where
+that choice is open. If it binds a system, use design-html for the reference implementation. If it
+gives me a system-creation prompt, stop there; I will run this again with the id.

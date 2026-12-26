@@ -3,7 +3,8 @@
  * barrier that writes and commits SUMMARY.md, then the roadmapper that splits the milestone
  * into phases.
  *
- * Invoked by `commands/roadmap/build.md` (`/dk:roadmap:build`). The axis roster is fixed at
+ * Invoked by `commands/roadmap/build.md` (`/dk:roadmap:build`) only for a new product, a new domain
+ * or an unproven technology; otherwise the roadmapper runs alone. The axis roster is fixed at
  * 4 by `agents/project-researcher.md`'s own axis table (stack, features, architecture,
  * pitfalls), so a full run always has 2+ dispatchable units and always routes to this
  * Workflow — see the routing edit in `build.md`. A single-axis re-run (retrying one failed
@@ -94,7 +95,7 @@ export const meta = {
   description:
     "Four-axis ecosystem research fan-out, a research-synthesizer barrier that writes and commits SUMMARY.md, then the roadmapper splitting the milestone into phases.",
   whenToUse:
-    "Called by /dk:roadmap:build. The axis roster is fixed at 4, so this always routes to the Workflow; inline only when re-running a single failed axis.",
+    "Called by /dk:roadmap:build for a new product, a new domain or an unproven technology. Otherwise the roadmapper runs alone as an inline Agent call, as does the re-run of a single failed axis.",
   phases: [
     { title: "Axis fan-out", detail: "one project-researcher per selected axis, in parallel" },
     { title: "Synthesize", detail: "research-synthesizer reads every axis file, writes and commits SUMMARY.md" },

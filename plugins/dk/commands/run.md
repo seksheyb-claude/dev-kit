@@ -14,20 +14,20 @@ closed key set, ≤15 lines, overwritten never appended. Follow it exactly; do n
 **Resolve the next step's gate from its command frontmatter, never from RUNBOOK prose:**
 
 - `gate: always` — run it.
-- `gate: auto` — evaluate `precondition:` as a shell test in the repo root, with `<M>` and `<NN>`
-  replaced by the current milestone and phase. True runs, false skips. If the command has no `precondition:`, or it cannot be evaluated, treat it as `gate: operator` and
-  use its `asks:`; never guess a predicate you could not check.
+- `gate: auto` — run `precondition:` as a shell test in the repo root, with `<M>` and `<NN>`
+  replaced by the current milestone and phase. Exit `0` runs the step and `1` skips it. Any other
+  exit, or no `precondition:`, means it could not be evaluated: treat the step as `gate: operator`
+  and use its `asks:`. A milestone option with no answer in `OPTIONS.md` exits `2` for this reason,
+  so it is asked, never skipped.
 - `gate: verdict` — run only if `on:` matches the last recorded verdict in `.dk-state`.
 - `gate: operator` — see mode table below.
 - A skip is a decided result, not a missing one. When a false precondition, or the command's own
-  risk judgment, skips a step, note `skipped` and the reason in the journal and go on, blocking gate
+  judgment, skips a step, note `skipped` and the reason in the journal and go on, blocking gate
   or not: a `small` phase builds without a plan gate, so do not look for `gate_passed`. Leave
   `verdict:` as the last command that ran, because later `on:` conditions read it. A blocking gate
   that ran and returned no verdict has not been skipped and has not passed.
 - `blocking: true` — a REVISE/BLOCKER/UNSOUND/`gate_passed: false`/`human_needed` verdict, or a P0/P1
   still open after review round 3, halts the walk in every mode, including sleep. Report and stop.
-- `exclusive-with:` — the two are mutually exclusive; once one has run, skip the other for this
-  milestone.
 
 **Mode governs stop-frequency, nothing else:**
 

@@ -125,7 +125,7 @@ else
   # keys are the `foo:` lines inside the contract's fenced schema block
   allowed=$(awk '/^```$/{f=!f; next} f' "$CONTRACT" | grep -oE '^#? *[a-z_]+:' | tr -d '# :' | sort -u)
   # frontmatter keys are not state keys — run.md necessarily names them when explaining gates
-  frontmatter=$(printf '%s\n' gate precondition on asks blocking description argument-hint exclusive-with)
+  frontmatter=$(printf '%s\n' gate precondition on asks blocking description argument-hint)
   for c in run status; do
     f="$CMDS/$c.md"
     used=$(grep -oE '`[a-z_-]+:`' "$f" | tr -d '`:' | sort -u)
@@ -137,6 +137,37 @@ else
   done
 fi
 [ $g6 -eq 0 ] && note "ok"
+
+# ---------------------------------------------------------------------------
+# Guard 7 — milestone options fail toward asking. A command whose precondition reads OPTIONS.md must
+# run on `on` (exit 0), skip on `off` (exit 1), and exit with anything else when the line or the file
+# is missing, because /dk:run asks the operator on any exit other than 0 and 1.
+# ---------------------------------------------------------------------------
+echo "Guard 7: milestone options"
+g7=0
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+mkdir -p "$T/docs/milestones/v1"; opts="$T/docs/milestones/v1/OPTIONS.md"
+while read -r f; do
+  key=$(basename "$f" .md)
+  pre=$(sed -n 's/^precondition: *//p' "$f" | head -1 | sed 's/<M>/v1/g; s/<NN>/01/g')
+  case "$pre" in *OPTIONS.md*) ;; *) continue ;; esac
+  case "$pre" in \"*\") pre=${pre#\"}; pre=${pre%\"}; pre=$(sed 's/\\"/"/g; s/\\\\/\\/g' <<<"$pre") ;; esac  # YAML quoting
+  for want in "on 0" "off 1" "line ask" "file ask"; do
+    rm -f "$opts"
+    case "${want% *}" in
+      on|off) printf 'graph: on\n%s: %s\n' "$key" "${want% *}" >"$opts" ;;
+      line)   printf 'graph: on\n' >"$opts" ;;
+    esac
+    (cd "$T" && bash -c "$pre") >/dev/null 2>&1; rc=$?
+    case "${want#* }:$rc" in 0:0|1:1) continue ;; ask:0|ask:1) ;; ask:*) continue ;; esac
+    bad "${f#$ROOT/}: option case '${want% *}' exits $rc, expected ${want#* }"; g7=1
+  done
+done < <(step_commands)
+for key in market premortem; do
+  grep -q '^precondition:.*OPTIONS.md' "$CMDS/requirements/$key.md" \
+    || { bad "commands/requirements/$key.md no longer reads its milestone option"; g7=1; }
+done
+[ $g7 -eq 0 ] && note "ok"
 
 echo
 if [ $fail -eq 0 ]; then echo "pipeline-command-guards: PASS ($(step_commands | wc -l) step commands)"; else echo "pipeline-command-guards: FAIL"; fi

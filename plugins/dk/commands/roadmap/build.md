@@ -1,19 +1,16 @@
 ---
-description: Four-axis ecosystem research, synthesis, then split the milestone into phases.
+description: Split the milestone into phases with a risk level each, after ecosystem research when the ground is new.
 argument-hint: "[M]"
 gate: always
 ---
-Use the context-restore skill.
+Use the context-restore skill. Say in one line which case this is:
 
-| Axes to research | Route |
-|---|---|
-| **2 or more axes** | **Workflow script — mandatory.** `@references/workflows/roadmap-research.workflow.mjs` |
-| Exactly 1 axis (re-running one failed axis) | Plain inline `Agent` call — a Workflow for one agent is pure overhead |
+- **New product, new domain, or unproven technology:** run the Workflow. It researches four axes (stack, features, architecture, pitfalls), synthesises them, then runs the roadmapper. Re-run a single failed axis as an inline `Agent` call.
+- **Anything else:** one inline `Agent` call to the roadmapper for milestone <M>. It needs no research summary.
 
-**Model routing (mandatory, before dispatch).** Per references/model-routing.md § The routing step: build one descriptor per agent role — `project-researcher`, `research-synthesizer`, `roadmapper` — surface "workflow", profile research, signals declared per that doc's profile tables; write them keyed by role to a temp JSON; run `model-route.mjs --caller roadmap:build --batch <file>`; forward the output verbatim as `args.routing` on the Workflow call. "inherit" is a router decision — never skip the step to get it.
-
+Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 ```
-Workflow({ scriptPath: "<dev-kit-core>/references/workflows/roadmap-research.workflow.mjs",
-  args: { milestone: "<M>", context: "<project context + open questions>" } }) // axes optional, default all four
+Workflow({ scriptPath: "<dev-kit-core>/references/workflows/roadmap-research.workflow.mjs",   // `dev-kit-core-root` prints <dev-kit-core>
+  args: { milestone: "<M>", context: "<project context + open questions>", routing } })   // optional: axes, default all four; routing, only for agents that differ from their default
 ```
-`scriptPath` needs a real filesystem path — run the bare command `dev-kit-core-root` and substitute its output for `<dev-kit-core>`. A dead run resumes via `Workflow({ scriptPath, resumeFromRunId: "<runId>" })`.
+Resume a dead run with `Workflow({ scriptPath, resumeFromRunId: "<runId>" })`.

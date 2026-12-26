@@ -169,10 +169,10 @@ Used by `dk-session-start-orient.sh` to scope its query nudge. Parse the command
 | `arch:design`, `arch:gate` | 1, 3 |
 | `plan:write`, `plan:review`, `plan:gate` | 1, 3 |
 | `debug:run` | 2, 3 |
-| `discover:research`, `discover:map` | 4 |
-| `requirements:brainstorm`, `requirements:specify`, `requirements:market` | 4, 5 |
+| `discover:phase` | 4 |
+| `requirements:specify`, `requirements:market` | 4, 5 |
 | `review:cycle`, `review:once` | 6 |
-| `close:retro`, `close:milestone` | 1, 2, 3, 4, 5, 6 |
+| `close:milestone` | 1, 2, 3, 4, 5, 6 |
 | anything else | *(none — stay silent)* |
 
 ## The read path

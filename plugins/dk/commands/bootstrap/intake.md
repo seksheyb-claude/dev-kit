@@ -1,22 +1,17 @@
 ---
-description: Recover SDD and ADRs from undocumented code, and ingest ADRs/PRDs/specs that sit outside the canonical locations.
+description: Adopt existing code or documents, once per repo — recover the SDD, ADRs and requirements, index the code, and take the security baseline.
 argument-hint: "[M]"
 gate: auto
-precondition: "(git ls-files | grep -qv '^docs/' && ! test -d docs/global/architecture) || (git ls-files '*.md' | grep -qiE '(adr|prd|spec)' | grep -qv '^docs/')"
+precondition: "(git ls-files | grep -qvE '^(docs|wiki|[.]claude|[.]github)/|^[^/]*[.](md|txt)$|^[.][^/]*$|^LICENSE$' && ! test -d docs/global/architecture) || (! test -f docs/state/intel/SYNTHESIS.md && git ls-files '*.md' | grep -iE '(adr|prd|spec)' | grep -qvE '^(docs/(global|milestones|state)|[.]claude|wiki)/')"
 asks: "Does this repo have undocumented existing code, ADRs/PRDs/specs outside the canonical locations, or both?"
 ---
-Two independent recoveries. Run only the halves whose own condition holds; when both hold, run them concurrently — they touch different files (recovered requirements vs classified doc intel).
+Run the halves that apply, concurrently when both do. Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 
-**Code half.** Enable the dev-kit-backend plugin **first** — step 2 is too late. Then the spec-miner
-skill, then gate-reverse-engineer to promote what it mined, then legacy-modernizer against that
-recovered picture, recording its migration-strategy choice as an ADR. Assessment and plan only:
-step 8 builds it.
+**Code.** Enable the dev-kit-backend plugin first; step 2 is too late. Then the spec-miner skill, gate-reverse-engineer to promote what it mined, and legacy-modernizer on that recovered picture, recording its migration strategy as an ADR. Assess and plan only; step 8 builds.
 
-**Docs half.** 2 or more documents is the doc-ingest Workflow, mandatory; exactly 1 is a plain inline pair of
-Agent calls — one doc-classifier, then one doc-synthesizer next turn.
-
-**Model routing (mandatory, before dispatch).** Per references/model-routing.md § The routing step: build one descriptor per agent role — `doc-classifier` at profile research, `doc-synthesizer` at profile writing — surface "workflow", signals declared per that doc's profile tables; write them keyed by role to a temp JSON; run `model-route.mjs --caller bootstrap:intake --batch <file>`; forward the output verbatim as `args.routing` on the Workflow call. "inherit" is a router decision — never skip the step to get it.
+**Documents.** With 2 or more, run the Workflow. With one, dispatch doc-classifier inline, then doc-synthesizer.
 ```
-Workflow({ scriptPath: "<dev-kit-core>/references/workflows/doc-ingest.workflow.mjs",   // real fs path: run the bare command dev-kit-core-root
-  args: { docs: [{ path }] } })   // required, 2+; outputDir/intelDir/mode optional overrides
+Workflow({ scriptPath: "<dev-kit-core>/references/workflows/doc-ingest.workflow.mjs",   // `dev-kit-core-root` prints <dev-kit-core>
+  args: { docs: [{ path }], routing } })   // docs: 2+; optional: outputDir, intelDir, mode, and routing for agents that differ from their default
 ```
+**Then, one at a time, if the repo has code:** the graphify skill when `graph` is `on` or `compare` in the milestone's OPTIONS.md; if it fails, note it and carry on. Then the cso skill with no flags, the full audit, unless this repo already has one.

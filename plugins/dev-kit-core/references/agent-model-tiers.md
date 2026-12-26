@@ -30,7 +30,7 @@ release approved) is not cheaply caught downstream.
 | Floor | Agents |
 |---|---|
 | `high` | `security-auditor`, `penetration-tester` |
-| `medium` | `code-review-gate`, `compliance-auditor`, `gate-automation`, `gate-plan-review`, `gate-reverse-engineer`, `ui-checker`, `verifier`, `integration-checker`, `nyquist-auditor`, `design-reviewer`, `ui-auditor`, `eval-auditor`, `plan-reviewer` |
+| `medium` | `code-review-gate`, `compliance-auditor`, `gate-automation`, `gate-plan-review`, `gate-reverse-engineer`, `ui-checker`, `verifier`, `design-reviewer`, `ui-auditor`, `eval-auditor`, `plan-reviewer` |
 
 `plugins/dk/scripts/tests/agents-config-consistency.test.sh` guards this list against the
 config, and fails on any model pin in either place. Change the config and this table

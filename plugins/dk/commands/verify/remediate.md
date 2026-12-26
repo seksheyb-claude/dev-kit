@@ -1,18 +1,14 @@
 ---
-description: Scoped rebuild for convergence tasks and gaps, then re-verify until passed or human_needed.
+description: Build the gaps verification found, then verify again until passed or human_needed.
 gate: verdict
-on: "verify:phase's converge appended convergence tasks, its goal verification returned gaps_found, its eval audit returned a BLOCKER, or its integration check ESCALATED an item"
+on: "verify:phase's verification returned gaps_found, its eval audit returned a BLOCKER, or I reported a verify:human item as failed"
 ---
-Go back to step 8 and run sprint-execution again, scoped to exactly this and nothing else:
-the convergence tasks `verify:phase`'s converge appended, every gap its goal verification listed,
-and any eval-auditor BLOCKER its wave returned.
-Take **keep** at the finishing-a-development-branch menu again.
+If any gap in the verification report has `cycles: 2` or more, stop and bring those gaps to me. Do the same for an eval BLOCKER still open after two cycles.
 
-**Model routing (mandatory, before each dispatch).** Per references/model-routing.md § The routing step (Surface A): build a descriptor for the agent role — `verifier`, profile review — with `surface: "agent"`, signals declared per that doc's profile tables; run `model-route.mjs --caller verify:remediate --json`, feeding the descriptor on stdin; pass the returned `model` on the `Agent` call unless it is `"inherit"`; pass `effortParam` as the call's `effort`, or if it is `null` put the matching effort prompt block (§6) in the agent's prompt. Then re-run /dev-kit-core:verify on
-the same goal.
+The verifier wrote a gap plan beside the phase's other plans, with one `<task>` per gap or shared cause. Add a task in the same format for each eval BLOCKER and each human item I reported as failed; if there is no gap plan, create one at the next free plan number. Commit the report and the plan first, because build worktrees only see committed files.
 
-Only if this pass landed an eval BLOCKER, repeat the same routing step for the `eval-auditor` role — profile review — and re-run the eval-auditor over the same phase
-after it — a remediated eval dimension that was never re-audited still stands at BLOCKER.
-Each of those is one unit at its own dispatch point, so both stay plain inline `Agent` calls.
-Repeat until verify comes back `passed` or `human_needed`.
-If the same gaps survive two cycles, stop and escalate to me.
+Run the sprint-execution skill on that plan and nothing else, and take **keep** at the finishing-a-development-branch menu. Then dispatch `verifier` again for the phase as an inline `Agent` call, and `eval-auditor` after it if an eval BLOCKER was built.
+
+**Model routing (before each dispatch).** Per references/model-routing.md § The routing step (Surface A), profile review: run `model-route.mjs --caller verify:remediate --json`; pass the returned `model` unless it is `"inherit"`, and `effortParam` as `effort`, or the matching effort prompt block if it is `null`.
+
+Repeat until the verdict is `passed` or `human_needed` and no eval BLOCKER is open.

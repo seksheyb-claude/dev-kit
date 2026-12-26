@@ -53,7 +53,7 @@ check "no agents.* entry carries a model key" \
 # ---------------------------------------------------------------------------
 
 HIGH_FLOOR="security-auditor penetration-tester"
-MEDIUM_FLOOR="code-review-gate compliance-auditor gate-automation gate-plan-review gate-reverse-engineer ui-checker verifier integration-checker nyquist-auditor design-reviewer ui-auditor eval-auditor plan-reviewer"
+MEDIUM_FLOOR="code-review-gate compliance-auditor gate-automation gate-plan-review gate-reverse-engineer ui-checker verifier design-reviewer ui-auditor eval-auditor plan-reviewer"
 
 ND_FAILURES=""
 check_floor() {  # check_floor <agent> <want>

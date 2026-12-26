@@ -8,11 +8,9 @@
 # no schema slot, a caveat/skip/indeterminate outcome that can vanish or get
 # folded into a clean/determinate result).
 #
-# Checks 1-3 cover the original three (doc-verifier / nyquist-auditor /
-# integration-checker); each has since been extended with additional assertions
-# for further Q5 fixes to the same file. Checks 4+ cover the rest of the
-# per-asset sweep, one check per asset (entries for the same asset are folded
-# into a single check block).
+# Check 1 covers doc-verifier. Checks 2, 3, 7 and 37 cover the verifier agent, which
+# took over the test-coverage, integration and spec-coverage passes. The other checks
+# cover the rest of the per-asset sweep, one check per asset.
 #
 # This repo has no CI and no test harness (it is a markdown prompt-asset repo,
 # with one small exception — plan-review.workflow.mjs, exercised with a real
@@ -76,122 +74,53 @@ else
 fi
 
 echo
-echo "== Check 2: nyquist-auditor represents a caveated pass AND a justified SKIP, not just bare green =="
-NA_FILE="plugins/dev-kit-core/agents/nyquist-auditor.md"
-if [ ! -f "$NA_FILE" ]; then
-  echo "FAIL: $NA_FILE not found"
+echo "== Check 2: a missing or failing test is a gap, and cannot be lost between gaps, validation_gaps and the verdict =="
+VER_FILE="plugins/dev-kit-core/agents/verifier.md"
+if [ ! -f "$VER_FILE" ]; then
+  echo "FAIL: $VER_FILE not found"
   fail=1
 else
-  na_fail=0
-
-  # The classification step must name a caveated pass as its own WARNING-tier
-  # outcome, distinct from a clean pass.
-  grep -qi "Caveated pass (WARNING)" "$NA_FILE" || {
-    echo "FAIL: no 'Caveated pass (WARNING)' classification found"; na_fail=1; }
-
-  # The per-gap schema needs an actual field to land in: a caveat string that
-  # can be non-null, not just a bare status.
-  grep -q 'caveat: null | "{' "$NA_FILE" || {
-    echo "FAIL: resolved-gap schema has no 'caveat: null | \"{...}\"' field"; na_fail=1; }
-
-  # A caveated pass must be wired all the way to the report, not just
-  # classified and dropped: the structured returns need a dedicated Caveats
-  # section (checked in both GAPS FILLED and PARTIAL formats).
-  caveats_sections="$(grep -c "^### Caveats" "$NA_FILE")"
-  if [ "$caveats_sections" -lt 2 ]; then
-    echo "FAIL: expected a '### Caveats' section in both GAPS FILLED and PARTIAL formats, found $caveats_sections"
-    na_fail=1
-  fi
-
-  # Regression signature of the original bug: the run_and_verify step recorded
-  # any pass unconditionally ("If passes: record success") with no
-  # classification step at all — i.e. a pass is recorded without ever being
-  # run through the clean-vs-caveated split.
-  if grep -qE 'If passes: record success' "$NA_FILE"; then
-    echo "FAIL: run_and_verify still records a pass unconditionally, in the exact shape of the pre-fix bug"
-    na_fail=1
-  fi
-
-  # success_criteria must hold the line so a future edit can't quietly drop
-  # the wiring while leaving the schema field behind.
-  grep -qi "never folded silently into a plain green" "$NA_FILE" || {
-    echo "FAIL: success_criteria no longer forbids folding a caveat silently into a plain green"; na_fail=1; }
-
-  # --- extension: SKIP needs the same real-field treatment as the caveat did.
-  # Regression signature of the original bug: only BLOCKER/WARNING-shaped
-  # bullets exist in the classification list, SKIP mentioned only in the
-  # three-way-taxonomy sentence with no bullet of its own. ---
-  grep -qE '^\s*-\s+\*\*SKIP\*\*' "$NA_FILE" || {
-    echo "FAIL: no SKIP classification bullet in <adversarial_stance>'s finding-classification list"; na_fail=1; }
-  grep -q 'Skipped gaps:' "$NA_FILE" || {
-    echo "FAIL: no 'Skipped gaps:' schema line distinct from Resolved/Escalated gaps"; na_fail=1; }
-  skipped_headings="$(grep -c '^### Skipped' "$NA_FILE")"
-  if [ "$skipped_headings" -lt 1 ]; then
-    echo "FAIL: expected a '### Skipped' heading in structured_returns, found $skipped_headings"
-    na_fail=1
-  fi
-  grep -q '\*\*Skipped:\*\*' "$NA_FILE" || {
-    echo "FAIL: PARTIAL template's counts line has no '**Skipped:**' alongside Resolved/Escalated"; na_fail=1; }
-  grep -qi 'never dropped, and never folded silently into FILLED or ESCALATED' "$NA_FILE" || {
-    echo "FAIL: success_criteria no longer forbids folding a justified SKIP into FILLED/ESCALATED"; na_fail=1; }
-
-  if [ "$na_fail" -eq 0 ]; then
-    echo "PASS: nyquist-auditor's schema and report carry a caveat AND a justified SKIP, both distinct from a clean green"
+  vt_fail=0
+  ver_tests="$(grep -E '^\*\*5\. Tests' "$VER_FILE")"
+  grep -qi 'missing test is a gap' <<<"$ver_tests" || {
+    echo "FAIL: the Tests check no longer says a missing test is a gap"; vt_fail=1; }
+  grep -qi 'passes when you run it' <<<"$ver_tests" || {
+    echo "FAIL: the Tests check no longer requires the test to be run"; vt_fail=1; }
+  grep -qi 'something simpler does not count' <<<"$ver_tests" || {
+    echo "FAIL: a test of simpler behaviour would count as coverage"; vt_fail=1; }
+  for t in no_test_file test_fails no_automated_command; do
+    grep -q "$t" <<<"$ver_tests" || { echo "FAIL: gap_type '$t' is missing"; vt_fail=1; }
+  done
+  grep -q 'always write `validation_gaps`' "$VER_FILE" || {
+    echo "FAIL: an empty validation_gaps list could be omitted, so 'none' and 'not checked' would look the same"; vt_fail=1; }
+  if [ "$vt_fail" -eq 0 ]; then
+    echo "PASS: missing, failing and too-weak tests are gaps with a type and a field"
   else
     fail=1
   fi
 fi
 
 echo
-echo "== Check 3: integration-checker handles WARNING and UNVERIFIED, not just WIRED/BROKEN =="
-IC_FILE="plugins/dev-kit-core/agents/integration-checker.md"
-if [ ! -f "$IC_FILE" ]; then
-  echo "FAIL: $IC_FILE not found"
+echo "== Check 3: a connection that could not be settled is UNVERIFIED — neither a pass nor a gap =="
+if [ ! -f "$VER_FILE" ]; then
+  echo "FAIL: $VER_FILE not found"
   fail=1
 else
-  ic_fail=0
-
-  # The adversarial_stance enum must name a real middle tier (FRAGILE/WARNING)
-  # alongside the two extremes, not just WIRED/BROKEN.
-  grep -q "FRAGILE (WARNING" "$IC_FILE" || {
-    echo "FAIL: no FRAGILE (WARNING) tier declared in <adversarial_stance>"; ic_fail=1; }
-  grep -q "WIRED (verified end-to-end), FRAGILE (WARNING" "$IC_FILE" || {
-    echo "FAIL: connection resolution is not explicitly three-way (WIRED / FRAGILE / BROKEN)"; ic_fail=1; }
-
-  # The Requirements Integration Map's Status column — the field that
-  # actually reaches the per-requirement table row — must carry the same
-  # middle tier, not just the two extremes.
-  grep -q "WIRED / PARTIAL (WARNING) / UNWIRED (BLOCKER)" "$IC_FILE" || {
-    echo "FAIL: Requirements Integration Map Status column has no PARTIAL (WARNING) option"; ic_fail=1; }
-
-  # Every Detailed Findings entry must carry an explicit label per the
-  # <adversarial_stance> classification — this is what actually wires the
-  # tier into the evidence section rather than leaving it implicit.
-  grep -qi "there is no unlabelled finding" "$IC_FILE" || {
-    echo "FAIL: no rule requiring every Detailed Findings entry to carry an explicit label"; ic_fail=1; }
-
-  # --- extension: UNVERIFIED (the "the check itself could not be completed"
-  # tier, distinct from a clean WIRED/CONNECTED result and from BLOCKER) must
-  # be wired at every point a search-method false negative could otherwise
-  # silently collapse it. Regression = any ONE of these six locations
-  # dropping the literal string. ---
-  grep -qi "the check itself could not be completed" "$IC_FILE" || {
-    echo "FAIL: <adversarial_stance> no longer declares UNVERIFIED as its own classification"; ic_fail=1; }
-  grep -q 'report the export as \*\*UNVERIFIED\*\*, not ORPHANED' "$IC_FILE" || {
-    echo "FAIL: Step 2 export-usage guidance no longer routes an inconclusive export to UNVERIFIED"; ic_fail=1; }
-  grep -q '\[BLOCKER|WARNING|UNVERIFIED\]' "$IC_FILE" || {
-    echo "FAIL: no [BLOCKER|WARNING|UNVERIFIED] Detailed-Findings bullet template"; ic_fail=1; }
-  grep -q '\[BLOCKER|UNVERIFIED\]' "$IC_FILE" || {
-    echo "FAIL: no [BLOCKER|UNVERIFIED] Detailed-Findings bullet template"; ic_fail=1; }
-  grep -q '^#### Unverified Checks' "$IC_FILE" || {
-    echo "FAIL: no '#### Unverified Checks' section header"; ic_fail=1; }
-  grep -q 'WIRED / PARTIAL (WARNING) / UNWIRED (BLOCKER) / UNVERIFIED' "$IC_FILE" || {
-    echo "FAIL: Requirements Integration Map Status column has no UNVERIFIED option"; ic_fail=1; }
-  grep -qF '`[BLOCKER]`/`[WARNING]`/`[UNVERIFIED]` label per `<adversarial_stance>`' "$IC_FILE" || {
-    echo "FAIL: no success_criteria checkbox requiring the explicit BLOCKER/WARNING/UNVERIFIED label"; ic_fail=1; }
-
-  if [ "$ic_fail" -eq 0 ]; then
-    echo "PASS: integration-checker's schema carries WARNING- and UNVERIFIED-tier values distinct from WIRED/BROKEN"
+  vu_fail=0
+  unverified="$(grep -E 'item is UNVERIFIED' "$VER_FILE")"
+  grep -q 'human_verification' <<<"$unverified" || {
+    echo "FAIL: an UNVERIFIED item is no longer routed to human_verification"; vu_fail=1; }
+  grep -qi 'never a pass and never a gap' <<<"$unverified" || {
+    echo "FAIL: an UNVERIFIED item could be reported as a pass or as a gap"; vu_fail=1; }
+  grep -q 'WIRED, PARTIAL, NOT_WIRED or UNVERIFIED' "$VER_FILE" || {
+    echo "FAIL: the link statuses no longer have a middle tier and an UNVERIFIED tier"; vu_fail=1; }
+  grep -q '^### Cross-Phase Integration' "$VER_FILE" || {
+    echo "FAIL: the report has no Cross-Phase Integration section"; vu_fail=1; }
+  for want in 'actually called' 'have a consumer' 'check auth on the server'; do
+    grep -q "$want" "$VER_FILE" || { echo "FAIL: connection check lost: '$want'"; vu_fail=1; }
+  done
+  if [ "$vu_fail" -eq 0 ]; then
+    echo "PASS: connections keep PARTIAL and UNVERIFIED tiers, and the export, route and auth checks remain"
   else
     fail=1
   fi
@@ -277,49 +206,30 @@ else
 fi
 
 echo
-echo "== Check 7: converge's Step 7.3 task blocks carry a <severity> (group-ordered), and 'undetermined' survives as its own gap-type =="
-CV_FILE="plugins/dev-kit-core/skills/converge/SKILL.md"
-if [ ! -f "$CV_FILE" ]; then
-  echo "FAIL: $CV_FILE not found"
+echo "== Check 7: a verifier gap reaches the builder — required fields in the report, a <task> in the gap plan, and a loop limit =="
+if [ ! -f "$VER_FILE" ]; then
+  echo "FAIL: $VER_FILE not found"
   fail=1
 else
-  cv_fail=0
-  grep -q '<severity>{CRITICAL|HIGH|MEDIUM|LOW' "$CV_FILE" || {
-    echo "FAIL: appended <task type=\"auto\"> template has no <severity>{CRITICAL|HIGH|MEDIUM|LOW...} element"; cv_fail=1; }
-  grep -q 'carrying forward each finding.s Step 5 severity' "$CV_FILE" || {
-    echo "FAIL: Step 7.3 no longer states the <severity> tag carries forward the Step 5 tier"; cv_fail=1; }
-  step73_flat="$(awk '/^1\. Scan all existing/{f=1} f{print} f && /^```markdown/{exit}' "$CV_FILE" | tr '\n' ' ')"
-  grep -qE 'ordered[[:space:]]+CRITICAL/HIGH first' <<<"$step73_flat" || {
-    echo "FAIL: Step 7.3 no longer states group-level CRITICAL/HIGH-before-MEDIUM/LOW ordering"; cv_fail=1; }
-  # Negative check: the spec must NOT have been over-tightened into a strict
-  # full ordering (CRITICAL, then HIGH, then MEDIUM, then LOW) — that reading
-  # is stricter than Step 7.3's own text and would make a valid HIGH-before-
-  # CRITICAL (both ahead of any MEDIUM/LOW) output fail a guard that assumed
-  # intra-group order was specified.
-  if grep -qiE 'ordered CRITICAL, then HIGH, then MEDIUM, then LOW|CRITICAL first, HIGH second' "$CV_FILE"; then
-    echo "FAIL: ordering text has been tightened into a strict intra-group order Step 7.3 never specified"
-    cv_fail=1
-  fi
-
-  # --- extension: an intent-inventory item converge cannot conclusively
-  # assess via static inspection alone must surface as its own gap-type
-  # (undetermined), not be omitted as if satisfied — wired through Step 4's
-  # classification, Step 6's summary counts, and Step 7's <action> text
-  # reading as verification instructions, not implementation instructions. ---
-  grep -q '\*\*`undetermined`\*\*: static inspection cannot conclusively establish' "$CV_FILE" || {
-    echo "FAIL: Step 4 classification list no longer names 'undetermined' for a statically-unresolvable item"; cv_fail=1; }
-  grep -qi 'Never silently resolve this to "satisfied" by omission' "$CV_FILE" || {
-    echo "FAIL: no rule forbidding an undetermined item from silently resolving to satisfied by omission"; cv_fail=1; }
-  grep -q 'Findings by gap type (missing / partial / contradicts / unrequested / undetermined)' "$CV_FILE" || {
-    echo "FAIL: Step 6 In-Session Findings Summary no longer counts 'undetermined' among the gap types"; cv_fail=1; }
-  step7_action="$(awk '/<action>/{f=1} f{print} f && /<\/action>/{exit}' "$CV_FILE" | tr '\n' ' ')"
-  grep -qE 'For gap-type .undetermined., give\s+verification instructions instead' <<<"$step7_action" || {
-    echo "FAIL: the <action> template no longer routes gap-type undetermined to verification instructions"; cv_fail=1; }
-  grep -qiE 'not\s+implementation instructions' <<<"$step7_action" || {
-    echo "FAIL: the <action> template no longer states undetermined's action text is NOT implementation instructions"; cv_fail=1; }
-
-  if [ "$cv_fail" -eq 0 ]; then
-    echo "PASS: <severity> carries forward group-ordered, and undetermined survives as its own gap-type through Step 4/6/7 (action = verification, not implementation)"
+  vg_fail=0
+  gaps_block="$(awk '/^gaps:/{f=1;next} f&&/^[a-z_]+:/{exit} f' "$VER_FILE")"
+  for k in gap_id truth status reason requirement artifacts missing done_when cycles; do
+    grep -qE "(^|[[:space:]])$k:" <<<"$gaps_block" || { echo "FAIL: the gaps entry has no '$k' field"; vg_fail=1; }
+  done
+  task_block="$(awk '/^<task type="auto">/{f=1} f{print} f&&/^<\/task>/{exit}' "$VER_FILE")"
+  for t in name files interfaces action verify done complexity_signals; do
+    grep -q "<$t>" <<<"$task_block" || { echo "FAIL: the gap-plan task has no <$t>"; vg_fail=1; }
+  done
+  grep -q 'gap_closure: true' "$VER_FILE" || { echo "FAIL: the gap plan is no longer marked gap_closure"; vg_fail=1; }
+  REM_FILE="plugins/dk/commands/verify/remediate.md"
+  grep -q 'gap plan' "$REM_FILE" && grep -q 'sprint-execution' "$REM_FILE" || {
+    echo "FAIL: verify:remediate no longer builds the gap plan with sprint-execution"; vg_fail=1; }
+  grep -q '`cycles: 2`' "$REM_FILE" || {
+    echo "FAIL: verify:remediate no longer stops on a gap that survived two cycles"; vg_fail=1; }
+  grep -qi 'commit the report and the plan' "$REM_FILE" || {
+    echo "FAIL: verify:remediate no longer commits the gap plan, so build worktrees would not see it"; vg_fail=1; }
+  if [ "$vg_fail" -eq 0 ]; then
+    echo "PASS: gaps carry what a builder needs, reach sprint-execution as tasks, and stop after two cycles"
   else
     fail=1
   fi
@@ -1212,45 +1122,41 @@ else
 fi
 
 echo
-echo "== Check 37: verifier.md keeps Requirements Coverage's ORPHANED row rule, HOLLOW data-flow downgrade, and COULD_NOT_RUN probe handling =="
-VER_FILE="plugins/dev-kit-core/agents/verifier.md"
+echo "== Check 37: verifier keeps the ORPHANED row, the HOLLOW downgrade, COULD_NOT_RUN probes, and no pass without a running app =="
 if [ ! -f "$VER_FILE" ]; then
   echo "FAIL: $VER_FILE not found"
   fail=1
 else
   ver_fail=0
   grep -q 'Status: SATISFIED | BLOCKED | NEEDS HUMAN | ORPHANED' "$VER_FILE" || {
-    echo "FAIL: '### Requirements Coverage' status enum no longer lists all four of SATISFIED/BLOCKED/NEEDS HUMAN/ORPHANED"; ver_fail=1; }
-  grep -q 'ORPHANED requirements MUST land as their own row' "$VER_FILE" || {
-    echo "FAIL: Step 6c no longer requires orphaned requirements to be their own table row"; ver_fail=1; }
-  grep -q 'Source Plan: .none.' "$VER_FILE" || {
-    echo "FAIL: ORPHANED row instruction no longer specifies Source Plan: none"; ver_fail=1; }
+    echo "FAIL: Requirements Coverage no longer lists SATISFIED/BLOCKED/NEEDS HUMAN/ORPHANED"; ver_fail=1; }
+  grep -q 'gets its own row: status ORPHANED, Source Plan `none`' "$VER_FILE" || {
+    echo "FAIL: an unclaimed requirement no longer gets its own ORPHANED row"; ver_fail=1; }
 
-  # --- extension: a Level 4 data-flow trace that finds the source
-  # disconnected (exists + substantive + wired, but no real data flowing)
-  # must downgrade the Required Artifacts Status from VERIFIED to HOLLOW —
-  # never silently keep reporting VERIFIED, and never fold into
-  # STATIC/DISCONNECTED. ---
-  grep -qF '⚠️ HOLLOW (exists + substantive + wired, but data does NOT flow)' "$VER_FILE" || {
-    echo "FAIL: Data-Flow status enum no longer has its own HOLLOW value distinct from STATIC/DISCONNECTED"; ver_fail=1; }
-  grep -qF 'downgraded from VERIFIED to `⚠️ HOLLOW`' "$VER_FILE" || {
-    echo "FAIL: no rule downgrading the Required Artifacts Status from VERIFIED to HOLLOW when Level 4 finds data disconnected"; ver_fail=1; }
-  grep -qi 'must never report as VERIFIED once Level 4 finds the data disconnected' "$VER_FILE" || {
-    echo "FAIL: no explicit prohibition on reporting VERIFIED once Level 4 finds the data disconnected"; ver_fail=1; }
+  # Exists, substantive and wired, but no real data: never VERIFIED.
+  grep -q '`⚠️ HOLLOW`' "$VER_FILE" && grep -q 'HOLLOW artifact is never reported as VERIFIED' "$VER_FILE" || {
+    echo "FAIL: a hollow artifact could be reported as VERIFIED"; ver_fail=1; }
 
-  # --- extension: a probe blocked by unavailable infrastructure must be
-  # recorded as COULD_NOT_RUN — not counted as a gap, not rendered FAILED —
-  # and surfaced in the Step 8 human verification list; a probe that runs
-  # and genuinely fails must stay FAILED and still count as a gap. ---
-  grep -qF 'mark `COULD_NOT_RUN` instead of FAILED, do not count it as a gap' "$VER_FILE" || {
-    echo "FAIL: Step 7c no longer marks an infrastructure-blocked probe COULD_NOT_RUN, excluded from gap count"; ver_fail=1; }
-  grep -q 'add it to the Step 8 human verification list naming the missing infrastructure' "$VER_FILE" || {
-    echo "FAIL: a COULD_NOT_RUN probe is no longer routed to the Step 8 human verification list"; ver_fail=1; }
-  grep -q 'A non-zero exit from the probe.s own assertion logic is FAILED' "$VER_FILE" || {
-    echo "FAIL: a probe that runs and genuinely fails is no longer recorded as FAILED"; ver_fail=1; }
+  # A probe blocked by missing infrastructure is not a gap, and not a pass. A failed one is a gap.
+  probes="$(grep -E '^\*\*6\. Markers and probes' "$VER_FILE")"
+  grep -qE 'COULD_NOT_RUN: a `human_verification` entry.*not a gap' <<<"$probes" || {
+    echo "FAIL: a COULD_NOT_RUN probe is no longer kept out of the gaps and sent to a person"; ver_fail=1; }
+  grep -q 'failed assertion is FAILED, a gap' <<<"$probes" || {
+    echo "FAIL: a probe that fails is no longer a gap"; ver_fail=1; }
 
+  # The app that could not be run blocks `passed`.
+  grep -q 'dev-kit-core:verify-app' "$VER_FILE" || { echo "FAIL: the verifier no longer runs the app"; ver_fail=1; }
+  grep -qE '^tools:.*\bSkill\b' "$VER_FILE" || {
+    echo "FAIL: the verifier has no Skill tool, so it cannot call verify-app"; ver_fail=1; }
+  grep -qE 'app_run: not_verified`: `human_needed`' "$VER_FILE" || {
+    echo "FAIL: an app that could not be run no longer forces human_needed"; ver_fail=1; }
+  VP_FILE="plugins/dev-kit-core/references/workflows/verify-phase.workflow.mjs"
+  for v in works broken not_verified not_applicable; do
+    grep -q "\"$v\"" "$VP_FILE" && grep -q "\`$v\`" "$VER_FILE" || {
+      echo "FAIL: app_run value '$v' differs between verifier.md and verify-phase.workflow.mjs"; ver_fail=1; }
+  done
   if [ "$ver_fail" -eq 0 ]; then
-    echo "PASS: Requirements Coverage keeps its four-value enum with ORPHANED's own row, HOLLOW downgrades from VERIFIED, and COULD_NOT_RUN stays uncounted-as-gap yet surfaced"
+    echo "PASS: orphaned, hollow and could-not-run outcomes stay visible, and an app that did not run cannot pass"
   else
     fail=1
   fi
@@ -1370,10 +1276,8 @@ else
   grep -q '`passed`' "$VFY_FILE" || { echo "FAIL: no 'passed' token"; vfy_fail=1; }
   grep -q '`gaps_found`' "$VFY_FILE" || { echo "FAIL: no 'gaps_found' token"; vfy_fail=1; }
   grep -q '`human_needed`' "$VFY_FILE" || { echo "FAIL: no 'human_needed' token"; vfy_fail=1; }
-  grep -qi 'not a binary pass/fail' "$VFY_FILE" || {
-    echo "FAIL: Expected output no longer states this is not a binary pass/fail"; vfy_fail=1; }
-  grep -qi 'must not be collapsed into either .passed. or .gaps_found.' "$VFY_FILE" || {
-    echo "FAIL: human_needed is no longer distinguished from a collapse into passed/gaps_found"; vfy_fail=1; }
+  grep -qE '`human_needed`: no gaps, but .*not a pass' "$VFY_FILE" || {
+    echo "FAIL: human_needed is no longer distinct from both a gap and a pass"; vfy_fail=1; }
   if [ "$vfy_fail" -eq 0 ]; then
     echo "PASS: Expected output keeps the three-way passed/gaps_found/human_needed contract, human_needed distinct from both"
   else

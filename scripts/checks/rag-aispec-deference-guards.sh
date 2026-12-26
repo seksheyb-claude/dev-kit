@@ -15,7 +15,7 @@
 # against this system's requirements (surfacing genuine conflicts instead of
 # silently re-deciding). A missing AI-SPEC.md is non-fatal — it falls back to
 # the existing selection flow, matching the constitution.md soft-optional
-# pattern already used by analyze/converge/specify. Constraints and Output
+# pattern already used by analyze/verifier/specify. Constraints and Output
 # Templates were adjusted to describe the deferring path instead of
 # contradicting it.
 #
@@ -76,7 +76,7 @@ else
   if grep -Eq 'missing .?AI-SPEC\.md.? is not fatal' "$RAG_FILE"; then
     echo "PASS: a missing AI-SPEC.md is explicitly stated as non-fatal"
   else
-    echo "FAIL: no 'missing AI-SPEC.md is not fatal' statement found — matches analyze/converge/specify's constitution.md soft-optional phrasing"
+    echo "FAIL: no 'missing AI-SPEC.md is not fatal' statement found — matches analyze/verifier/specify's constitution.md soft-optional phrasing"
     fail=1
   fi
 fi

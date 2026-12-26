@@ -56,7 +56,7 @@ else
     echo "$core_workflow" | grep -E "^2\." | grep -qi "postmortem\|runbook\|Step 1" || {
       echo "FAIL: step 2 (Experiment Design) no longer consumes postmortem/runbook findings"; ce_fail=1; }
 
-    # Missing/empty directories must stay non-fatal, matching the analyze/converge
+    # Missing/empty directories must stay non-fatal, matching the analyze/verifier
     # convention for a missing constitution.
     echo "$core_workflow" | grep -qi "not fatal" || {
       echo "FAIL: Core Workflow no longer states that a missing/empty postmortems dir is non-fatal"; ce_fail=1; }

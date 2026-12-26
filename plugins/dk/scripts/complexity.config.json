@@ -75,8 +75,6 @@
     "gate-reverse-engineer": { "effortFloor": "medium" },
     "ui-checker": { "effortFloor": "medium" },
     "verifier": { "effortFloor": "medium" },
-    "integration-checker": { "effortFloor": "medium" },
-    "nyquist-auditor": { "effortFloor": "medium" },
     "design-reviewer": { "effortFloor": "medium" },
     "ui-auditor": { "effortFloor": "medium" },
     "eval-auditor": { "effortFloor": "medium" },

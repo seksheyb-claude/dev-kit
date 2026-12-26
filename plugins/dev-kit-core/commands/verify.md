@@ -1,9 +1,11 @@
 ---
-description: Verify a change actually achieves its stated goal or acceptance criteria (goal-backward, evidence over claims) — dispatch the verifier agent.
+description: Verify that a phase or change achieves its goal, with evidence — dispatch the verifier agent.
 ---
 
-Parse `$ARGUMENTS` as the goal, plan, or acceptance criteria to verify against (default: the current change's stated goal).
+Dispatch the `verifier` agent on `$ARGUMENTS`: a phase, a plan, or a goal in words. The default is the current change's stated goal.
 
-Dispatch `agents/verifier` with that context.
+Report its verdict with the evidence behind it:
 
-Expected output: a verification report with the evidence that backs each verdict. The report's overall status is one of three states, not a binary pass/fail: `passed` (goal achieved, nothing left to check), `gaps_found` (a requirement failed or is missing — not done, remediate and re-verify), or `human_needed` (everything programmatically checkable passed, but at least one item can only be judged by a human — this is the indeterminate/could-not-determine outcome, distinct from a failure, and must not be collapsed into either `passed` or `gaps_found`).
+- `passed`: the goal is met and nothing is left to check.
+- `gaps_found`: something is missing, broken or untested. For a phase, a gap plan is ready to build; build it and verify again.
+- `human_needed`: no gaps, but something could not be settled without a person, such as an app that could not be run. This is not a pass.

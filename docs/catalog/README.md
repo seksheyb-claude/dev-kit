@@ -32,11 +32,11 @@ A backend engineer planning a phase is "Architect/Planner" (core) + "Backend Eng
 | Product / Requirements Owner | Turning an idea into a validated, unambiguous spec | [core-discovery-and-design.md](core-discovery-and-design.md#role-product--requirements-owner) | 14 |
 | Architect / Planner | Designing the system and breaking it into an executable, reviewed plan | [core-discovery-and-design.md](core-discovery-and-design.md#role-architect--planner) | 18 |
 | UX / Design | Turning an approved design into a real, accessible interface | [core-discovery-and-design.md](core-discovery-and-design.md#role-ux--design) | 10 |
-| Engineer (Build & Debug) | Implementing, debugging, and verifying the plan against reality | [core-build-and-ship.md](core-build-and-ship.md#role-engineer-build--debug) | 24 |
+| Engineer (Build & Debug) | Implementing, debugging, and verifying the plan against reality | [core-build-and-ship.md](core-build-and-ship.md#role-engineer-build--debug) | 23 |
 | Security / Compliance Reviewer | Checking the implementation against threat models and regulatory bars | [core-build-and-ship.md](core-build-and-ship.md#role-security--compliance-reviewer) | 10 |
 | Docs / Release / Ops Manager | Documenting, shipping, and monitoring what got built | [core-build-and-ship.md](core-build-and-ship.md#role-docs--release--ops-manager) | 15 |
 
-**91 items**: 48 skills, 35 agents, 8 commands.
+**90 items**: 47 skills, 35 agents, 8 commands.
 
 ## Part 2 — Stack lanes (lane plugins)
 

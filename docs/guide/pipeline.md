@@ -24,11 +24,19 @@ same fact instead of drifting apart:
 
 `/dk:run --auto` resolves Class A and B on its own and stops only at Class C, or at a Class A
 condition it cannot evaluate, such as a milestone option nobody has answered. `/dk:run
---sleep` resolves Class C from `.claude/dk-policy.yml` when an answer exists, and hard-stops
-when it doesn't. `blocking: true` on any of the three means a bad verdict — `REVISE`,
-`UNSOUND`, `gate_passed: false`, `human_needed` — halts every mode, sleep included. There
+--sleep` resolves Class C from `.claude/dk-policy.yml` when a valid answer exists, and hard-stops
+when it doesn't. `blocking: true` on any of the three means that a bad verdict — `REVISE`, `BLOCKER`,
+`UNSOUND`, `gate_passed: false`, a review or a gap that ran out of rounds — or no verdict at all halts
+every mode, sleep included. So does `human_needed`, from any command. There
 is no mode that walks past a blocking failure; that is the one rule every driving style
 shares.
+
+## Branches
+
+A milestone lives on one branch, `milestone/<M>`, from its first step to its pull request, in your main
+working tree. Each step commits the documents it wrote. Build and fix tracks work in their own worktrees and
+are merged into it. After the merge, the deploy report, the retrospective, the backlog and the vault go on
+`milestone/<M>-close`, which reaches the default branch through one small PR when the milestone closes.
 
 ## Part A — once per milestone
 
@@ -68,7 +76,8 @@ same finding six stages later.
 Commands: `/dk:arch:design`, **the architecture gate** — `/dk:arch:gate` (**blocking**).
 
 In: the approved spec. Out: `docs/global/architecture/SDD.md` (internal system design) and ADRs under
-`docs/global/architecture/adr/`, plus the lane plugins enabled for this stack.
+`docs/global/architecture/adr/`, plus the lane plugins enabled for this stack. `dev-kit-infra` is always one
+of them, because shipping and operating need it.
 
 Business value: an `UNSOUND` verdict means the technical foundation is wrong, and every phase built on it
 would inherit that. Here it is a design-doc edit; in stage 8 it is a rewrite.
@@ -181,14 +190,14 @@ when the phase has an AI eval contract.
 
 Out: `PHASE/VERIFICATION.md` with a verdict of `passed`, `gaps_found` or `human_needed`. Gaps go to
 `/dk:verify:remediate`, which builds them and verifies again; the same gap surviving two cycles comes
-to you. When the phase passes, `dk-measure.mjs` adds a line to
+to you. When the phase passes, at once or after gaps and human checks, `dk-measure.mjs` adds a line to
 `docs/state/baselines/phase-metrics.jsonl`: time, tokens, agents, findings, gaps, risk, and whether the
 code graph was on.
 
 Business value: this is the stage that converts "the tasks in the plan are marked done"
 into "the goal the phase was written to achieve is actually met, with evidence."
 `human_needed` is never treated as a pass: it is blocking, and `/dk:verify:human` hands
-back the exact list a person has to look at.
+back the exact list a person has to look at, then records who confirmed each item and when.
 
 ## Part C — close the milestone
 
@@ -199,7 +208,8 @@ beside conditional lanes: UI *(if the milestone shipped UI)*, devex *(if it ship
 API/CLI/SDK)*, compliance *(if regulated data is in scope)*, pentest *(only with written
 authorization)*.
 
-Out: `PHASE/reviews/SECURITY.md` per phase and the milestone-level gate verdict.
+Out: `PHASE/reviews/SECURITY.md` per phase, and the gate verdict with the commit it covers in
+`docs/milestones/<M>/reports/final-gate.json`.
 
 Business value: the milestone-wide gate. Open security threats block the ship regardless
 of how clean every phase-level review already looked. This is deliberately the one place
@@ -232,7 +242,8 @@ incident)*, `/dk:close:followups` *(option)*, `/dk:close:routines` *(to schedule
 `/dk:close:milestone <M>`.
 
 Out: an SLO review on real traffic, `docs/milestones/<M>/RETROSPECTIVE.md` in one page with the
-milestone's measurements, a checked vault, and the milestone pointer moved forward. The health report is a
+milestone's measurements, a checked vault, the milestone pointer moved forward, and a tag on the merge
+commit. Performance problems found here go to the backlog; no code changes after the merge. The health report is a
 weekly routine, beside the Sonar check, not a step.
 
 Business value: closes the loop from "we shipped it" to "we know whether it is healthy and what we would

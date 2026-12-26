@@ -185,7 +185,7 @@ const ASSUMPTIONS_SCHEMA = {
 };
 
 // NOT a field-for-field mirror of phase-researcher's own "## RESEARCH COMPLETE" structured
-// return (agents/phase-researcher.md <structured_returns>) — that block is markdown prose, not
+// return (agents/phase-researcher.md § Return) — that block is markdown prose, not
 // JSON, and uses no keys named `researchPath` or `grayAreasOpen`. This schema instead names the
 // two facts Discovery wave 2 actually needs out of that prose: `researchPath` corresponds to its
 // "### File Created" line (`$PHASE_DIR/RESEARCH.md`), and `grayAreasOpen` corresponds to its

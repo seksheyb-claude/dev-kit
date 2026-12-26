@@ -9,7 +9,7 @@ metadata:
   role: specialist
   scope: architecture
   output-format: code+analysis
-  related-skills: test-master, devops-engineer
+  related-skills: testing, devops-engineer
 ---
 
 # Legacy Modernizer

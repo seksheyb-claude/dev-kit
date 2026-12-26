@@ -4,21 +4,21 @@
 
 #### `systematic-debugging` (skill)
 
-- **Why needed:** Left unchecked, agents (and people) patch symptoms under time pressure, which masks the underlying defect and turns debugging into whack-a-mole.
-- **What it does:** Enforces a four-phase root-cause-first process — investigate (reproduce, bisect, gather evidence), pattern-match against known bug signatures, form and test falsifiable hypotheses — one at a time by default, or one read-only investigator fanned out per hypothesis when several genuinely compete (3-strike rule before questioning architecture), then implement a single minimal fix backed by a failing-then-passing regression test. Closes with a structured DEBUG REPORT (symptom/root cause/fix/evidence/status).
-- **Why not vanilla Claude Code:** Vanilla Claude Code has no iron law against fixing before understanding — under "just one quick fix" pressure it will happily propose a plausible-looking patch without ever confirming a root cause, and there's no 3-strike gate forcing an architecture conversation after repeated failed fixes.
-- **When to use:** "Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes." Especially under time pressure or after multiple failed fix attempts.
-- **Then what:** A confirmed root-cause hypothesis, a minimal fix, a regression test that failed before and passes after, and a DEBUG REPORT with a DONE / DONE_WITH_CONCERNS / BLOCKED status.
-- **Notes:** Feeds test-driven-development for the regression test step and verification-before-completion for the final fix check; the `debugger` agent loads this skill as its methodology home.
+- **Why needed:** A patch at the place where an error shows hides the real defect, and the next bug is harder to find.
+- **What it does:** Owns the debugging method: reproduce first, find where the value first goes wrong, test one hypothesis at a time with a stated prediction, make one small fix, and prove it with a regression test that fails without it. When several causes truly compete, one read-only investigator checks each in parallel. Stops for the operator after 3 failed hypotheses or fixes.
+- **Why not vanilla Claude Code:** It has no agreed point at which to stop and ask, no rule that parallel investigators must not edit, and no fixed report.
+- **When to use:** "Use when a bug, test failure, crash, slowdown or other unexpected behaviour needs its cause found and fixed."
+- **Then what:** A confirmed cause, a minimal fix, a regression test, and a DEBUG REPORT with status DONE, DONE_WITH_CONCERNS or BLOCKED.
+- **Notes:** Uses `testing` for the regression test. The `debugger` agent loads this skill. `scripts/find-polluter.sh` names the test that leaves a file behind.
 
-#### `test-driven-development` (skill)
+#### `testing` (skill)
 
-- **Why needed:** Without a forcing function, tests get written after the implementation (if at all), so they pass immediately and prove nothing about correctness.
-- **What it does:** Enforces RED (write one failing test) → verify it fails for the right reason → GREEN (minimal code to pass) → verify it passes → REFACTOR while staying green, repeated per behavior. Includes a verification checklist and explicit handling for bug fixes (write the failing repro test first).
-- **Why not vanilla Claude Code:** Vanilla Claude Code has no forced red-green-refactor discipline, so tests get written after the fact or skipped under time pressure, and a test that passes on first run gives false confidence it's testing the right thing.
-- **When to use:** "Use when implementing any feature or bugfix, before writing implementation code."
-- **Then what:** A codebase where every new behavior has a test that was observed failing before the implementation existed, plus a verification checklist confirming pristine output.
-- **Notes:** Its "Iron Law" (no production code without a failing test first) is the same discipline `writing-skills` and `systematic-debugging` build on.
+- **Why needed:** A test that was never seen failing, or that only checks its own mocks, passes and proves nothing. A failing test "fixed" without knowing why it fails hides the bug.
+- **What it does:** Says when writing the test first helps, what makes a test worth having, and how to mock without hiding a break. Sorts a failing test into wrong code, changed behaviour, wrong test, wrong environment or flaky, each with its own response. If the constitution has a Test-First principle, red-green order applies to every unit.
+- **Why not vanilla Claude Code:** It does not know the project's Test-First rule, the `e2e/maestro/` convention, or that "could not determine" must stay separate from pass, fail and Low.
+- **When to use:** "Use when writing or changing automated tests, deciding whether to write the test first, choosing what to mock, working out why a test fails or is flaky, or preparing a test plan or test report."
+- **Then what:** Tests that were seen to fail for the right reason, and a report of what is covered and what is not.
+- **Notes:** Replaces `test-driven-development` and `test-master`. The stack-lane skills load it when the constitution asks for Test-First, and `gate-automation` uses it for Maestro flows.
 
 #### `verification-before-completion` (skill)
 
@@ -73,15 +73,6 @@
 - **Then what:** Every fixable finding lands as its own atomic, verified commit with a regression guard; unresolved findings are reported with rationale; in structured (`findings.json`) mode, a `fixes.json` summary is emitted for the next pipeline stage.
 - **Notes:** The higher-ceremony sibling of `dispatching-parallel-agents` for the bug-list case — same core parallel-dispatch pattern, with worktrees, waves, and structured commits layered on top; commonly the consumer of `code-review-gate`/`security-auditor` output.
 
-#### `test-master` (skill)
-
-- **Why needed:** Ad hoc testing tends to cover only the happy path, skip flaky-test triage, and leave coverage gaps undocumented — none of which surfaces until production.
-- **What it does:** Runs a define-scope → strategy → write → execute → report workflow across functional, performance, and security testing; enforces mocking external dependencies, meaningful assertions (not just truthiness), and independently-runnable tests; produces severity-rated findings and fix recommendations.
-- **Why not vanilla Claude Code:** Vanilla Claude Code has no default discipline against order-dependent tests, no requirement to test both branches of a conditional, and no structured escalation path for flaky tests (it tends to just re-run until green rather than quarantine-and-fix).
-- **When to use:** "Use when writing unit tests, integration tests, or E2E tests; creating test strategies or automation frameworks; analyzing coverage gaps... or working on QA, regression, test automation, quality gates."
-- **Then what:** A test plan/suite with scope, coverage analysis, and severity-rated findings with concrete fix recommendations; coverage gaps are flagged explicitly rather than silently accepted.
-- **Notes:** `gate-automation` invokes this skill directly for Maestro/mobile test-design guidance.
-
 #### `refactoring-specialist` (skill)
 
 - **Why needed:** Refactors done casually tend to bundle behavior changes with structural changes in one un-reviewable diff, and legacy code with no tests gets "cleaned up" without anyone verifying behavior was preserved.
@@ -134,16 +125,16 @@
 - **Why not vanilla Claude Code:** Vanilla Claude Code has no discipline requiring a skill to be pressure-tested before shipping, and left to its own judgment tends to write descriptions that summarize the workflow (which research here shows causes agents to follow the description instead of reading the skill body) rather than pure trigger conditions.
 - **When to use:** "Use when creating new skills, editing existing skills, verifying skills work before deployment, or codifying a repeated workflow from this session into a permanent skill."
 - **Then what:** A new or edited SKILL.md that has been pressure-tested against baseline failures, with a rationalization table and red-flags list closing known loopholes, committed only after tests pass.
-- **Notes:** Explicitly requires `test-driven-development` as background reading — the entire skill is that skill's Iron Law applied to documentation.
+- **Notes:** Requires `testing` as background reading: it applies the test-first cycle to documentation.
 
 #### `debugger` (agent)
 
-- **Why needed:** Interactive debugging sessions often get interrupted by context resets, and without persistent state the investigation has to restart from zero each time — losing eliminated hypotheses and gathered evidence.
-- **What it does:** Loads `systematic-debugging` as its core methodology, then adds session management on top: creates a persistent debug file immediately, updates Current Focus/Evidence/Eliminated sections continuously so it can resume perfectly after a context reset, runs a mandatory "reasoning checkpoint" before any fix, and returns structured results (ROOT CAUSE FOUND / DEBUG COMPLETE / CHECKPOINT REACHED) depending on mode (diagnose-only, find-and-fix, TDD mode).
-- **Why not vanilla Claude Code:** A vanilla Claude Code session investigating a bug has no on-disk debug-file protocol — if the context resets or a checkpoint is needed, the entire evidence trail (what was tried, what was ruled out) is gone, and there's no mandatory reasoning-checkpoint gate forcing a filled-in hypothesis/evidence/falsification-test before any fix is attempted.
-- **When to use:** Dispatched by the orchestrator/pipeline for interactive debugging or parallel UAT diagnosis; also backs the `/debug` command.
-- **Then what:** A resolved (or explicitly inconclusive/checkpointed) debug session file moved to `.planning/debug/resolved/`, a knowledge-base entry appended for future pattern matching, and a commit with the fix and root cause in the message.
-- **Notes:** Requires explicit human confirmation ("confirmed fixed") before archiving — it will not self-certify a fix as done. Its knowledge-base entry (every resolved session, symptom-keyword-matched) and `learn`'s ledger (curated, cross-session insight) are deliberately separate stores — different types of knowledge, not just different formats. `archive_session` cross-posts a `pitfall` entry to `learn` only when the root cause generalizes beyond this one incident.
+- **Why needed:** An investigation interrupted by a context reset starts from zero unless its evidence and eliminated causes are on disk.
+- **What it does:** Applies `systematic-debugging` and adds a session file, recall of past bugs from the knowledge base and the vault before the first hypothesis, a five-line reasoning check before any fix, modes (diagnose only, find and fix, test first), checkpoints and fixed return formats.
+- **Why not vanilla Claude Code:** It keeps no record that another session can resume from, and does not look up earlier diagnoses.
+- **When to use:** Dispatched by the orchestrator/pipeline for debugging or UAT diagnosis; also behind the `debug` command.
+- **Then what:** A session file in `docs/state/debug/resolved/`, a knowledge base entry, and a commit that names the root cause; or a diagnosis or checkpoint for the caller.
+- **Notes:** A person confirms the fix before it is committed or archived. The knowledge base records every resolved bug; `learn` gets a `pitfall` entry only when the cause could recur in other code.
 
 #### `code-review-gate` (agent)
 
@@ -175,7 +166,7 @@
 #### `gate-automation` (agent)
 
 - **Why needed:** New or materially-changed user flows can ship without any E2E coverage, and nobody notices until the flow breaks in production — this agent exists to make that gap visible and closed before a sprint tags.
-- **What it does:** Determines the project's automation surface (Playwright for web, Maestro for mobile, or both) from `CLAUDE.md`'s requirement scope and repo evidence, identifies primary user flows added/changed in the sprint diff, invokes `playwright-expert` or `test-master` for test-design guidance, authors golden-path plus critical-edge-case flows, runs them locally, checks for an on-demand E2E CI job, and emits a schema-compliant `authoring-report.json`.
+- **What it does:** Determines the project's automation surface (Playwright for web, Maestro for mobile, or both) from `CLAUDE.md`'s requirement scope and repo evidence, identifies primary user flows added/changed in the sprint diff, invokes `playwright-expert` or `testing` for test-design guidance, authors golden-path plus critical-edge-case flows, runs them locally, checks for an on-demand E2E CI job, and emits a schema-compliant `authoring-report.json`.
 - **Why not vanilla Claude Code:** Vanilla Claude Code has no standing notion of "primary user flow coverage as a sprint gate" — it wouldn't systematically diff the sprint, distinguish primary flows from internal refactors, or know to check for (and report the absence of) an on-demand E2E CI job.
 - **When to use:** Spawned after the adversarial review loop terminates cleanly, before a sprint tag.
 - **Then what:** New E2E flow files exist and pass locally, `authoring-report.md`/`.json` are written under `docs/dev-kit/automation/<sprint_id>/`, and the orchestrator receives only the JSON summary (flows added, missing coverage with reasons, local pass, CI status, gate_passed).

@@ -15,13 +15,15 @@ top-level directory or a path variant.
 | `<slug>` | Kebab-case name | `auth-foundation` |
 | `<R>` | Review round number | `1`, `2` |
 | `<date>` | ISO date | `2026-07-22` |
+| `<source_hash>` | First 8 hex chars of SHA-256 of the full source file path | `a1b2c3d4` |
 
 Shorthand used below: `PHASE/` = `docs/milestones/<M>/phases/<NN>-<slug>/`.
 
 ## Repo root — ecosystem files only
 
 `README.md` · `CHANGELOG.md` · `CONTRIBUTING.md` · `LICENSE` · `VERSION` · `CLAUDE.md`.
-Tool state stays under `.claude/` (`learnings.jsonl`, `design/screens.json`).
+Tool state stays under `.claude/` (`learnings.jsonl`, `design/screens.json`, `dk-policy.yml`).
+`.dk-state`: the resume marker, written by `/dk:run`.
 `wiki/`: the project vault, written by `vault-save`.
 **Nothing else lives at the root.**
 
@@ -36,7 +38,6 @@ docs/
 │   │   ├── constitution.md              # versioned project principles
 │   │   └── quickstart.md
 │   ├── requirements/
-│   │   ├── PRD.md
 │   │   ├── BACKLOG.md                   # cross-milestone backlog
 │   │   ├── TODOS.md                     # deferred work & known limitations
 │   │   └── stories/                     # story bank — project lifetime, spans milestones
@@ -54,7 +55,6 @@ docs/
 │   │                                    #   ARCHITECTURE.md, CONVENTIONS.md,
 │   │                                    #   CONCERNS.md, INTEGRATIONS.md, TESTING.md
 │   ├── process/
-│   │   ├── SCHEMAS.md                   # pipeline data contracts
 │   │   └── TESTING.md                   # testing strategy
 │   └── ops/                             # ALL infra-lane output
 │       ├── runbooks/**
@@ -81,7 +81,8 @@ docs/
 │   │   ├── qa/<date>-<domain>.md
 │   │   ├── security/<date>-<HHMMSS>.json
 │   │   ├── design/<date>-<domain>.md    # + screenshots/
-│   │   └── retros/<date>-<n>.json
+│   │   ├── retros/<date>-<n>.json
+│   │   └── final-gate.json              # final gate verdict and the commit it covers
 │   └── phases/<NN>-<slug>/              # phases ALWAYS nest inside their milestone
 │       ├── CONTEXT.md · DISCOVERY.md · RESEARCH.md · PATTERNS.md
 │       ├── UI-SPEC.md
@@ -94,6 +95,7 @@ docs/
 │       │   ├── REVIEW.md                # code-review gate verdict
 │       │   ├── round-<R>/findings.md · round-<R>/findings.json · round-<R>/fixes.json
 │       │   ├── UI-REVIEW.md · EVAL-REVIEW.md
+│       │   ├── screenshots/             # ui-auditor capture dir (git-safe, .gitignore'd)
 │       │   └── SECURITY.md              # per-phase audit; project threat model: global/project/
 │       └── reports/
 │           ├── deploy/<date>-pr<number>.md
@@ -108,6 +110,10 @@ docs/
     ├── journal/<NN>-<slug>.md           # append-only per-step narrative, one file per phase;
     │                                    #   written by /dk:run, read only when `next:` points into it
     ├── intel/                           # doc-ingest synthesis (SYNTHESIS.md, decisions.md, …)
+    │   │                                #   requirements.md, constraints.md, context.md,
+    │   │                                #   recovered-requirements.md (legacy-code recovery)
+    │   └── classifications/             # per-document classification records
+    │       └── <slug>-<source_hash>.json  # one file per ingested doc (doc-classifier output)
     ├── graphs/                          # graph.json, GRAPH_REPORT.md
     ├── debug/                           # knowledge-base.md, <slug>.md, resolved/
     ├── sprint/                          # progress.md, task-N-brief.md, task-N-report.md
@@ -136,7 +142,6 @@ docs/
 | `SDD.md`, `docs/architecture/SDD.md` | `docs/global/architecture/SDD.md` |
 | `ARCHITECTURE.md` (repo root) | `docs/global/architecture/ARCHITECTURE.md` |
 | `docs/adr/*`, `docs/architecture/ADRs/*` | `docs/global/architecture/adr/NNNN-<slug>.md` |
-| `docs/requirements/PRD.md` | `docs/global/requirements/PRD.md` |
 | `docs/BACKLOG.md` | `docs/global/requirements/BACKLOG.md` |
 | `TODOS.md` | `docs/global/requirements/TODOS.md` |
 | `docs/constitution.md` | `docs/global/project/constitution.md` |
@@ -145,7 +150,6 @@ docs/
 | `DESIGN.md` | `docs/global/design/DESIGN.md` |
 | `.claude/design/instructions-<name>.md`, `docs/design-handoff.md` | `docs/global/design/handoffs/<name>.md` |
 | `.planning/codebase/*` | `docs/global/codebase/*` |
-| `docs/dev-kit/SCHEMAS.md` | `docs/global/process/SCHEMAS.md` |
 | `TESTING.md` | `docs/global/process/TESTING.md` |
 | `runbooks/**` | `docs/global/ops/runbooks/**` |
 | `docs/{monitoring,performance-testing,capacity-planning}/*` | `docs/global/ops/monitoring/*` |
@@ -170,6 +174,7 @@ docs/
 | `SUMMARY.md`, any `*-SUMMARY.md` variant | `PHASE/<NN>-<MM>-SUMMARY.md` |
 | `VERIFICATION.md`, any `*-VERIFICATION.md` variant | `PHASE/VERIFICATION.md` |
 | `UI-SPEC.md` | `PHASE/UI-SPEC.md` |
+| `PATTERNS.md` | `PHASE/PATTERNS.md` |
 | `SECURITY.md` (phase audit) | `PHASE/reviews/SECURITY.md` |
 | `{phase}-REVIEW.md`, `docs/dev-kit/reviews/<sprint>/round-*/*` | `PHASE/reviews/` (see tree) |
 | `<plan-dir>/reviews/*.<lens>-review.md`, `<plan_path>.review*.{md,json}` | `PHASE/reviews/<plan>.<lens>-review.md` |
@@ -181,9 +186,20 @@ docs/
 | `.planning/config.json` | `docs/state/config.json` |
 | `design-reports/design-baseline.json`, `qa-reports/baseline.json`, `.context/health-history.jsonl` | `docs/state/baselines/` |
 | `.planning/intel/*` | `docs/state/intel/*` |
+| `.planning/intel/classifications/*`, ad-hoc doc-classifier output dirs | `docs/state/intel/classifications/<slug>-<source_hash>.json` |
+| ad-hoc UI screenshot dirs (`.playwright-mcp/*`, `screenshots/*`) for phase UI reviews | `PHASE/reviews/screenshots/` |
 | `.planning/graphs/*`, `graphify-out/*` | `docs/state/graphs/*` |
 | `.planning/debug/*` | `docs/state/debug/*` |
 | `sprint/*` | `docs/state/sprint/*` |
 | `.planning/tmp/*`, `.planning/INGEST-CONFLICTS.md` | `docs/state/tmp/*` |
 | `.github/workflows/ci-cd.yml` | unchanged (CI config, not a doc) |
 | `.claude/learnings.jsonl`, `.claude/design/screens.json` | unchanged (tool state) |
+
+## Retired paths
+
+These are **not** canonical paths and must not be re-introduced. No asset may create, read,
+or migrate anything to them.
+
+| Retired path | Why | What owns the role instead |
+|---|---|---|
+| `docs/global/requirements/PRD.md` (and any `docs/requirements/PRD.md`, `PRD.md`, milestone- or phase-scoped "PRD" variant) | A global, project-lifetime PRD duplicated `PROJECT.md`'s role, and nothing in the pipeline authored it — it was only ever an operator-supplied input, live exactly once | **Global tier:** `docs/global/project/PROJECT.md` owns "what is this product, why, for whom." **Milestone tier:** `docs/milestones/<M>/specs/<NNN>-<slug>/spec.md` plus the `docs/milestones/<M>/REQUIREMENTS.md` rollup are the milestone's requirements artifact. **Intake:** milestone 1 starts from the operator's raw input, milestone 2+ from `docs/global/requirements/BACKLOG.md` Now/Next — both consumed by `specify`. Requirements recovered from legacy code or an ingested doc pile land as seed input under `docs/state/intel/`, never as a persisted PRD |

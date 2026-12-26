@@ -205,12 +205,12 @@
 - **Notes:** Explicitly rejects horizontal-layer phasing (all models → all APIs → all UI) in favor of vertical slices that each deliver one complete, independently verifiable capability.
 
 #### `phase-researcher` (agent)
-- **Why needed:** Planning a phase without first investigating its specific technical domain risks the planner hand-rolling a solution to a problem the ecosystem already solved, or missing a well-known pitfall that causes a rewrite later.
-- **What it does:** Investigates the phase's technical domain (standard stack, architecture patterns, don't-hand-roll list, common pitfalls) via a strict Context7 → official docs → WebSearch verification hierarchy, tags every claim with provenance (`[VERIFIED]`/`[CITED]`/`[ASSUMED]`), runs a package-legitimacy gate against supply-chain risk, and writes a single `RESEARCH.md` the planner consumes.
-- **Why not vanilla Claude Code:** Vanilla Claude Code treats its own training knowledge as fact rather than a stale hypothesis — this agent explicitly requires verification before asserting library capabilities and forces every `[ASSUMED]` claim into an Assumptions Log the planner must gate behind a human-verify checkpoint before install, something a normal session has no mechanism to enforce.
-- **When to use:** Dispatched by the orchestrator/pipeline, either integrated into `/dk:plan:write` or standalone via `--research-phase <N>`.
-- **Then what:** Writes `{phase}-RESEARCH.md` with a prescriptive (not exploratory) Standard Stack, Package Legitimacy Audit, Architecture Patterns, and (when relevant) a Runtime State Inventory for rename/migration phases — the planner then builds tasks directly against it.
-- **Notes:** A package name discovered via WebSearch or training data must be tagged `[ASSUMED]` even if `npm view` confirms it exists on the registry — registry existence alone doesn't prove legitimacy, since a slopsquatted package also passes that check.
+- **Why needed:** Without current outside knowledge, a plan hand-rolls something a library already solves, or hits a pitfall the docs describe.
+- **What it does:** Researches the phase from current sources (Context7, official docs, then web search), tags every claim `[VERIFIED]`, `[CITED]` or `[ASSUMED]`, checks each package name with slopcheck, and writes one `RESEARCH.md`.
+- **Why not vanilla Claude Code:** A model recommends versions and package names from training data. Some names do not exist, and attackers register the plausible ones.
+- **When to use:** Dispatched by `/dk:discover:phase`: always on a `high` phase, and on a `normal` phase only when it needs outside knowledge such as a new library or API.
+- **Then what:** `PHASE/RESEARCH.md` with a recommended stack, patterns, pitfalls, package audit and open questions, plus a Runtime State Inventory for a rename or migration. The planner puts a person's approval before installing any `[ASSUMED]` or `[SUS]` package.
+- **Notes:** A package found by web search or from training data stays `[ASSUMED]` even when the registry has it, because a squatted name passes that check too.
 
 #### `plan-reviewer` (agent)
 - **Why needed:** Five distinct plan-review lenses (CEO, engineering, design, DevEx, goal-backward) each have deep, incompatible methodologies — running them all inside one context would blur their distinct rigor; something needs to apply exactly one lens per dispatch and return a uniform, comparable report.

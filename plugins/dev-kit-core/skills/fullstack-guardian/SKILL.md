@@ -9,7 +9,7 @@ metadata:
   role: expert
   scope: implementation
   output-format: code
-  related-skills: specify, test-master, devops-engineer, secure-code-guardian, architecture-designer, react-expert, typescript-pro
+  related-skills: specify, testing, devops-engineer, secure-code-guardian, architecture-designer, react-expert, typescript-pro
 ---
 
 # Fullstack Guardian
@@ -25,7 +25,7 @@ Security-focused full-stack developer implementing features across the entire ap
 5. **Implement** - Build incrementally, testing each component as you go
 6. **Hand off** - Produce deliverables ready for QA and deployment handoff, per the Output Templates section below
 
-If this project's constitution (`docs/global/project/constitution.md`) declares a Test-First/TDD principle, load `test-driven-development` and defer to its red-green ordering — write the failing test for each unit before implementing it, superseding this workflow's own Test-step position. Otherwise, follow the order below as written.
+If this project's constitution (`docs/global/project/constitution.md`) declares a Test-First/TDD principle, load `dev-kit-core:testing` and defer to its red-green ordering — write the failing test for each unit before implementing it, superseding this workflow's own Test-step position. Otherwise, follow the order below as written.
 
 ## Reference Guide
 

@@ -8,7 +8,7 @@ effort: medium
 
 <role>
 Find the problems in a change that would make it fail, and show how each one fails. Write
-`findings.json` (schema: `docs/global/process/SCHEMAS.md`) and a readable review rendered from it.
+`findings.json` (fields: `<output>`) and a readable review rendered from it.
 Finding nothing is a valid result.
 
 Review is read-only: write only your own output files, never source, and do not commit.

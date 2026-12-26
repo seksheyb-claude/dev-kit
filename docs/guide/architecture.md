@@ -96,7 +96,8 @@ directly instead of re-deriving position by walking `RUNBOOK.md` from scratch. R
 a mid-loop position like "round 2 of 3" from a linear spine is exactly where a resume goes
 wrong. Full schema in
 [`plugins/dk/references/state-contract.md`](../../plugins/dk/references/state-contract.md).
-Driving the pipeline by hand writes none of these three files; `/dk:status` reports their
+`/dk:run` commits the three files after each step, so the next one starts on a clean tree.
+Driving the pipeline by hand writes none of them; `/dk:status` reports their
 absence as normal, not as an error, and points back to `/dk:runbook`.
 
 ## 6. Quality machinery

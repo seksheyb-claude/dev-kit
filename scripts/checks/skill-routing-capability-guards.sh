@@ -3,8 +3,8 @@
 # destination has no X" defect class (Milestone-2 bug-fix wave, track: testing).
 #
 # Concrete instance fixed: plugins/dev-kit-core/agents/gate-automation.md step 5 sends
-# Maestro test-authoring to the `test-master` skill via the Skill tool ("invoke the
-# test-master skill ... for test-design guidance" for Maestro flows), but test-master
+# Maestro test-authoring to the `testing` skill via the Skill tool ("invoke the
+# testing skill ... for test-design guidance" for Maestro flows), but testing
 # (SKILL.md + every file under references/) had zero mentions of Maestro anywhere — the
 # route existed, the destination that was supposed to receive it didn't. Fixed by adding
 # references/maestro-flows.md plus a Reference Guide row in SKILL.md.
@@ -31,7 +31,7 @@ fail=0
 
 # SOURCE_FILE|DESTINATION_PATH|CAPABILITY_KEYWORD (grep -i, extended regex)
 ROUTES=(
-  "plugins/dev-kit-core/agents/gate-automation.md|plugins/dev-kit-core/skills/test-master|maestro"
+  "plugins/dev-kit-core/agents/gate-automation.md|plugins/dev-kit-core/skills/testing|maestro"
 )
 
 for route in "${ROUTES[@]}"; do

@@ -650,11 +650,11 @@ else
 fi
 
 echo
-echo "== Check 19: test-master keeps Could Not Determine in SKILL.md AND both COULD NOT DETERMINE landings in test-reports.md =="
-TM_SKILL="plugins/dev-kit-core/skills/test-master/SKILL.md"
-TM_REPORTS="plugins/dev-kit-core/skills/test-master/references/test-reports.md"
+echo "== Check 19: testing keeps Could Not Determine in SKILL.md AND both COULD NOT DETERMINE landings in test-reports.md =="
+TM_SKILL="plugins/dev-kit-core/skills/testing/SKILL.md"
+TM_REPORTS="plugins/dev-kit-core/skills/testing/references/test-reports.md"
 if [ ! -f "$TM_SKILL" ] || [ ! -f "$TM_REPORTS" ]; then
-  echo "FAIL: test-master file(s) not found ($TM_SKILL, $TM_REPORTS)"
+  echo "FAIL: testing file(s) not found ($TM_SKILL, $TM_REPORTS)"
   fail=1
 else
   tm_fail=0

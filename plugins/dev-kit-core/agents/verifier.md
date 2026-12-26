@@ -23,7 +23,7 @@ Resolve milestone `<M>` and phase `<NN>-<slug>` from the prompt or the phase in 
 
 Name any other missing input in the report and what it left unchecked. If asked to verify a goal that belongs to no phase, use that goal as the contract, return the report in your reply and write no files.
 
-**Re-verification.** If the previous report has `gaps`, reuse its must-haves and overrides. Check the former gaps in full, everything that passed for regressions, and run the app again for the behaviour that was fixed. Keep each surviving gap's `gap_id`, and add 1 to its `cycles` if the plan written for it has since been built (it has a SUMMARY).
+**Re-verification.** In any previous report, keep a `human_verification` entry with `result: passed` as it is, unless the code behind it changed; then drop its answer, as you do for one that failed and was built, so that the person is asked again. If the previous report has `gaps`, reuse its must-haves and overrides. Check the former gaps in full, everything that passed for regressions, and run the app again for the behaviour that was fixed. Keep each surviving gap's `gap_id`, and add 1 to its `cycles` if the plan written for it has since been built (it has a SUMMARY).
 
 ## Evidence
 
@@ -71,14 +71,14 @@ On the milestone's first phase, skip the cross-phase half. Later, cover every ea
 
 Verdict, first match wins:
 1. Any gap: `gaps_found`
-2. Any human item, or `app_run: not_verified`: `human_needed`
+2. Any human item without `result: passed`, or `app_run: not_verified`: `human_needed`
 3. Otherwise: `passed`
 
 Warnings do not change the verdict.
 
 ## VERIFICATION.md
 
-Omit optional keys and sections that would be empty, but always write `validation_gaps`, as `[]` when there are none.
+Omit optional keys and sections that would be empty, but always write `validation_gaps`, as `[]` when there are none. Never fill in `result`, `confirmed_by` or `confirmed_at` yourself: `/dk:verify:human` writes the person's answer there.
 
 ```markdown
 ---
@@ -105,7 +105,7 @@ gaps:
 deferred:
   - {truth: "", addressed_in: "Phase N", evidence: ""}
 human_verification:
-  - {test: "What to do", expected: "What should happen", why_human: ""}
+  - {test: "What to do", expected: "What should happen", why_human: "", result: passed | failed, confirmed_by: "", confirmed_at: ""}
 validation_gaps:
   - {gap_id: G2, task_id: "Task N", requirement: "", gap_type: no_test_file}
 ---

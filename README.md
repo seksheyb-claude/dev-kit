@@ -1,7 +1,7 @@
 # dev-kit
 
 A Claude Code marketplace of **`dev-kit-core`, 7 stack-lane plugins, and `dk`, the
-orchestration layer**: 140 skills, 39 agents, and 40 pipeline commands that walk a project
+orchestration layer**: 139 skills, 39 agents, and 40 pipeline commands that walk a project
 from idea to shipped milestone through a 16-stage pipeline with blocking gates, parallel
 agent waves, and a set model and effort for each agent. It merges six upstream libraries
 (superpowers, spec-kit, gstack, get-shit-done, claude-skills,
@@ -37,7 +37,7 @@ sitting on. dev-kit adds seven things on top, each of which you can verify in th
   six agents in a single wave. Independent work happens side by side, not sequentially in one
   context window.
 - **Lane-scoped context.** Install `dev-kit-core` everywhere and add lanes per project, so
-  a Spring + React project loads 85 skills, not all 140. The skill listing stays small
+  a Spring + React project loads 84 skills, not all 139. The skill listing stays small
   enough that the model still picks the right one.
 - **Effort that follows risk.** The roadmap gives each phase a level: `small`, `normal` or `high`. A
   small phase skips discovery and the plan gate; a high-risk one gets the full set. Optional steps are
@@ -80,7 +80,7 @@ and stops on anything needing a decision.
 
 | Plugin | Skills | Agents | Install when |
 |---|---|---|---|
-| **dev-kit-core** | 48 | 35 | Always — the pipeline spine, quality gates, and process skills every project needs regardless of stack |
+| **dev-kit-core** | 47 | 35 | Always — the pipeline spine, quality gates, and process skills every project needs regardless of stack |
 | **dev-kit-backend** | 26 | — | Server-side work (Java, Python, Node, Go, Rust, PHP, Ruby, .NET, SQL) |
 | **dev-kit-specialized** | 19 | — | Niche domains (embedded, games, Salesforce, blockchain, fintech, healthcare, legal, SEO) |
 | **dev-kit-infra** | 14 | — | Infra-heavy work (K8s, Terraform, Docker, cloud, SRE, PowerShell) |

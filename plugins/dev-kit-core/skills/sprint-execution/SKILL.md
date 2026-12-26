@@ -27,8 +27,9 @@ A path given in the plan or in `CLAUDE.md` wins.
 - Look for tasks that contradict each other or the constraints. Ask about those together with every
   `Ask first` item and `checkpoint:decision` you can settle now, in one message. If there are none,
   start.
-- Work on the sprint's integration branch, isolated with `using-git-worktrees`. Do not build on the
-  default branch unless the user agreed to that.
+- Work on the sprint's integration branch. In a DevKit milestone that is `milestone/<M>`, checked out in the
+  main working tree, with no worktree of your own. Otherwise isolate it with `using-git-worktrees`, and do
+  not build on the default branch unless the user agreed to that.
 - Orchestrator effort is the level in the map header. `high` is the most you may choose; `xhigh` and
   `max` need the operator to name them.
 
@@ -70,8 +71,8 @@ Workflow({
   // run `dev-kit-core-root` and put its output in place of <dev-kit-core>
   scriptPath: "<dev-kit-core>/references/workflows/sprint-execution.workflow.mjs",
   args: {
-    integrationBranch: "main",
-    planPath: "PHASE/<NN>-<MM>-PLAN.md",
+    integrationBranch: "milestone/<M>",
+    planPath: "PHASE/<NN>-01-PLAN.md",     // the plan that holds the map
     wave: 1,
     tracks: [{
       name: "track-api",
@@ -145,7 +146,7 @@ over.
 
 ## 6. After the wave
 
-Work on the integration branch in the main working tree.
+Work on the integration branch, in the tree that has it checked out.
 
 1. **Merge** each branch in `branches`, skipping any already merged. Resolve conflicts yourself; you hold
    the plan. If two tracks made opposite design choices, the plan is at fault, so ask the user.
@@ -164,7 +165,7 @@ Work on the integration branch in the main working tree.
 4. **Record** progress in the state file and roadmap, metrics if the project has a command for them, and
    one ledger line per task:
    `Task N: complete (commits <base7>..<head7>, tests <command>: <result>, concerns: <one line or none>)`.
-   List open concerns in your final report so the review can look at them.
+   List open concerns in your final report so the review can look at them. Commit these files.
 5. Start the next wave as a new run.
 
 **After a dead run or a compaction**, trust the ledger, `git worktree list` and `git branch` over memory.

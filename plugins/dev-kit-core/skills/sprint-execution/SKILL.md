@@ -168,7 +168,8 @@ Work on the integration branch, in the tree that has it checked out.
 4. **Record** progress in the roadmap, metrics if the project has a command for them, and one ledger line
    per task (for a large mechanical change, the unit's track name in place of `Task N`):
    `<M> <plan-id> Task N: complete (commits <base7>..<head7>, tests <command>: <result>, concerns: <one line or none>)`.
-   List open concerns in your final report so the review can look at them. Commit these files.
+   List open concerns in your final report so the review can look at them. Commit these files together with the next
+   wave's briefs, or alone after the last wave.
 5. Start the next wave as a new run.
 
 **After a dead run or a compaction**, trust the ledger, `git worktree list` and `git branch` over memory.

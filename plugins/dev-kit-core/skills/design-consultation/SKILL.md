@@ -24,8 +24,9 @@ Claude Design rules: `${CLAUDE_PLUGIN_ROOT}/references/claude-design-mcp-protoco
   Otherwise ask: update, start fresh or cancel. A
   `claude_design_project_id` comment in it is this project's preview project: reuse it. It is not the
   design-system id.
-- This skill delivers only through Claude Design. Without `mcp__claude-design__*` tools, stop and say
-  it is required.
+- Without `mcp__claude-design__*` tools, say so and offer the choice in one message: connect Claude Design and
+  run this again, or work without it. For the second, do Phases 1, 3 and 4 in this conversation, skip the
+  binding and the preview, and write DESIGN.md in this same run with `<!-- claude_design: none -->` under the title.
 - **Resolve the design system binding,** which only this skill does: use a stored
   `claude_design_system_id`, else call `list_design_systems` and ask which applies, if any.
 - Read the README, package manifest and source folders for product context. With none, ask the user to
@@ -98,7 +99,9 @@ start over. Then write `docs/global/design/DESIGN.md` from
 **When bound,** summarize the system's real tokens (`get_claude_design_prompt`, `list_files`,
 `read_file`); the file is a local copy, not a second source of truth.
 
-**When not bound,** follow the protocol's "Manual design-system creation": show the paste-ready prompt,
+**When working without Claude Design,** add no prompt and no id; the comment settles the step.
+
+**When not bound yet,** follow the protocol's "Manual design-system creation": show the paste-ready prompt,
 save it to `docs/state/tmp/claude-design-system-prompt.md`, and do not wait for it.
 
 Append to `CLAUDE.md`, creating it if missing:
@@ -112,5 +115,5 @@ In QA mode, flag any code that doesn't match DESIGN.md.
 ```
 
 Then report where things stand: if `claude_design_system_id` is bound, the system is ready for
-downstream implementation. If not, say that tooling which requires a bound system can't proceed yet,
+downstream implementation. If the file says `claude_design: none`, it is ready too, without a preview. Otherwise say that tooling which requires a bound system can't proceed yet,
 and that the user should create it in Claude Design and run design-consultation again with its id.

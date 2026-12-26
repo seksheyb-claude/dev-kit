@@ -114,6 +114,8 @@ project with one spec and no second theme may keep only INDEX.md and leave the f
 - Mark an open point `[NEEDS CLARIFICATION: question]` only when it changes scope, security or the user
   experience and has no sensible default. Three at most.
 - No task list or implementation checklist. That is the plan's job.
+- Length follows the work. State each rule once: a scenario does not repeat its requirement, and an edge case that
+  has an Error Handling row needs no second entry. Leave out a story's optional fields when they add nothing.
 
 ## Readiness check
 

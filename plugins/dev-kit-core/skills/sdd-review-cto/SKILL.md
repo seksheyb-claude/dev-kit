@@ -12,7 +12,8 @@ Write no plan and no code.
 This is the only architecture gate, and it runs once per milestone. **UNSOUND, or any BLOCKER, stops the
 pipeline.** Product value and scope were settled by `spec-review-cpo`. Plans are reviewed later.
 
-Propose changes; do not make them silently. Ask the operator about real choices. If nobody can answer, use
+Propose changes; do not make them silently. Ask the operator about real choices, with your recommendation, and never about
+one that the SDD already records as answered or assumed, unless the assumption looks wrong. If nobody can answer, use
 the defaults below, record each open choice as a finding marked `DECISION NEEDED`, and carry on.
 
 **Security.** Note concerns about the security architecture and leave the depth to `cso`, which audits
@@ -54,7 +55,8 @@ Pick one, say why, and keep to it.
 Each ADR needs its context, at least one real alternative with the reason it lost, the costs as well as the
 benefits, whether the decision can be undone, and what it makes harder later. Report:
 
-- an important decision with no ADR
+- a decision that is costly to reverse or was contested, with no ADR; for any other, a reason in the SDD is enough
+- an ADR for a choice that is neither
 - an ADR without alternatives or costs
 - two ADRs that contradict each other
 - an ADR whose only reason is "that is the standard stack"

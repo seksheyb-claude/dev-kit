@@ -38,7 +38,7 @@ settings, or what the user has already said.
 | `[PRINCIPLE_N_NAME]`, `[PRINCIPLE_N_DESCRIPTION]` | One question for all: which engineering rules are not negotiable? Offer a set to choose from: test-first, simplicity, observability, stable contracts, security by default. The number of principles is up to the user |
 | `[SECTION_2_NAME]`, `[SECTION_2_CONTENT]` | Hard limits: stack, compliance, performance, where it is deployed |
 | `[DOCUMENTATION_STANDARD]` | Always ask. Which docstring format per language, what must be documented, which paths are left out? Offer Google style for Python and TSDoc for TypeScript. `code-documenter` reads this slot; without it, it copies whatever style the code has |
-| `[SECTION_3_NAME]`, `[SECTION_3_CONTENT]` | What must happen before code lands: review, tests, approval to deploy |
+| `[SECTION_3_NAME]`, `[SECTION_3_CONTENT]` | What must happen before code lands: review, tests, whether CI runs them on every PR, approval to deploy |
 | `[GOVERNANCE_RULES]` | How it is amended, versioned and checked. Propose the usual rules and ask for a yes |
 | `[PROJECT_NAME]`, `[RATIFICATION_DATE]` | Do not spend a question. Use the repo's name and today's date, and mention them |
 

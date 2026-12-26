@@ -44,9 +44,9 @@ Lane presets (matching the bootstrap lanes `dk` scaffolds against):
 | `LANE_C` | AI product | the SaaS set + `dev-kit-data-ai` |
 
 `dev-kit-infra` and `dev-kit-specialized` are not tied to a preset — enable them
-directly when a project is infra-heavy or sits in a niche domain (embedded, games,
+directly when you work without the pipeline, or in a niche domain (embedded, games,
 Salesforce, blockchain, fintech, and similar). `/dk:arch:design` (stage 2 of the
-pipeline) is what actually turns lane plugins on for a project, from the design it wrote; the table above is what it is choosing from.
+pipeline) always enables `dev-kit-infra`, for the ship and operate stages, and is what actually turns lane plugins on for a project, from the design it wrote; the table above is what it is choosing from.
 
 Install **`dk` at the user level, always on**, not per project, unlike the lane
 plugins. The reason is ordering: `dk` is what creates a project in the first place
@@ -71,6 +71,8 @@ directory is replaced on every `dk` update. That hook is the only thing it
 vendors — executables like the plan gate's complexity scorer need no copy at all,
 since a start-up hook puts each enabled plugin's `scripts/` on the Bash tool's `PATH`.
 Only `dev-kit-core` is enabled at this point — lane plugins come later, at stage 2.
+The scaffold is the project's first commit; the constitution step then creates
+`milestone/<M>`, the branch that holds the milestone's work until its PR.
 
 ```bash
 cd myProject && claude
@@ -92,7 +94,7 @@ drive it:
 | `/dk:status` | Where an **orchestrator-driven** run left off — stage, phase, last verdict, open gates. Reads `.dk-state`, which only `/dk:run` writes, so a hand-driven project has none and this points you back to `/dk:runbook` |
 | `/dk:run --manual` | Walks the runbook and **stops at every step** — shows you the command, waits for `run / skip / edit / stop` |
 | `/dk:run --auto` | Walks it, stopping only at operator-judgment gates |
-| `/dk:run --sleep` | Unattended. Runs **through** session boundaries on automatic compaction, and reads gate answers from `.claude/dk-policy.yml`; **stops** at any gate it has no answer for |
+| `/dk:run --sleep` | Unattended. Runs **through** session boundaries on automatic compaction, and reads gate answers from `.claude/dk-policy.yml` ([form and example](../../plugins/dk/references/state-contract.md)); **stops** at any gate it has no valid answer for |
 
 Or drive it by hand: type `/dk:requirements:specify`, `/dk:plan:gate 03`,
 `/dk:final:gate`, and so on, yourself. Ordering lives in `RUNBOOK.md` and nowhere
@@ -113,16 +115,14 @@ wrote down, so the remaining 15 stages have something real to plan against.
 ```bash
 cd existing-repo && claude
 /dk:bootstrap:init --here          # adopt in place — never overwrites, reports instead
-/dk:bootstrap:constitution 1
+# start a new session, so that dev-kit-backend loads
+/dk:bootstrap:constitution v1
 ```
 
-**Ordering trap:** enable `dev-kit-backend` (or whichever lane plugins match the
-repo's stack) before `/dk:bootstrap:intake`, not later at stage 2 where lanes are
-normally chosen. `spec-miner`, which `intake` dispatches, needs the lane skills
-loaded to read the codebase it is mining. Enable lanes at the usual point in the
-sequence instead, and the mining has already run thin by the time they arrive.
-This is the one ordering mistake in the whole pipeline that degrades a brownfield
-run silently rather than failing loudly.
+In a repo that has code, `init --here` also enables `dev-kit-backend`, because `intake` uses
+its `legacy-modernizer` before stage 2 chooses the other lanes. Plugins load only in a new
+session, so start one after `init`. `constitution` creates `milestone/<M>` from your current
+commit and commits the scaffold there; your default branch stays as it was.
 
 `constitution` also asks for this milestone's options, in one message: which optional
 steps you want, and whether to use the code graph.

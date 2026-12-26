@@ -1,144 +1,33 @@
 ---
 name: dotnet-core-expert
-description: Use when building .NET 10 applications with minimal APIs, clean architecture, or cloud-native microservices. Invoke for Entity Framework Core, CQRS, JWT authentication, AOT compilation.
+description: Use when building or upgrading modern .NET services — minimal APIs, Entity Framework Core, authentication, containers, native AOT, moving from .NET 8 or 9.
 license: MIT
-metadata:
-  version: "1.2.0"
-  domain: backend
-  triggers: .NET Core, .NET 10, .NET 8, ASP.NET Core, C# 14, C# 12, minimal API, Entity Framework Core, microservices .NET, CQRS, MediatR
-  role: specialist
-  scope: implementation
-  output-format: code
-  related-skills: fullstack-guardian, microservices-architect, cloud-architect, testing
 ---
 
-# .NET Core Expert
+# Dotnet Core Expert
 
-## Core Workflow
+The outcome is a service that fits its target framework, passes `dotnet build` and `dotnet test`, and keeps its HTTP contract across an upgrade. For C# language and general coding rules, load `csharp-developer`.
 
-1. **Analyze requirements** — Identify architecture pattern, data models, API design
-2. **Design solution** — Create clean architecture layers with proper separation
-3. **Implement** — Write high-performance code with modern C# features; run `dotnet build` to verify compilation — if build fails, review errors, fix issues, and rebuild before proceeding
-4. **Secure** — Add authentication, authorization, and security best practices
-5. **Test** — Write comprehensive tests with xUnit and integration testing; run `dotnet test` to confirm all tests pass — if tests fail, diagnose failures, fix the implementation, and re-run before continuing; verify endpoints with `curl` or a REST client
+If this project's constitution (`docs/global/project/constitution.md`) declares a Test-First/TDD principle, load `dev-kit-core:testing` and follow its red-green order: the failing test for a unit comes before its implementation.
 
-If this project's constitution (`docs/global/project/constitution.md`) declares a Test-First/TDD principle, load `dev-kit-core:testing` and defer to its red-green ordering — write the failing test for each unit before implementing it, superseding this workflow's own Test-step position. Otherwise, follow the order below as written.
+## Upgrading
 
-## Reference Guide
+.NET 8 and 9 left support in November 2026. .NET 10 is the LTS; .NET 11 is STS. Both end in November 2028. Read the breaking changes for every version crossed: [.NET](https://learn.microsoft.com/dotnet/core/compatibility/breaking-changes), [ASP.NET Core](https://learn.microsoft.com/aspnet/core/breaking-changes/10/overview), EF Core.
 
-Load detailed guidance based on context:
+ASP.NET Core 10:
 
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Minimal APIs | `references/minimal-apis.md` | Creating endpoints, routing, middleware |
-| Clean Architecture | `references/clean-architecture.md` | CQRS, MediatR, layers, DI patterns |
-| Entity Framework | `references/entity-framework.md` | DbContext, migrations, relationships |
-| Authentication | `references/authentication.md` | JWT, Identity, authorization policies |
-| Cloud-Native | `references/cloud-native.md` | Docker, health checks, configuration |
+- Cookie authentication returns 401/403 on API endpoints instead of redirecting.
+- `WithOpenApi`, `WebHostBuilder`/`WebHost` and `ForwardedHeadersOptions.KnownNetworks` are obsolete.
+- Default container images are Ubuntu, not Debian: check `apt` package names in Dockerfiles.
 
-## Constraints
+ASP.NET Core 11: the `ConcurrencyLimiter` middleware is removed (use rate limiting), and `Microsoft.OpenApi` is 3.x with OpenAPI 3.2 as the default document version.
 
-### MUST DO
-- Use .NET 10 and C# 14 features (current LTS, supported through Nov 2028; .NET 8 is prior LTS, EOL Nov 2026)
-- Enable nullable reference types: `<Nullable>enable</Nullable>` in the `.csproj`
-- Use async/await for all I/O operations — e.g., `await dbContext.Users.ToListAsync()`
-- Implement proper dependency injection
-- Use record types for DTOs — e.g., `public record UserDto(int Id, string Name);`
-- Follow clean architecture principles
-- Write integration tests with `WebApplicationFactory<Program>`
-- Configure OpenAPI documentation with the built-in `Microsoft.AspNetCore.OpenApi` generator
-- Confirm license eligibility before adding MediatR (commercial since July 2025 above $5M annual revenue) — default to the free, source-generator-based `Mediator` package, `Wolverine`, or a hand-rolled `IRequestHandler<T>` for license-sensitive orgs
+EF Core 10: a parameterised collection is sent as several parameters by default, which changes query plans; Azure SQL and compatibility level 170 use the `json` column type, so check the next migration for column type changes.
 
-### MUST NOT DO
-- Use synchronous I/O operations
-- Expose entities directly in API responses
-- Skip input validation
-- Use legacy .NET Framework patterns
-- Mix concerns across architectural layers
-- Use deprecated EF Core patterns
+EF Core 11: the default SQL Server compatibility level is 160; no migrations found now throws; Cosmos DB drops unmapped JSON properties when a document is saved.
 
-## Code Examples
+## House rules
 
-### Minimal API Endpoint
-```csharp
-// Program.cs
-var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddOpenApi();
-builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
-
-var app = builder.Build();
-app.MapOpenApi();
-app.MapScalarApiReference(); // interactive UI (Scalar.AspNetCore)
-
-app.MapGet("/users/{id}", async (int id, ISender sender, CancellationToken ct) =>
-{
-    var result = await sender.Send(new GetUserQuery(id), ct);
-    return result is null ? Results.NotFound() : Results.Ok(result);
-})
-.WithName("GetUser")
-.Produces<UserDto>()
-.ProducesProblem(404);
-
-app.Run();
-```
-
-### CQRS Query Handler
-> MediatR is commercial above $5M annual org revenue (since July 2025). Below that
-> threshold it's free; above it, or for license-sensitive orgs, swap in the free
-> source-generator-based `Mediator` package, `Wolverine`, or a hand-rolled
-> `IRequestHandler<T>` — the pattern below is identical either way.
-```csharp
-// Application/Users/GetUserQuery.cs
-public record GetUserQuery(int Id) : IRequest<UserDto?>;
-
-public sealed class GetUserQueryHandler : IRequestHandler<GetUserQuery, UserDto?>
-{
-    private readonly AppDbContext _db;
-
-    public GetUserQueryHandler(AppDbContext db) => _db = db;
-
-    public async Task<UserDto?> Handle(GetUserQuery request, CancellationToken ct) =>
-        await _db.Users
-            .AsNoTracking()
-            .Where(u => u.Id == request.Id)
-            .Select(u => new UserDto(u.Id, u.Name))
-            .FirstOrDefaultAsync(ct);
-}
-```
-
-### EF Core DbContext with Async Query
-```csharp
-// Infrastructure/AppDbContext.cs
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
-{
-    public DbSet<User> Users => Set<User>();
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
-    }
-}
-
-// Usage in a service
-public async Task<IReadOnlyList<UserDto>> GetAllAsync(CancellationToken ct) =>
-    await _db.Users
-        .AsNoTracking()
-        .Select(u => new UserDto(u.Id, u.Name))
-        .ToListAsync(ct);
-```
-
-### DTO with Record Type
-```csharp
-public record UserDto(int Id, string Name);
-public record CreateUserRequest(string Name, string Email);
-```
-
-## Output Templates
-
-When implementing .NET features, provide:
-1. Project structure (solution/project files)
-2. Domain models and DTOs
-3. API endpoints or service implementations
-4. Database context and migrations if applicable
-5. Brief explanation of architectural decisions
-
+- Use the built-in `Microsoft.AspNetCore.OpenApi` generator.
+- MediatR is commercial for organisations at or above US$5M gross annual revenue (since July 2025). Check eligibility first; otherwise use the `Mediator` source generator, Wolverine or a plain handler.
+- Integration tests use `WebApplicationFactory<Program>`.

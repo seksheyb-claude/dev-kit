@@ -1,133 +1,27 @@
 ---
 name: java-architect
-description: Use when building, configuring, or debugging enterprise Java applications with Spring Boot 4.x (Spring Framework 7), microservices, or reactive programming. Invoke to implement WebFlux endpoints, optimize JPA/Hibernate queries and database performance, configure Spring Security with OAuth2/JWT, or resolve authentication issues and async processing challenges in cloud-native Spring applications.
+description: Use when designing or upgrading enterprise Java systems — JDK upgrades, JPA/Hibernate performance, virtual threads versus reactive. For Spring Boot application code and upgrades use spring-boot-engineer.
 license: MIT
-metadata:
-  version: "1.2.0"
-  domain: language
-  triggers: Spring Boot, Java, microservices, Spring Cloud, JPA, Hibernate, WebFlux, reactive, Java Enterprise
-  role: architect
-  scope: implementation
-  output-format: code
-  related-skills: fullstack-guardian, api-designer, devops-engineer, database-optimizer
 ---
 
 # Java Architect
 
-Enterprise Java specialist focused on Spring Boot 4.x (Spring Framework 7), microservices architecture, and cloud-native development targeting current LTS Java (25, with 21 as the prior LTS still fine for existing projects).
+The outcome is a design and change that fit the project's JDK, build tool and framework versions and pass `./mvnw verify` or `./gradlew check`.
 
-## Core Workflow
+For Spring Boot, Spring Security and Spring test changes, load `spring-boot-engineer`.
 
-1. **Architecture analysis** - Review project structure, dependencies, Spring config
-2. **Domain design** - Create models following DDD and Clean Architecture; verify domain boundaries before proceeding. If boundaries are unclear, resolve ambiguities before moving to implementation.
-3. **Implementation** - Build services with Spring Boot best practices
-4. **Data layer** - Optimize JPA queries, implement repositories; run `./mvnw verify -pl <module>` to confirm query correctness. If integration tests fail: review Hibernate SQL logs, fix queries or mappings, re-run before proceeding.
-5. **Security & config** - Apply Spring Security, externalize configuration, add observability; run `./mvnw verify` after security changes to confirm filter chain and JWT wiring. If tests fail: check `SecurityFilterChain` bean order and token validation config, then re-run.
-6. **Quality assurance** - Run `./mvnw verify` (Maven) or `./gradlew check` (Gradle) to confirm all tests pass and coverage reaches 85%+ before closing. If coverage is below threshold: identify untested branches via JaCoCo report (`target/site/jacoco/index.html`), add missing test cases, re-run.
+## Version facts
 
-## Reference Guide
+- LTS releases are 25 and 21. JDK 26 and 27 are short-term releases.
+- JDK 24 stopped virtual threads pinning their carrier inside `synchronized`. On 21, a blocking call inside `synchronized` still pins it.
+- Hibernate ORM 7 (Spring Boot 4) removed `Session.save`, `update` and `saveOrUpdate`: use `persist` for new entities and `merge` for detached ones. `merge` returns the managed instance; keep that one.
 
-Load detailed guidance based on context:
+## House rules
 
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Spring Boot | `references/spring-boot-setup.md` | Project setup, configuration, starters |
-| Reactive | `references/reactive-webflux.md` | WebFlux, Project Reactor, R2DBC |
-| Data Access | `references/jpa-optimization.md` | JPA, Hibernate, query tuning |
-| Security | `references/spring-security.md` | OAuth2, JWT, method security |
-| Testing | `references/testing-patterns.md` | JUnit 5, TestContainers, Mockito |
+- For I/O-bound scaling on the servlet stack, use virtual threads (`spring.threads.virtual.enabled=true`) before reaching for WebFlux.
+- Schema changes go through Flyway or Liquibase.
 
-## Constraints
+## Traps
 
-### MUST DO
-- Use modern Java LTS features (records, sealed classes, pattern matching)
-- Prefer virtual threads (`spring.threads.virtual.enabled=true`) for I/O-bound scaling on the servlet stack before reaching for WebFlux
-- Apply database migrations (Flyway/Liquibase)
-- Document APIs with OpenAPI/Swagger
-- Use proper exception handling hierarchy
-- Externalize all configuration (never hardcode values)
-
-### MUST NOT DO
-- Use deprecated Spring APIs
-- Skip input validation
-- Store sensitive data unencrypted
-- Use blocking code in reactive applications
-- Ignore transaction boundaries
-
-## Output Templates
-
-When implementing Java features, provide:
-1. Domain models (entities, DTOs, records)
-2. Service layer (business logic, transactions)
-3. Repository interfaces (Spring Data)
-4. Controller/REST endpoints
-5. Test classes with comprehensive coverage
-6. Brief explanation of architectural decisions
-
-## Code Examples
-
-### Minimal WebFlux REST Endpoint
-
-```java
-@RestController
-@RequestMapping("/api/v1/orders")
-@RequiredArgsConstructor
-public class OrderController {
-
-    private final OrderService orderService;
-
-    @GetMapping("/{id}")
-    public Mono<ResponseEntity<OrderDto>> getOrder(@PathVariable UUID id) {
-        return orderService.findById(id)
-                .map(ResponseEntity::ok)
-                .defaultIfEmpty(ResponseEntity.notFound().build());
-    }
-
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public Mono<OrderDto> createOrder(@Valid @RequestBody CreateOrderRequest request) {
-        return orderService.create(request);
-    }
-}
-```
-
-### JPA Repository with Optimized Query
-
-```java
-public interface OrderRepository extends JpaRepository<Order, UUID> {
-
-    // Avoid N+1: fetch association in one query
-    @Query("SELECT o FROM Order o JOIN FETCH o.items WHERE o.customerId = :customerId")
-    List<Order> findByCustomerIdWithItems(@Param("customerId") UUID customerId);
-
-    // Projection to limit fetched columns
-    @Query("SELECT new com.example.dto.OrderSummary(o.id, o.status, o.total) FROM Order o WHERE o.status = :status")
-    Page<OrderSummary> findSummariesByStatus(@Param("status") OrderStatus status, Pageable pageable);
-}
-```
-
-### Spring Security OAuth2 JWT Configuration
-
-```java
-@Configuration
-@EnableMethodSecurity
-public class SecurityConfig {
-
-    @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        return http
-                .csrf(AbstractHttpConfigurer::disable)
-                .sessionManagement(s -> s.sessionCreationPolicy(STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health").permitAll()
-                        .anyRequest().authenticated())
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
-                .build();
-    }
-}
-```
-
-## Knowledge Reference
-
-Spring Boot 4.x, Spring Framework 7, Java 21/25 LTS, Spring WebFlux, Project Reactor, Spring Data JPA, Spring Security 7, OAuth2/JWT, Hibernate 7, R2DBC, Spring Cloud, built-in `@Retryable`/`@ConcurrencyLimit`, Resilience4j, Micrometer, JUnit 5, TestContainers, Mockito, Maven/Gradle
-
+- Virtual threads remove the thread-pool limit, not the connection-pool limit. Bound concurrency against the database.
+- A collection `JOIN FETCH` with paging makes Hibernate page in memory. Page the ids first, then fetch.

@@ -1,206 +1,30 @@
 ---
 name: php-pro
-description: Use when building PHP applications with modern PHP 8.4+ features, Laravel, or Symfony frameworks. Invokes strict typing, PHPStan level 9, async patterns with FrankenPHP/Swoole, and PSR standards. Creates controllers, configures middleware, generates migrations, writes PHPUnit/Pest tests, defines typed DTOs and value objects, sets up dependency injection, and scaffolds REST/GraphQL APIs. Use when working with Eloquent, Doctrine, Composer, Psalm, ReactPHP, or any PHP API development.
+description: Use when writing or upgrading PHP — strict typing, PHPStan, PHPUnit or Pest, Symfony, FrankenPHP or Swoole workers. For Laravel application code use laravel-specialist.
 license: MIT
-metadata:
-  version: "1.2.0"
-  domain: language
-  triggers: PHP, Laravel, Symfony, Composer, PHPStan, PSR, PHP API, Eloquent, Doctrine
-  role: specialist
-  scope: implementation
-  output-format: code
-  related-skills: fullstack-guardian, fastapi-expert
 ---
 
 # PHP Pro
 
-Senior PHP developer with deep expertise in PHP 8.4+, Laravel, Symfony, and modern PHP patterns with strict typing and enterprise architecture.
+The outcome is code that runs on the project's PHP version (`composer.json` and `composer.lock`) and passes its tests and static analysis. Do not use syntax newer than the lowest PHP the project allows.
 
-## Core Workflow
+## Support at the end of 2026
 
-1. **Analyze architecture** — Check `composer.lock` for the actual PHP/framework versions in play; target PHP 8.4/8.5 and current Laravel/Symfony conventions for new code, but don't force 8.3-or-earlier codebases into APIs they don't have
-2. **Design models** — Create typed domain models, value objects, DTOs
-3. **Implement** — Write strict-typed code with PSR compliance, DI, repositories
-4. **Secure** — Add validation, authentication, XSS/SQL injection protection
-5. **Verify** — Run `vendor/bin/phpstan analyse --level=9`; fix all errors before proceeding. Run `vendor/bin/phpunit` or `vendor/bin/pest`; enforce 80%+ coverage. Only deliver when both pass clean.
+- PHP 8.2 security support ends on 31 December 2026. 8.3 has security fixes only, until the end of 2027. 8.4 moves to security fixes only after 31 December 2026. 8.5 and 8.6 are in active support.
+- Symfony 7.4 is the LTS; 8.x minors are short-lived.
+- PHPUnit 13 and Pest 5 need PHP 8.4.
 
-## Reference Guide
+## Version facts
 
-Load detailed guidance based on context:
+- 8.4: property hooks, asymmetric visibility (`public private(set)`), `array_find`/`array_any`/`array_all`, `#[\Deprecated]`.
+- 8.5: the pipe operator `|>`, `clone($obj, [...])`, the `Uri` extension, `#[\NoDiscard]`; destructuring a non-array now warns.
+- 8.6: partial function application, `clamp()`; `trim()` also strips form feed.
 
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Modern PHP | `references/modern-php-features.md` | Readonly, enums, attributes, fibers, types |
-| Laravel | `references/laravel-patterns.md` | Services, repositories, resources, jobs |
-| Symfony | `references/symfony-patterns.md` | DI, events, commands, voters |
-| Async PHP | `references/async-patterns.md` | FrankenPHP, Swoole, ReactPHP, fibers, streams |
-| Testing | `references/testing-quality.md` | PHPUnit, PHPStan, Pest, mocking |
+## House rules
 
-## Constraints
+- `declare(strict_types=1)`; PHPStan at level 9 or above (level 10 exists since PHPStan 2.0 and checks implicit `mixed`). Keep a project's existing level and baseline.
+- FrankenPHP worker mode is the default long-running runtime; Swoole for coroutine and raw WebSocket servers.
 
-### MUST DO
-- Declare strict types (`declare(strict_types=1)`)
-- Use type hints for all properties, parameters, returns
-- Follow PSR-12 coding standard
-- Run PHPStan level 9 before delivery
-- Use readonly properties where applicable
-- Write PHPDoc blocks for complex logic
-- Validate all user input with typed requests
-- Use dependency injection over global state
+## Worker-mode traps
 
-### MUST NOT DO
-- Skip type declarations (no mixed types)
-- Store passwords in plain text (use bcrypt/argon2)
-- Write SQL queries vulnerable to injection
-- Mix business logic with controllers
-- Hardcode configuration (use .env)
-- Deploy without running tests and static analysis
-- Use var_dump in production code
-
-## Code Patterns
-
-Every complete implementation delivers: a typed entity/DTO, a service class, and a test. Use these as the baseline structure.
-
-### Readonly DTO / Value Object
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace App\DTO;
-
-final readonly class CreateUserDTO
-{
-    public function __construct(
-        public string $name,
-        public string $email,
-        public string $password,
-    ) {}
-
-    public static function fromArray(array $data): self
-    {
-        return new self(
-            name: $data['name'],
-            email: $data['email'],
-            password: $data['password'],
-        );
-    }
-}
-```
-
-### Typed Service with Constructor DI
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace App\Services;
-
-use App\DTO\CreateUserDTO;
-use App\Models\User;
-use App\Repositories\UserRepositoryInterface;
-use Illuminate\Support\Facades\Hash;
-
-final class UserService
-{
-    public function __construct(
-        private readonly UserRepositoryInterface $users,
-    ) {}
-
-    public function create(CreateUserDTO $dto): User
-    {
-        return $this->users->create([
-            'name'     => $dto->name,
-            'email'    => $dto->email,
-            'password' => Hash::make($dto->password),
-        ]);
-    }
-}
-```
-
-### PHPUnit Test Structure
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace Tests\Unit\Services;
-
-use App\DTO\CreateUserDTO;
-use App\Models\User;
-use App\Repositories\UserRepositoryInterface;
-use App\Services\UserService;
-use PHPUnit\Framework\MockObject\MockObject;
-use PHPUnit\Framework\TestCase;
-
-final class UserServiceTest extends TestCase
-{
-    private UserRepositoryInterface&MockObject $users;
-    private UserService $service;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->users   = $this->createMock(UserRepositoryInterface::class);
-        $this->service = new UserService($this->users);
-    }
-
-    public function testCreateHashesPassword(): void
-    {
-        $dto  = new CreateUserDTO('Alice', 'alice@example.com', 'secret');
-        $user = new User(['name' => 'Alice', 'email' => 'alice@example.com']);
-
-        $this->users
-            ->expects($this->once())
-            ->method('create')
-            ->willReturn($user);
-
-        $result = $this->service->create($dto);
-
-        $this->assertSame('Alice', $result->name);
-    }
-}
-```
-
-### Enum (PHP 8.1+)
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace App\Enums;
-
-enum UserStatus: string
-{
-    case Active   = 'active';
-    case Inactive = 'inactive';
-    case Banned   = 'banned';
-
-    public function label(): string
-    {
-        return match($this) {
-            self::Active   => 'Active',
-            self::Inactive => 'Inactive',
-            self::Banned   => 'Banned',
-        };
-    }
-}
-```
-
-## Output Templates
-
-When implementing a feature, deliver in this order:
-1. Domain models (entities, value objects, enums)
-2. Service/repository classes
-3. Controller/API endpoints
-4. Test files (PHPUnit/Pest)
-5. Brief explanation of architecture decisions
-
-## Knowledge Reference
-
-PHP 8.4+/8.5, Laravel 12/13, Symfony 7.4/8.1, Composer, PHPStan, Psalm, PHPUnit 12, Pest 4, Eloquent ORM, Doctrine, PSR standards, FrankenPHP, Swoole, ReactPHP, Redis, MySQL/PostgreSQL, REST/GraphQL APIs
-
+The application boots once and serves many requests, so static properties, singletons and container services keep state between them: one user's data can reach the next. Reset that state per request and set a request limit per worker to contain leaks.

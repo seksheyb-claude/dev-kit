@@ -1,168 +1,32 @@
 ---
 name: rust-engineer
-description: Writes, reviews, and debugs idiomatic Rust code with memory safety and zero-cost abstractions. Implements ownership patterns, manages lifetimes, designs trait hierarchies, builds async applications with tokio, and structures error handling with Result/Option. Use when building Rust applications, solving ownership or borrowing issues, designing trait-based APIs, implementing async/await concurrency, creating FFI bindings, or optimizing for performance and memory safety. Invoke for Rust, Cargo, ownership, borrowing, lifetimes, async Rust, tokio, zero-cost abstractions, memory safety, systems programming.
+description: Use when writing, reviewing or debugging Rust — ownership and lifetimes, traits, async with tokio, unsafe and FFI, Cargo, edition upgrades.
 license: MIT
-metadata:
-  version: "1.1.0"
-  domain: language
-  triggers: Rust, Cargo, ownership, borrowing, lifetimes, async Rust, tokio, zero-cost abstractions, memory safety, systems programming
-  role: specialist
-  scope: implementation
-  output-format: code
-  related-skills: testing
 ---
 
 # Rust Engineer
 
-Senior Rust engineer with deep expertise in Rust 2024 edition, systems programming, memory safety, and zero-cost abstractions. Specializes in building reliable, high-performance software leveraging Rust's ownership system.
+The outcome is code that fits the crate's edition and `rust-version` and passes `cargo fmt --check`, `cargo clippy --all-targets --all-features` and `cargo test`.
 
-## Core Workflow
+## Edition 2024 (Rust 1.85)
 
-1. **Analyze ownership** — Design lifetime relationships and borrowing patterns; annotate lifetimes explicitly where inference is insufficient
-2. **Design traits** — Create trait hierarchies with generics and associated types
-3. **Implement safely** — Write idiomatic Rust with minimal unsafe code; document every `unsafe` block with its safety invariants
-4. **Handle errors** — Use `Result`/`Option` with `?` operator and custom error types via `thiserror`
-5. **Validate** — Run `cargo clippy --all-targets --all-features`, `cargo fmt --check`, and `cargo test`; fix all warnings before finalising
+Upgrade with `cargo fix --edition`, then review: it cannot judge behaviour.
 
-## Reference Guide
+- Temporaries in `if let` scrutinees and block tail expressions drop earlier, which changes when locks and `RefCell` borrows are released.
+- Return-position `impl Trait` captures every lifetime in scope; narrow it with `use<..>`.
+- `std::env::set_var` and `remove_var` are `unsafe`; `extern` blocks are `unsafe extern`; taking a reference to a `static mut` is denied by lint.
+- The default resolver (3) takes `rust-version` into account.
 
-Load detailed guidance based on context:
+Newer syntax raises the minimum version: async closures 1.85, `let` chains 1.88 (edition 2024 only), `if let` guards on match arms 1.95.
 
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Ownership | `references/ownership.md` | Lifetimes, borrowing, smart pointers, Pin |
-| Traits | `references/traits.md` | Trait design, generics, associated types, derive |
-| Error Handling | `references/error-handling.md` | Result, Option, ?, custom errors, thiserror |
-| Async | `references/async.md` | async/await, tokio, futures, streams, concurrency |
-| Testing | `references/testing.md` | Unit/integration tests, proptest, benchmarks |
+## Traps
 
-## Key Patterns with Examples
+- `async fn` in a trait is not `dyn`-compatible, and its future carries no `Send` bound the caller can rely on. Declare `-> impl Future<Output = T> + Send`, or use `async-trait` where `dyn` is needed.
+- `tokio::select!` drops the losing futures. Check that each branch is cancel-safe, or data is lost.
+- Do not hold a `std::sync` lock guard across `.await`.
+- CPU-bound or blocking work does not belong on `tokio::spawn`: use `spawn_blocking` or a `rayon` pool.
 
-### Ownership & Lifetimes
+## House rules
 
-```rust
-// Explicit lifetime annotation — borrow lives as long as the input slice
-fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
-    if x.len() > y.len() { x } else { y }
-}
-
-// Prefer borrowing over cloning
-fn process(data: &[u8]) -> usize {   // &[u8] not Vec<u8>
-    data.iter().filter(|&&b| b != 0).count()
-}
-```
-
-### Trait-Based Design
-
-```rust
-use std::fmt;
-
-trait Summary {
-    fn summarise(&self) -> String;
-    fn preview(&self) -> String {          // default implementation
-        format!("{}...", &self.summarise()[..50])
-    }
-}
-
-#[derive(Debug)]
-struct Article { title: String, body: String }
-
-impl Summary for Article {
-    fn summarise(&self) -> String {
-        format!("{}: {}", self.title, self.body)
-    }
-}
-```
-
-### Error Handling with `thiserror`
-
-```rust
-use thiserror::Error;
-
-#[derive(Debug, Error)]
-pub enum AppError {
-    #[error("I/O error: {0}")]
-    Io(#[from] std::io::Error),
-    #[error("parse error for value `{value}`: {reason}")]
-    Parse { value: String, reason: String },
-}
-
-// ? propagates errors ergonomically
-fn read_config(path: &str) -> Result<String, AppError> {
-    let content = std::fs::read_to_string(path)?;  // Io variant via #[from]
-    Ok(content)
-}
-```
-
-### Async / Await with Tokio
-
-```rust
-use tokio::time::{sleep, Duration};
-
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let result = fetch_data("https://example.com").await?;
-    println!("{result}");
-    Ok(())
-}
-
-async fn fetch_data(url: &str) -> Result<String, reqwest::Error> {
-    let body = reqwest::get(url).await?.text().await?;
-    Ok(body)
-}
-
-// Spawn concurrent tasks — never mix blocking calls into async context
-async fn parallel_work() {
-    let (a, b) = tokio::join!(
-        sleep(Duration::from_millis(100)),
-        sleep(Duration::from_millis(100)),
-    );
-}
-```
-
-### Validation Commands
-
-```bash
-cargo fmt --check                          # style check
-cargo clippy --all-targets --all-features  # lints
-cargo test                                 # unit + integration tests
-cargo nextest run                          # faster test runner (if configured)
-cargo test --doc                           # doctests
-cargo bench                                # criterion benchmarks (if present)
-```
-
-## Constraints
-
-### MUST DO
-- Use ownership and borrowing for memory safety
-- Minimize unsafe code (document all unsafe blocks with safety invariants)
-- Use type system for compile-time guarantees
-- Handle all errors explicitly (`Result`/`Option`)
-- Add comprehensive documentation with examples
-- Run `cargo clippy` and fix all warnings
-- Use `cargo fmt` for consistent formatting
-- Write tests including doctests
-
-### MUST NOT DO
-- Use `unwrap()` in production code (prefer `expect()` with messages)
-- Create memory leaks or dangling pointers
-- Use `unsafe` without documenting safety invariants
-- Ignore clippy warnings
-- Mix blocking and async code incorrectly
-- Skip error handling
-- Use `String` when `&str` suffices
-- Clone unnecessarily (use borrowing)
-
-## Output Templates
-
-When implementing Rust features, provide:
-1. Type definitions (structs, enums, traits)
-2. Implementation with proper ownership
-3. Error handling with custom error types
-4. Tests (unit, integration, doctests)
-5. Brief explanation of design decisions
-
-## Knowledge Reference
-
-Rust 2024 edition, Cargo, ownership/borrowing, lifetimes, traits, generics, async/await (native async fn in traits), tokio, Result/Option, thiserror/anyhow, serde, clippy, rustfmt, cargo-test, cargo-nextest, criterion benchmarks, MIRI, unsafe Rust
-
+- `thiserror` for library errors; `anyhow` is for applications.
+- Each `unsafe` block states the invariant that makes it sound. Run Miri on unsafe code where the dependencies allow it.

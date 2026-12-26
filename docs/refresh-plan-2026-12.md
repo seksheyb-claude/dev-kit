@@ -1,6 +1,6 @@
 # DevKit refresh plan — December 2026
 
-**Status:** draft, waiting for approval. Nothing below is built yet.
+**Status:** approved 2026-12-26. Run 1 in progress.
 **Goal:** shorter prompts, fewer repeated checks, and a DevKit that works alone, including in the cloud.
 **How it runs:** three `bugfix-wave` runs on one branch. A track owns its files; no two tracks in a wave edit the same file.
 
@@ -88,28 +88,16 @@ Then, in the main thread: one `/code-review medium` of the branch, versions, `CH
 
 ## Vault design
 
-**Decision needed (D1).** DevKit calls three things from `claude-obsidian` today: `save`, `wiki-query` and its search scripts.
+**Decided:** a lightweight vault built into DevKit, on by default. Its main job is to **capture** the reasoning that is lost when a session ends.
 
-| Option | For | Against |
-|---|---|---|
-| **A. Small built-in vault (recommended)** | No outside plugin. Fits 10–20 notes per milestone. Runs unattended. | We write and maintain it. |
-| B. Copy the full wiki pipeline in | Already yours. Strong validation. | Made for large document sets. Every batch stops for a human checkpoint. Its extraction step needs Java and Tika. |
-| C. Keep `claude-obsidian` as a requirement | No work. | Not standalone. |
-
-Option A adds four short skills:
-
-| Skill | Job |
-|---|---|
-| `vault-init` | Creates `wiki/` and its contract file |
-| `vault-save` | Writes one note: the decision, what lost and why, and a link to the source file |
-| `vault-query` | Finds notes by type, scope and words. Reads the matching section. Cites the note |
-| `vault-check` | Finds missing fields, broken links and replaced decisions still marked active |
-
-- Keep the current contract: six note types, `type` / `scope` / `status`, and the 10–20 note budget.
-- Borrow from the wiki pipeline: a contract file, section-level reading, cited answers, and a script that validates notes.
-- Notes stay plain Markdown in `wiki/`, so Obsidian and `claude-obsidian` can still open the same vault.
-- Write our own code. Do not copy `claude-obsidian` code; its licence was not checked.
-- Remove the separate search index. The vault is small enough for direct search.
+- **Scaffolded:** `/dk:bootstrap:init` creates `wiki/`. In an existing DevKit project, the first save creates it. Nothing else to install.
+- **Fixed contract:** the rules ship with the plugin and are the same in every repo. No contract to compile or approve per project. The six note types, `type` / `scope` / `status`, and the 10–20 notes per milestone stay as they are.
+- **Capture:** the existing hooks notice a decision, post-mortem, constraint, research result, retrospect or dismissed finding. They then ask Claude to save the reasoning while it is still in context.
+- **Two skills:** `vault-save` writes one note (what was decided, what lost and why, link to the source file). `vault-query` finds notes by type, scope and words, and cites them.
+- **One script:** checks required fields, links and replaced decisions. It runs on save and at milestone close.
+- **Removed:** the `claude-obsidian` dependency and its search index. Our own code only.
+- **Off switch:** `wiki: off` in `.dk-state` still works.
+- Notes stay plain Markdown, so Obsidian can open the folder.
 
 ## Product, security and verify
 
@@ -171,7 +159,7 @@ A routine is a saved prompt that runs in the cloud on a schedule, on a fresh cop
 | Flaky tests | weekly | Root-cause fixes from CI history |
 | Docs drift | weekly | Fixes docs that the week's code made wrong |
 
-**Sonar rules:** use Sonar's hosted MCP server for SonarQube Cloud (`https://api.sonarcloud.io/mcp`), which needs no Docker. The project must already be scanned by Sonar. The routine never closes or re-marks an issue in Sonar. To confirm in the build: that the hosted server returns the technical-debt measure, and that a scheduled run can sign in.
+**Sonar rules:** the server is self-hosted on the operator's own cloud. The routine reads it through Sonar's Web API, using a server address and a token, so it needs no Docker and also works with SonarQube Cloud. The project must already be scanned. The cloud environment must be able to reach the server, and the token is stored as a network secret, never in the repo. The routine never closes or re-marks an issue in Sonar.
 
 Each routine is created in your account only after your yes. Runs count towards your plan.
 
@@ -185,13 +173,13 @@ Each routine is created in your account only after your yes. Runs count towards 
 
 **Live test after run 1:** add DevKit to your account, start a new cloud session on a scaffolded project, and check that the session-start message appears.
 
-## Open decisions
+## Decisions
 
-| # | Question | Recommended |
+| # | Question | Decision |
 |---|---|---|
-| D1 | Which vault? | A, small built-in vault |
-| D2 | Do the merges in "Where DevKit has too much"? | Yes, all |
-| D3 | SonarQube Cloud, or your own server? | Cloud |
+| D1 | Which vault? | Lightweight, built in, scaffolded and on by default, focused on capture |
+| D2 | Merge what is excessive? | Yes, all |
+| D3 | Which Sonar? | Self-hosted on the operator's own cloud |
 
 ## Sources
 

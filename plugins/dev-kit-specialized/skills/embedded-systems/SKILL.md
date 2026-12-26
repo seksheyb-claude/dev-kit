@@ -1,6 +1,6 @@
 ---
 name: embedded-systems
-description: Use for firmware: microcontrollers, RTOS (FreeRTOS, Zephyr), drivers, interrupts, memory and power constraints.
+description: "Use for firmware: microcontrollers, RTOS (FreeRTOS, Zephyr), drivers, interrupts, memory and power constraints."
 license: MIT
 ---
 

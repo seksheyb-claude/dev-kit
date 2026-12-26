@@ -1,6 +1,6 @@
 ---
 name: llm-architect
-description: Use for LLM system design: model selection, serving, inference cost, routing, guardrails and safety.
+description: "Use for LLM system design: model selection, serving, inference cost, routing, guardrails and safety."
 ---
 
 # LLM Architect

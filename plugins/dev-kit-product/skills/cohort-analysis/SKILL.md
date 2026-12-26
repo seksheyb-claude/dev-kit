@@ -1,6 +1,6 @@
 ---
 name: cohort-analysis
-description: Use to read retention and cohort behaviour: retention curves, cohort tables, activation metrics, churn. Triggers on "cohort analysis", "retention", "retention curve", "activation metric".
+description: "Use to read retention and cohort behaviour: retention curves, cohort tables, activation metrics, churn. Triggers on \"cohort analysis\", \"retention\", \"retention curve\", \"activation metric\"."
 license: MIT
 ---
 

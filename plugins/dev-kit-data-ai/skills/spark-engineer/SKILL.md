@@ -1,6 +1,6 @@
 ---
 name: spark-engineer
-description: Use for Apache Spark jobs: DataFrame/SQL pipelines, Structured Streaming, shuffle, skew and performance tuning, and upgrades to Spark 4.
+description: "Use for Apache Spark jobs: DataFrame/SQL pipelines, Structured Streaming, shuffle, skew and performance tuning, and upgrades to Spark 4."
 license: MIT
 ---
 

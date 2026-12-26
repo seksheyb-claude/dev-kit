@@ -1,6 +1,6 @@
 ---
 name: reinforcement-learning-engineer
-description: Use for reinforcement learning: environments, reward design, policy training (PPO, SAC, DQN, GRPO), Gymnasium, Stable-Baselines3, RLlib.
+description: "Use for reinforcement learning: environments, reward design, policy training (PPO, SAC, DQN, GRPO), Gymnasium, Stable-Baselines3, RLlib."
 ---
 
 # Reinforcement Learning

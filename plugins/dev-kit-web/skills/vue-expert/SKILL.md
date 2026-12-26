@@ -1,12 +1,12 @@
 ---
 name: vue-expert
-description: Use when building or upgrading Vue 3 or Nuxt apps — Composition API, composables, Pinia, Vue Router, Vite config, SSR, and Quasar or Capacitor mobile builds.
+description: Use when building or upgrading Vue 3 or Nuxt apps — Composition API, composables, Pinia, Vue Router, Vite config, SSR, Quasar or Capacitor mobile builds — in TypeScript or plain JavaScript.
 license: MIT
 ---
 
 # Vue and Nuxt
 
-Read the versions in `package.json` first. Use `<script setup lang="ts">` and Composition API for new code.
+Read the versions in `package.json` first. Use `<script setup>` and the Composition API for new code, in the language the project already uses.
 
 ## Vue
 
@@ -31,5 +31,11 @@ Nuxt 3 reached end of life on 31 July 2026. Changes in 4 that fail quietly ([upg
 - Calls sharing a key share one `data`, so give different requests different keys.
 
 For SSR, keep per-request state out of module scope: use `useState` or a Pinia store.
+
+## Projects in JavaScript
+
+- Stay in JavaScript: no `.ts` files, no `lang="ts"`. Declare props and emits in the runtime form (`defineProps({ user: { type: Object, required: true } })`); the type-argument form needs TypeScript.
+- Type with JSDoc: `@typedef` for shared shapes, `/** @type {import('vue').PropType<User>} */` on `Object` and `Array` props. It only holds if something checks it: `vue-tsc --noEmit` with `allowJs` and `checkJs`.
+- TypeScript 7 no longer reads Closure-style JSDoc such as `function(string): void`; write `(s: string) => void`.
 
 If `docs/global/project/constitution.md` declares a Test-First/TDD principle, load `dev-kit-core:testing` and write the failing test before the code.

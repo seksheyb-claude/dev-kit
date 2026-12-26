@@ -1,6 +1,6 @@
 ---
 name: payment-integration
-description: Use for payment integration: gateways, checkout, subscriptions, webhooks, refunds and chargebacks, PCI DSS, PSD2/PSD3 and instant payments.
+description: "Use for payment integration: gateways, checkout, subscriptions, webhooks, refunds and chargebacks, PCI DSS, PSD2/PSD3 and instant payments."
 ---
 
 # Payment Integration

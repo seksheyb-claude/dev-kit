@@ -16,15 +16,11 @@ Plugin: `dev-kit-specialized`.
 - **`embedded-systems`**: Microcontroller firmware and real-time systems.
 - **`iot-engineer`**: Device fleets, edge computing and IoT protocols.
 - **`game-developer`**: Unity and Unreal game systems.
-- **`blockchain-developer`**: Smart contracts and DApps.
 
 ## Finance, health and legal
 
 - **`fintech-engineer`**: Banking, trading and regulated financial systems.
 - **`payment-integration`**: Payment gateways, billing and PCI DSS.
-- **`quant-analyst`**: Trading strategies, pricing and backtests.
-- **`risk-manager`**: Enterprise risk, VaR and control frameworks.
-- **`healthcare-admin`**: Revenue cycle, medical coding and health data.
 - **`legal-advisor`**: Contracts, terms, privacy policies and IP.
 - **`license-engineer`**: Software license choice and dependency license checks.
 

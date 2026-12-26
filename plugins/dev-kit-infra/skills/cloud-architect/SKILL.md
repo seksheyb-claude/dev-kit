@@ -1,6 +1,6 @@
 ---
 name: cloud-architect
-description: Use for cloud architecture on AWS, Azure or GCP: topology and service choice, landing zones, migration plans, disaster recovery and cloud cost. Use where the design itself is open, not to write the IaC for a settled one.
+description: "Use for cloud architecture on AWS, Azure or GCP: topology and service choice, landing zones, migration plans, disaster recovery and cloud cost. Use where the design itself is open, not to write the IaC for a settled one."
 license: MIT
 ---
 

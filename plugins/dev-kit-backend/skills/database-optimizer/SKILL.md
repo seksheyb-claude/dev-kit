@@ -1,6 +1,6 @@
 ---
 name: database-optimizer
-description: Use when a database is slow or locking — MySQL slow queries, indexes, InnoDB settings and upgrades, or finding the cause before the engine-specific fix. PostgreSQL detail is in postgres-pro.
+description: Use when a database is slow or locking, when writing or reviewing SQL or porting it between PostgreSQL, MySQL, SQL Server and Oracle, or for MySQL versions, indexes and settings. PostgreSQL detail is in postgres-pro.
 license: MIT
 ---
 
@@ -27,3 +27,25 @@ Start from total time, not the slowest single run: `pg_stat_statements` ordered 
 - In InnoDB every secondary index carries the primary key, so a wide or random key makes all of them larger.
 - Before dropping an index on MySQL, make it `INVISIBLE` and watch. Usage counters reset on restart and do not include replicas.
 - Deadlocks are expected under concurrency: touch rows in a fixed order, keep transactions short, retry.
+
+## Traps that return wrong rows
+
+- `NOT IN (subquery)` returns nothing if the subquery yields one NULL. Use `NOT EXISTS`.
+- With `ORDER BY` in a window, the default frame ends at the current row's peers, so `LAST_VALUE` looks wrong and running totals jump on ties. State the frame.
+- A `WHERE` condition on the right table turns a `LEFT JOIN` into an inner join; put it in `ON`.
+- Joining two one-to-many tables multiplies rows and inflates sums. Aggregate each first.
+- `LIMIT`/`TOP` without a unique `ORDER BY` can repeat or skip rows between pages.
+
+## Dialect differences
+
+- NULLs sort last ascending in PostgreSQL and Oracle, first in MySQL and SQL Server.
+- String comparison is case-insensitive under the usual MySQL and SQL Server collations, case-sensitive in PostgreSQL.
+- Upsert: PostgreSQL `ON CONFLICT` (19 adds `DO SELECT ... RETURNING`); MySQL `ON DUPLICATE KEY UPDATE` with a row alias (`VALUES (...) AS new`), as `VALUES()` there is deprecated; SQL Server `MERGE` needs `HOLDLOCK` to be safe under concurrency.
+- MySQL has no `FULL OUTER JOIN`.
+- PostgreSQL 18: `RETURNING old.*, new.*`; generated columns are virtual unless declared `STORED`.
+
+## Running databases
+
+- A change to a live database (settings, schema, failover, deleting data) needs the user's yes, with a rollback or restore path.
+- A backup counts once it has been restored and checked.
+- Operations, tuning and recovery notes go in `docs/global/ops/database/`.

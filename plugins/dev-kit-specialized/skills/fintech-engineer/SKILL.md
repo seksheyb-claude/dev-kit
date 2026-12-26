@@ -1,6 +1,6 @@
 ---
 name: fintech-engineer
-description: Use for financial systems: ledgers, reconciliation, banking integrations, KYC/AML, sanctions screening and regulated transaction processing.
+description: "Use for financial systems: ledgers, reconciliation, banking integrations, KYC/AML, sanctions screening and regulated transaction processing."
 ---
 
 # Fintech

@@ -1,7 +1,7 @@
 # dev-kit
 
 DevKit is a Claude Code plugin marketplace. It has `dev-kit-core`, seven stack-lane plugins and `dk`,
-the orchestration plugin. Together they hold 131 skills, 38 agents and 48 commands.
+the orchestration plugin. Together they hold 112 skills, 38 agents and 48 commands.
 
 `dk` takes a project from an idea to a shipped milestone in 16 stages. Add the marketplace with
 `/plugin marketplace add seksheyb-claude/dev-kit`.
@@ -51,11 +51,11 @@ each project that you set up before.
 | Plugin | Skills | Agents | Install when |
 |---|---|---|---|
 | **dev-kit-core** | 39 | 34 | Always. It has the pipeline skills, gates and agents, and 8 commands |
-| **dev-kit-backend** | 26 | 0 | Server-side work |
-| **dev-kit-specialized** | 19 | 0 | Niche domains such as embedded, games, fintech or legal |
-| **dev-kit-infra** | 14 | 0 | Cloud, containers, operations and Microsoft infrastructure |
-| **dev-kit-data-ai** | 13 | 4 | Data, machine learning and LLM work |
-| **dev-kit-web** | 11 | 0 | Web frontends |
+| **dev-kit-backend** | 21 | 0 | Server-side work |
+| **dev-kit-specialized** | 15 | 0 | Niche domains such as embedded, games, fintech or legal |
+| **dev-kit-infra** | 10 | 0 | Cloud, containers, operations and Microsoft infrastructure |
+| **dev-kit-data-ai** | 9 | 4 | Data, machine learning and LLM work |
+| **dev-kit-web** | 9 | 0 | Web frontends |
 | **dev-kit-product** | 5 | 0 | Product analytics and privacy compliance |
 | **dev-kit-mobile** | 4 | 0 | Mobile apps |
 

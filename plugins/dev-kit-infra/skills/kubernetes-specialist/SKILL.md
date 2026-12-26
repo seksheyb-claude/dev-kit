@@ -1,6 +1,6 @@
 ---
 name: kubernetes-specialist
-description: Use for Kubernetes: manifests, Helm charts, RBAC, NetworkPolicy, Gateway API or Ingress, storage, scaling, cluster upgrades, or debugging pods and rollouts.
+description: "Use for Kubernetes: manifests, Helm charts, RBAC, NetworkPolicy, Gateway API or Ingress, storage, scaling, cluster upgrades, or debugging pods and rollouts."
 license: MIT
 ---
 
@@ -28,3 +28,4 @@ Only the three newest minors, plus a short maintenance window, get patches. At t
 
 - Helm 3 gets security fixes only until 10 February 2027. Helm 4 uses server-side apply for new installs (releases made by Helm 3 keep client-side), so field-ownership conflicts now surface; `--atomic` is renamed `--rollback-on-failure` and `--force` `--force-replace`; `--post-renderer` takes a plugin name, not an executable; `helm registry login` takes a domain, not a URL.
 - Crossplane 2 removed native patch-and-transform composition (use composition functions) and new-style XRs have no claims.
+- Argo CD 3.0 tracks resources by annotation by default and ignores repositories configured in `argocd-cm`.

@@ -1,6 +1,6 @@
 ---
 name: iot-engineer
-description: Use for IoT systems: device connectivity (MQTT, CoAP, LoRaWAN), edge computing, provisioning, OTA updates and fleet management.
+description: "Use for IoT systems: device connectivity (MQTT, CoAP, LoRaWAN), edge computing, provisioning, OTA updates and fleet management."
 ---
 
 # IoT

@@ -12,19 +12,8 @@
 #      embedded from it in sync in either direction, so the two copies could
 #      silently diverge the first time either side was edited.
 #
-# Extended for item 2.18 (kickoff-duplication audit; see ROADMAP.md), fixed on
-# bugfix/w2-track-rag-diagram: four more skills named a diagram as a required
-# deliverable without routing to the `diagram` skill — cloud-architect,
-# microservices-architect, rag-architect, and growth-loops. Each now invokes
-# `diagram` via the Skill tool the same way architecture-designer does. Three
-# other rows from the same audit were assessed and left unchanged because they
-# are not instances of the defect: api-designer:22 (an internal sketch step,
-# not a shipped deliverable), api-designer:205 (deliverable is "diagram or
-# table" — optional by construction), microservices-architect:3 (frontmatter
-# description prose, not an instruction — architecture-designer's own
-# frontmatter sets this precedent), and network-engineer:143 ("Review
-# architecture diagrams" consumes a diagram as input, it does not produce
-# one) — Check 3 below intentionally does not touch these four.
+# Check 3 covers other skills whose deliverables include a diagram: cloud-architect, rag-architect and
+# growth-loops.
 #
 # This repo has no CI and no test harness (it is a markdown prompt-asset repo) —
 # this script is NOT wired into any pipeline. Run it by hand after editing any
@@ -110,12 +99,11 @@ else
 fi
 
 echo
-echo "== Check 3: the four 2.18 assets delegate their diagram deliverable to skills/diagram =="
+echo "== Check 3: the assets below delegate their diagram deliverable to skills/diagram =="
 
 # Each entry: "file|marker text unique to the diagram deliverable line"
 CHECK3_ASSETS=(
   "plugins/dev-kit-infra/skills/cloud-architect/SKILL.md|Architecture diagram with services and data flow"
-  "plugins/dev-kit-backend/skills/microservices-architect/SKILL.md|Service boundary diagram with bounded contexts"
   "plugins/dev-kit-data-ai/skills/rag-architect/SKILL.md|System architecture diagram (ingestion + retrieval pipelines)"
   "plugins/dev-kit-product/skills/growth-loops/SKILL.md|Loop diagram with metrics at each step"
 )

@@ -1,6 +1,6 @@
 ---
 name: ab-test-analysis
-description: Use to read A/B test or experiment results and decide whether to ship: significance, confidence intervals, guardrail metrics, peeking, sample ratio mismatch. Triggers on "A/B test", "ship or no ship", "did it work".
+description: "Use to read A/B test or experiment results and decide whether to ship: significance, confidence intervals, guardrail metrics, peeking, sample ratio mismatch. Triggers on \"A/B test\", \"ship or no ship\", \"did it work\"."
 license: MIT
 ---
 

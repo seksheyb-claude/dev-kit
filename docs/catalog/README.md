@@ -2,7 +2,7 @@
 
 One short entry for each skill, agent and command.
 
-There are 131 skills, 38 agents and 48 commands: 217 entries.
+There are 112 skills, 38 agents and 48 commands: 198 entries.
 
 ## `dev-kit-core`
 
@@ -21,12 +21,12 @@ It has 39 skills, 34 agents and 8 commands.
 
 | Lane | Plugin | Skills | Agents |
 |---|---|---|---|
-| [Backend](backend.md) | `dev-kit-backend` | 26 | 0 |
-| [Web](web.md) | `dev-kit-web` | 11 | 0 |
+| [Backend](backend.md) | `dev-kit-backend` | 21 | 0 |
+| [Web](web.md) | `dev-kit-web` | 9 | 0 |
 | [Mobile](mobile.md) | `dev-kit-mobile` | 4 | 0 |
-| [Data and AI](data-ai.md) | `dev-kit-data-ai` | 13 | 4 |
-| [Infrastructure](infra.md) | `dev-kit-infra` | 14 | 0 |
-| [Specialized domains](specialized.md) | `dev-kit-specialized` | 19 | 0 |
+| [Data and AI](data-ai.md) | `dev-kit-data-ai` | 9 | 4 |
+| [Infrastructure](infra.md) | `dev-kit-infra` | 10 | 0 |
+| [Specialized domains](specialized.md) | `dev-kit-specialized` | 15 | 0 |
 | [Product analytics and compliance](product.md) | `dev-kit-product` | 5 | 0 |
 
 ## Commands

@@ -1,6 +1,6 @@
 ---
 name: terraform-engineer
-description: Use for Terraform or OpenTofu work: modules, state and backends, locking, imports and moves, provider configuration and upgrades, environments, or infrastructure tests.
+description: "Use for Terraform or OpenTofu work: modules, state and backends, locking, imports and moves, provider configuration and upgrades, environments, or infrastructure tests."
 license: MIT
 ---
 

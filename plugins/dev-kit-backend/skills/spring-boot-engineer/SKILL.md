@@ -1,6 +1,6 @@
 ---
 name: spring-boot-engineer
-description: Use when building, testing or upgrading a Spring Boot application — controllers, Spring Security, Spring Data JPA, WebFlux, Spring Cloud, the move to Boot 4.
+description: Use for Java and Spring Boot — building, testing or upgrading an application, Spring Security, JPA and Hibernate performance, WebFlux, Spring Cloud, JDK upgrades, virtual threads, the move to Boot 4.
 license: MIT
 ---
 
@@ -42,3 +42,11 @@ Spring Security 7 removed `and()`, `authorizeRequests`, `AntPathRequestMatcher` 
 - Virtual threads before WebFlux for blocking I/O.
 - Constructor injection; `@ConfigurationProperties` for typed config; errors returned as problem details.
 - If CSRF protection is disabled for a token-only API, say why in a comment.
+
+## Java and JPA
+
+- LTS releases are 25 and 21. JDK 26 and 27 are short-term releases.
+- JDK 24 stopped virtual threads pinning their carrier inside `synchronized`. On 21, a blocking call inside `synchronized` still pins it.
+- Virtual threads (`spring.threads.virtual.enabled=true`) remove the thread-pool limit, not the connection-pool limit. Bound concurrency against the database.
+- Hibernate ORM 7 (Boot 4) removed `Session.save`, `update` and `saveOrUpdate`: use `persist` for new entities and `merge` for detached ones, and keep the managed instance that `merge` returns.
+- A collection `JOIN FETCH` with paging makes Hibernate page in memory. Page the ids first, then fetch.

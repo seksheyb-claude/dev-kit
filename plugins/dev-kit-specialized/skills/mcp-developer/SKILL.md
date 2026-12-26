@@ -1,6 +1,6 @@
 ---
 name: mcp-developer
-description: Use when building, debugging or upgrading MCP (Model Context Protocol) servers or clients: tools, resources, prompts, stdio or Streamable HTTP transport, authorization, the Python or TypeScript SDK.
+description: "Use when building, debugging or upgrading MCP (Model Context Protocol) servers or clients: tools, resources, prompts, stdio or Streamable HTTP transport, authorization, the Python or TypeScript SDK."
 license: MIT
 ---
 

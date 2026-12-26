@@ -1,6 +1,6 @@
 ---
 name: hipaa-compliance
-description: Use when a product handles health data under HIPAA: business associate status, BAAs, PHI, Security Rule safeguards, breach notification. Triggers on "HIPAA", "PHI", "BAA", "covered entity", "business associate".
+description: "Use when a product handles health data under HIPAA: business associate status, BAAs, PHI, Security Rule safeguards, breach notification. Triggers on \"HIPAA\", \"PHI\", \"BAA\", \"covered entity\", \"business associate\"."
 license: MIT
 ---
 

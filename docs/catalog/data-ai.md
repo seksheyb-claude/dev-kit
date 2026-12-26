@@ -4,18 +4,14 @@ Plugin: `dev-kit-data-ai`.
 
 ## Data
 
-- **`data-analyst`**: SQL analysis, dashboards, metrics and reporting.
 - **`data-engineer`**: Data pipelines, warehouses and orchestration.
-- **`data-scientist`**: Exploration, statistics and predictive models.
 - **`pandas-pro`**: pandas data cleaning, joins and aggregation.
 - **`spark-engineer`**: Apache Spark jobs and performance.
 
 ## Machine learning and LLMs
 
-- **`ml-engineer`**: Model training, deployment and monitoring.
 - **`ml-pipeline`**: Training pipelines, experiment tracking and feature stores.
 - **`reinforcement-learning-engineer`**: Environments, rewards and policy training.
-- **`nlp-engineer`**: Production text processing systems.
 - **`llm-architect`**: LLM system architecture, serving and cost.
 - **`rag-architect`**: Retrieval systems: chunking, vector stores, reranking and evaluation.
 - **`fine-tuning-expert`**: Fine-tuning language models, data and deployment.

@@ -1,6 +1,6 @@
 ---
 name: gdpr-ccpa-compliance
-description: Use to assess GDPR or CCPA/CPRA compliance: privacy gap checks, data subject rights, consent, breach deadlines, US state privacy laws. Triggers on "GDPR", "CCPA", "privacy compliance", "right to deletion", "consent".
+description: "Use to assess GDPR or CCPA/CPRA compliance: privacy gap checks, data subject rights, consent, breach deadlines, US state privacy laws. Triggers on \"GDPR\", \"CCPA\", \"privacy compliance\", \"right to deletion\", \"consent\"."
 license: MIT
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: slack-expert
-description: Use for Slack apps: Bolt, Web API, Events API, Block Kit, slash commands, modals, agents in Slack, OAuth, Socket Mode, and Slack code review.
+description: "Use for Slack apps: Bolt, Web API, Events API, Block Kit, slash commands, modals, agents in Slack, OAuth, Socket Mode, and Slack code review."
 ---
 
 # Slack

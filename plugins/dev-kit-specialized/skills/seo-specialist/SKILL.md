@@ -1,6 +1,6 @@
 ---
 name: seo-specialist
-description: Use for SEO work: technical audits, crawling and indexing, Core Web Vitals, structured data, keywords and content.
+description: "Use for SEO work: technical audits, crawling and indexing, Core Web Vitals, structured data, keywords and content."
 ---
 
 # SEO

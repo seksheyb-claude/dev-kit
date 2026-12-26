@@ -48,7 +48,7 @@
     },
     {
       "name": "dev-kit-backend",
-      "description": "Backend and language knowledge packs: Java/Spring, Python, Node, Go, Rust, PHP, Ruby, .NET, Elixir, SQL/Postgres, API/GraphQL/microservices design",
+      "description": "Backend and language knowledge packs: Java/Spring, Python, Node, Go, Rust, PHP, Ruby, .NET, Elixir, SQL/Postgres, API and GraphQL design",
       "version": "1.0.0",
       "source": "./plugins/dev-kit-backend",
       "author": {
@@ -58,7 +58,7 @@
     },
     {
       "name": "dev-kit-data-ai",
-      "description": "Data and AI packs plus the 4 AI-lane agents: RAG, LLM architecture, prompt engineering, ML/MLOps, NLP, data engineering, evals",
+      "description": "Data and AI packs plus the 4 AI-lane agents: RAG, LLM architecture, prompt engineering, ML pipelines, data engineering, evals",
       "version": "1.0.0",
       "source": "./plugins/dev-kit-data-ai",
       "author": {
@@ -68,7 +68,7 @@
     },
     {
       "name": "dev-kit-infra",
-      "description": "Infrastructure knowledge packs: Kubernetes, Terraform, Docker, cloud architecture, Azure, networking, SRE, monitoring, PowerShell, Microsoft ops",
+      "description": "Infrastructure knowledge packs: Kubernetes, Terraform, Docker, cloud architecture, SRE, monitoring, PowerShell, Microsoft ops",
       "version": "1.0.0",
       "source": "./plugins/dev-kit-infra",
       "author": {
@@ -78,7 +78,7 @@
     },
     {
       "name": "dev-kit-specialized",
-      "description": "Specialized domain packs: embedded, games, Salesforce, CLI/MCP/devtools, Slack, Atlassian, and niche industries (blockchain, fintech, payments, healthcare, legal, SEO)",
+      "description": "Specialized domain packs: embedded, games, Salesforce, CLI/MCP/devtools, Slack, Atlassian, and niche industries (fintech, payments, legal, SEO)",
       "version": "1.0.0",
       "source": "./plugins/dev-kit-specialized",
       "author": {

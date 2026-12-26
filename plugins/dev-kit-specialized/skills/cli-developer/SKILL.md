@@ -1,6 +1,6 @@
 ---
 name: cli-developer
-description: Use for command-line tools: command and flag design, argument parsing, prompts, shell completion and distribution.
+description: "Use for command-line tools: command and flag design, argument parsing, prompts, shell completion and distribution."
 license: MIT
 ---
 

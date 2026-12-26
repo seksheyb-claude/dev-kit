@@ -1,6 +1,6 @@
 ---
 name: growth-loops
-description: Use to design or diagnose a growth loop: viral, content, paid, network-effect or sales loops, and their metrics. Triggers on "growth loop", "flywheel", "viral coefficient", "PLG", "how do we grow".
+description: "Use to design or diagnose a growth loop: viral, content, paid, network-effect or sales loops, and their metrics. Triggers on \"growth loop\", \"flywheel\", \"viral coefficient\", \"PLG\", \"how do we grow\"."
 license: MIT
 ---
 

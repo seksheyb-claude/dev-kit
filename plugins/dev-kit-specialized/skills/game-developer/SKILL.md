@@ -1,6 +1,6 @@
 ---
 name: game-developer
-description: Use for game development: Unity, Unreal Engine, gameplay systems, multiplayer networking and frame-rate optimisation.
+description: "Use for game development: Unity, Unreal Engine, gameplay systems, multiplayer networking and frame-rate optimisation."
 license: MIT
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: atlassian-mcp
-description: Use for Jira and Confluence through MCP or their APIs: JQL and CQL, work items, pages, sprints, authentication setup.
+description: "Use for Jira and Confluence through MCP or their APIs: JQL and CQL, work items, pages, sprints, authentication setup."
 license: MIT
 ---
 

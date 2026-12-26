@@ -1,6 +1,6 @@
 ---
 name: fine-tuning-expert
-description: Use for fine-tuning models: LoRA/QLoRA/DoRA, training data, DPO/GRPO, evaluation, merging and quantisation with Hugging Face PEFT and TRL.
+description: "Use for fine-tuning models: LoRA/QLoRA/DoRA, training data, DPO/GRPO, evaluation, merging and quantisation with Hugging Face PEFT and TRL."
 license: MIT
 ---
 

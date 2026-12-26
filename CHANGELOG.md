@@ -34,7 +34,7 @@ Shorter prompts, fewer repeated checks, and a pipeline sized to risk. Versions a
 - Each verified phase records time, tokens, agents, findings and gaps.
 - New: `/dk:close:routines` for scheduled maintenance, the `verify-app` skill, and a project `SECURITY.md` threat model.
 - Plugins now keep scripts in `scripts/`, so claude.ai can install them.
-- The seven language and framework packs are over 90% shorter. Each skill now holds current version facts, traps and house rules. The version facts were checked on 26 December 2026, most of them against vendor documentation. Tutorials are gone; no skill was removed.
+- The seven language and framework packs are over 90% shorter. Each skill now holds current version facts, traps and house rules. The version facts were checked on 26 December 2026, most of them against vendor documentation. Tutorials are gone.
 
 ### Breaking changes
 
@@ -72,6 +72,17 @@ Removed skills and agents (`dev-kit-core`):
 | `content-qa`, `document-release`, `document-generate` | `docs-update` |
 | `verification-before-completion`, `using-git-worktrees`, `dispatching-parallel-agents` | built into `sprint-execution` and `build:adhoc` |
 | `writing-skills` | Anthropic's `skill-creator` |
+
+Removed skills in the packs:
+
+| Removed | Use instead |
+|---|---|
+| `java-architect` | `spring-boot-engineer` |
+| `dotnet-core-expert` | `csharp-developer` |
+| `vue-expert-js` | `vue-expert` |
+| `sql-pro`, `database-administrator` | `database-optimizer` or `postgres-pro` |
+| `azure-infra-engineer`, `network-engineer`, `platform-engineer` | `cloud-architect`, `terraform-engineer` or `kubernetes-specialist` |
+| `cpp-pro`, `javascript-pro`, `microservices-architect`, `data-analyst`, `data-scientist`, `ml-engineer`, `nlp-engineer`, `quant-analyst`, `risk-manager`, `blockchain-developer`, `healthcare-admin` | no replacement; Claude covers these itself |
 
 The model router, `model-route.mjs`, is also removed. The complexity scorer remains for build tracks.
 

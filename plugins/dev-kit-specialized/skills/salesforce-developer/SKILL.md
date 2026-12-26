@@ -1,6 +1,6 @@
 ---
 name: salesforce-developer
-description: Use for Salesforce development: Apex, triggers, Lightning Web Components, SOQL/SOSL, governor limits, integrations, Salesforce CLI and deployment.
+description: "Use for Salesforce development: Apex, triggers, Lightning Web Components, SOQL/SOSL, governor limits, integrations, Salesforce CLI and deployment."
 license: MIT
 ---
 

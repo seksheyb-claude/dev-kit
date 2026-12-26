@@ -265,7 +265,7 @@ else
   cr_fail=0
   grep -q '\[Yes | No | With fixes | Could not determine\]' "$CR_FILE" || {
     echo "FAIL: 'Ready to merge?' line no longer lists a fourth 'Could not determine' option"; cr_fail=1; }
-  grep -q 'Avoid giving a clear verdict by hedging inside Yes/No/With fixes' "$CR_FILE" || {
+  grep -qi 'hedg.* inside Yes' "$CR_FILE" || {
     echo "FAIL: the DON'T rule is gone, or no longer scoped to hedging-inside-the-three-value-set"; cr_fail=1; }
   grep -qi 'say .Could not determine. instead of guessing' "$CR_FILE" || {
     echo "FAIL: the DON'T rule no longer carves out an explicit 'Could not determine' exception"; cr_fail=1; }

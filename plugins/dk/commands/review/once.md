@@ -1,6 +1,6 @@
 ---
-description: One-shot look at the current diff, outside the loop. Never a substitute for round 1.
+description: One look at the current diff, outside the phase review. Not a substitute for round 1.
 gate: operator
 asks: "Do you want a one-shot look at the current diff, outside the loop?"
 ---
-*(it runs code-review-gate in single mode, so it is never a substitute for round 1)* — `/dev-kit-core:review`
+`/dev-kit-core:review` — it runs code-review-gate in single mode, so round 1 of the phase review still has to run.

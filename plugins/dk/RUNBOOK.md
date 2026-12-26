@@ -121,7 +121,7 @@ anything here or in step 7 queries the repo graph.
 wait on its handoff.
 
 ## 9. Debug — *(as needed)*
-`/dk:debug:run <symptom>` — any time a step reports a failure.
+`/dk:debug:run <symptom>` — when a step fails.
 
 ## 10. Review
 `/dk:review:cycle <NN> <branch>` — one review of the whole diff, one fix pass, then one re-check of
@@ -129,7 +129,7 @@ the fixes by the reviewers that had findings. Another round starts only while a 
 The limit is **3 rounds**, counting the first; a P0 or P1 still open then stops every mode and asks
 you. P3, P4 and bugs older than the change are listed, not fixed.
 
-*(only if you want a one-shot look at the current diff)* — `/dk:review:once`, never a substitute for
+*(only if you want a one-shot look at the diff)* — `/dk:review:once`, never a substitute for
 round 1.
 
 ## 11. Verify the goal
@@ -140,7 +140,7 @@ an AI eval contract)*.
 *(only if verify came back `human_needed`)* — `/dk:verify:human`. **Blocking** — `human_needed` is
 never a pass.
 
-*(only if verify came back `gaps_found`, or the eval audit returned a BLOCKER)* —
+*(only if verify came back `gaps_found`, the eval audit returned a BLOCKER, or a human item failed)* —
 `/dk:verify:remediate` builds the gaps and verifies again. The same gap surviving two cycles comes
 to you.
 

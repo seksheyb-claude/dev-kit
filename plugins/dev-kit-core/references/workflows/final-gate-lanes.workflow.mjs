@@ -283,8 +283,17 @@ const SECURITY_GATE_RETURN_KEYS = [
 // instance was actually audited.
 const DESIGN_REVIEW_SCHEMA = {
   type: "object",
-  required: ["reportPath", "targetUrl", "designScore", "aiSlopScore", "findings", "fixes", "carriedForward"],
+  required: ["reportPath", "targetUrl", "designScore", "aiSlopScore", "findings", "fixes", "carriedForward", "blockedTasks"],
   properties: {
+    blockedTasks: {
+      type: "array",
+      description: "Main user tasks that still cannot be completed on screen after the fixes. Empty when all can. Never taste.",
+      items: {
+        type: "object",
+        required: ["task", "where", "why"],
+        properties: { task: { type: "string" }, where: { type: "string" }, why: { type: "string" } },
+      },
+    },
     reportPath: {
       type: "string",
       description: "The report written at {output_dir}/{date}-{domain}.md.",
@@ -1194,7 +1203,8 @@ log(
 );
 
 // What stops the gate, in the shape of the final-gate.json record. Counted, not judged: cso and the
-// caller's own triage can still add to it. The design review has no failing result to count.
+// caller's own triage can still add to it. A design score or a taste finding never blocks; a main
+// task that cannot be completed on screen does.
 const criticalViolations = (accessibility?.violations || []).filter((v) => v.severity === "critical");
 const severeFindings = (pentest?.findings || []).filter((f) => ["critical", "high"].includes(f.severity));
 const blocking = {
@@ -1207,6 +1217,7 @@ const blocking = {
     ...(devex && devex.gatePassed !== true ? [`devex-review: ${devex.verdict}`] : []),
     ...(compliance?.criticalFindings > 0 ? [`compliance-auditor: ${compliance.criticalFindings} critical finding(s)`] : []),
     ...(compliance?.interimDisclosure ? ["compliance-auditor: suspected reportable incident"] : []),
+    ...(design?.blockedTasks || []).map((t) => `design-reviewer: cannot ${t.task} at ${t.where} — ${t.why}`),
     ...(criticalViolations.length > 0 ? [`accessibility-tester: ${criticalViolations.length} critical violation(s)`] : []),
   ],
   not_run: [

@@ -130,7 +130,9 @@ change existing tests or CI. Findings you cannot fix from source are deferred.
 Keep a risk score: +15% per revert, +5% per component file changed, +1% per fix after the tenth, +20%
 for touching an unrelated file. Over 20%, stop fixing and defer the rest. 30 fixes at most.
 
-Then re-audit the affected pages. A score worse than before means something regressed; say so at the
+Then re-audit the affected pages. List in `blockedTasks` each main user task (from the spec and
+`UI-SPEC.md`) that still cannot be completed on screen, at any audited width, with where and why. These
+block the release. Looks, taste and low scores do not belong there. A score worse than before means something regressed; say so at the
 top.
 
 ### Report

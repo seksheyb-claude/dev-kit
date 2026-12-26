@@ -21,7 +21,7 @@ const check = (name, ok, got) => { if (!ok) failed = 1; console.log(`${ok ? 'PAS
 
 const clean = {
   'security-auditor': { result: 'SECURED', threats: { closed: 1, open: 0, couldNotVerify: 0, accepted: 0 }, openThreats: [], couldNotVerifyThreats: [] },
-  'design-reviewer': { targetUrl: 'http://x', findings: [], fixes: {}, carriedForward: {} },
+  'design-reviewer': { targetUrl: 'http://x', findings: [], fixes: {}, carriedForward: {}, blockedTasks: [] },
   devex: { gatePassed: true, verdict: 'APPROVE', dimensions: [], findings: [] },
   'compliance-auditor': { regimes: [], jurisdictions: [], criticalFindings: 0, gaps: [] },
   'accessibility-tester': { violations: [{ severity: 'serious' }], couldNotDetermine: [] },
@@ -39,6 +39,9 @@ check('clean lanes block nothing', !b.open_threats.length && !b.failed_lanes.len
 await blocks('devex gatePassed false', { devex: { gatePassed: false, verdict: 'REVISE' } }, 'failed_lanes', /devex.*REVISE/);
 await blocks('a critical compliance finding', { 'compliance-auditor': { criticalFindings: 2 } }, 'failed_lanes', /compliance.*2 critical/);
 await blocks('a critical accessibility violation', { 'accessibility-tester': { violations: [{ severity: 'critical' }] } }, 'failed_lanes', /accessibility.*1 critical/);
+await blocks('a main task that cannot be completed on screen', { 'design-reviewer': { blockedTasks: [{ task: 'pay', where: '/cart', why: 'no button at 375px' }] } }, 'failed_lanes', /design-reviewer: cannot pay/);
+const taste = await gate({ 'design-reviewer': { designScore: 'F', findings: [{ id: 'F1', impact: 'high' }] } });
+check('a low design score or a taste finding does not block', !taste.failed_lanes.length, taste);
 const pt = (o) => ({ 'penetration-tester': o });
 await blocks('a confirmed high finding of the penetration test', pt({ findings: [{ id: 'P1', title: 'idor', severity: 'high', confirmation: 'Confirmed' }] }), 'open_threats', /P1: idor/);
 await blocks('a severe finding nobody could confirm', pt({ findings: [{ id: 'P2', title: 'x', severity: 'critical', confirmation: 'Needs Verification' }] }), 'not_run', /P2/);

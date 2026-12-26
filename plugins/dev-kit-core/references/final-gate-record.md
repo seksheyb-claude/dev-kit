@@ -19,8 +19,8 @@ write the record and commit it.
 - `open_threats`: every open threat from the audits and `cso`, every confirmed critical or high finding of the
   penetration test, and every critical or high vulnerability with a fix that `dependency-manager` left in place.
 - `failed_lanes`: devex with `gatePassed: false`; compliance with a critical finding or a suspected reportable
-  incident; accessibility with a critical violation. The design review has no failing result: put its
-  scores and the high-impact findings it left open in `lanes.ui`.
+  incident; accessibility with a critical violation; the design review with a main user task that cannot be
+  completed on screen (`blockedTasks`). Its scores and other open findings never block: put them in `lanes.ui`.
 - `not_run`: every unaudited phase, every threat nobody could verify, every penetration test not
   completed, and every lane that was meant to run and did not.
 - `final-gate-lanes.workflow.mjs` returns the three lists so far as `blocking`. Add what came after it.

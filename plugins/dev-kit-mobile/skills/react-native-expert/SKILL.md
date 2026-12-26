@@ -13,7 +13,7 @@ Read the React Native and Expo SDK versions first. Add native libraries with `np
 - **New Architecture only from 0.82**; `newArchEnabled=false` is ignored.
 - **0.81** deprecated `SafeAreaView` from `react-native` (it is iOS only). Use `react-native-safe-area-context`. Android apps targeting 16 cannot opt out of edge-to-edge, so test insets and the keyboard on both platforms.
 - **0.85** removed `StyleSheet.absoluteFillObject`.
-- **0.87** removed `InteractionManager` (use `requestIdleCallback`) and the `StatusBar` `backgroundColor` and `translucent` props, made the Strict TypeScript API the default (deep imports stop type-checking), and moved the Jest preset out of `react-native/jest-preset` to its own package. It needs Node.js 22.13+.
+- **0.87** removed `InteractionManager` (use `requestIdleCallback`) and the `StatusBar` `backgroundColor` and `translucent` props, made the Strict TypeScript API the default (deep imports stop type-checking), and moved the Jest preset to `@react-native/jest-preset`. It needs Node.js 22.13+.
 
 ## Expo
 

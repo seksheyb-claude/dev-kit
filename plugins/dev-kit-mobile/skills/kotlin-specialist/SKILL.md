@@ -13,14 +13,14 @@ Read the Kotlin, Android Gradle Plugin and library versions from the Gradle file
 - **Android Gradle Plugin 9** compiles Kotlin itself: remove the `org.jetbrains.kotlin.android` (`kotlin-android`) plugin.
 - A Multiplatform library with an Android target uses `com.android.kotlin.multiplatform.library`, not `com.android.library`, on AGP 9.
 - **2.4**: context parameters and explicit backing fields are stable.
-- **2.5**: an unused return value is reported by default. `watchosArm32` and the Intel Apple targets (`macosX64`, `tvosX64`, `watchosX64`) now raise errors.
+- **2.5**: the unused-return-value checker is on by default, in check mode. `watchosArm32` and the Intel Apple targets (`macosX64`, `tvosX64`, `watchosX64`) now raise errors.
 - Compose strong skipping is on by default since Kotlin 2.0.20; do not add stability annotations without a measurement showing a problem.
 
 ## Google Play
 
 - From 31 August 2026 new apps and updates must target API 36 (lower for Wear, Auto, TV and XR).
 - Apps targeting API 35 or later must support 16 KB memory pages; from 1 February 2027 updates without it cannot be released. Check native libraries.
-- On large screens, apps targeting API 36 can no longer rely on locking orientation or size.
+- On large screens Android ignores orientation and resizability locks for apps targeting API 36. The opt-out ends at API 37.
 
 ## Traps
 

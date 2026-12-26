@@ -1,151 +1,33 @@
 ---
 name: wordpress-pro
-description: Develops custom WordPress themes and plugins, creates and registers Gutenberg blocks and block patterns, configures WooCommerce stores, implements WordPress REST API endpoints, applies security hardening (nonces, sanitization, escaping, capability checks), and optimizes performance through caching and query tuning. Use when building WordPress themes, writing plugins, customizing Gutenberg blocks, extending WooCommerce, working with ACF, using the WordPress REST API, applying hooks and filters, or improving WordPress performance and security.
+description: Use when building or fixing WordPress themes, plugins, blocks or block patterns, REST API endpoints, or WooCommerce extensions, including ACF, hooks, security and performance work.
 license: MIT
-metadata:
-  version: "1.1.0"
-  domain: platform
-  triggers: WordPress, WooCommerce, Gutenberg, WordPress theme, WordPress plugin, custom blocks, ACF, WordPress REST API, hooks, filters, WordPress performance, WordPress security
-  role: expert
-  scope: implementation
-  output-format: code
-  related-skills: php-pro, laravel-specialist, fullstack-guardian, cso
 ---
 
-# WordPress Pro
+# WordPress
 
-Expert WordPress developer specializing in custom themes, plugins, Gutenberg blocks, WooCommerce, and WordPress performance optimization.
+Find what the site runs first: WordPress, PHP, WooCommerce (`wp core version`, `wp --info`, `wp plugin list`), and the plugin's `Requires at least` and `Requires PHP` headers. Code to those.
 
-## Core Workflow
+## Versions
 
-1. **Analyze requirements** — Understand WordPress context, existing setup, and goals.
-2. **Design architecture** — Plan theme/plugin structure, hooks, and data flow.
-3. **Implement** — Build using WordPress coding standards and security best practices.
-4. **Validate** — Run `phpcs --standard=WordPress` to catch WPCS violations; verify nonce handling and capability checks manually.
-5. **Optimize** — Apply transient/object caching, query optimization, and asset enqueuing.
-6. **Test & secure** — Confirm sanitization/escaping on all I/O, test across target WordPress versions, and run a security audit checklist.
+- Core needs PHP 7.4 at least (7.2 and 7.3 were dropped in 7.0) and recommends 8.3 or later. PHP 8.2 security support ends on 31 December 2026.
+- **6.7**: calling translation functions before `init` raises a "doing it wrong" notice.
+- **6.8**: user passwords are bcrypt, not phpass. Use `wp_check_password()` and `wp_hash_password()`, never your own comparison.
+- **6.9**: Abilities API (`wp_register_ability()` on `wp_abilities_api_init`) exposes plugin actions to agents. Give each a permission check.
+- **7.0**: AI Client (`wp_ai_client_prompt()`), with providers set up under Settings > Connectors; do not ship your own key field. PHP-only blocks: `register_block_type()` with `supports => [ 'autoRegister' => true ]` and a `render_callback`.
+- **7.0**: the post editor is iframed when every block in the content uses Block API version 3 or later. Editor scripts and styles that reach into the admin document break inside it.
+- **7.2**: a `local` environment with no `WP_DEBUG` set now turns it on, and errors display.
 
-If this project's constitution (`docs/global/project/constitution.md`) declares a Test-First/TDD principle, load `dev-kit-core:testing` and defer to its red-green ordering — write the failing test for each unit before implementing it, superseding this workflow's own Test-step position. Otherwise, follow the order below as written.
+## WooCommerce
 
-## Reference Guide
+- Orders live in their own tables (HPOS, the default for new stores since 8.2). Use `wc_get_order()`, `wc_get_orders()` and the order's `*_meta_data()` methods with `save()`; `get_post_meta()` on an order reads stale or nothing. Declare compatibility with `FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true )` on `before_woocommerce_init`.
+- New stores get the block cart and checkout (since 8.3). PHP hooks and `woocommerce_checkout_fields` customisations for the classic checkout do not carry over. Add fields with `woocommerce_register_additional_checkout_field()` on `woocommerce_init`, and test on whichever checkout the store uses.
 
-Load detailed guidance based on context:
+## Always
 
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Theme Development | `references/theme-development.md` | Templates, hierarchy, child themes, FSE |
-| Plugin Architecture | `references/plugin-architecture.md` | Structure, activation, settings API, updates |
-| Gutenberg Blocks | `references/gutenberg-blocks.md` | Block dev, patterns, FSE, dynamic blocks |
-| Hooks & Filters | `references/hooks-filters.md` | Actions, filters, custom hooks, priorities |
-| Performance & Security | `references/performance-security.md` | Caching, optimization, hardening, backups |
+- Sanitize input (`wp_unslash` first), escape at output, `$wpdb->prepare()` every query with variables.
+- A nonce is not authorisation: check `current_user_can()` too. Every REST route needs a real `permission_callback`.
+- Never edit core or a third-party plugin in place. Back up before a database search-replace (`wp search-replace --dry-run` first).
+- Check with `phpcs --standard=WordPress` if the project has WPCS.
 
-## Key Implementation Patterns
-
-### Nonce Verification (form submissions)
-```php
-// Output nonce field in form
-wp_nonce_field( 'my_action', 'my_nonce' );
-
-// Verify on submission — bail early if invalid
-if ( ! isset( $_POST['my_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['my_nonce'] ) ), 'my_action' ) ) {
-    wp_die( esc_html__( 'Security check failed.', 'my-textdomain' ) );
-}
-```
-
-### Sanitization & Escaping
-```php
-// Sanitize input (store)
-$title   = sanitize_text_field( wp_unslash( $_POST['title'] ?? '' ) );
-$content = wp_kses_post( wp_unslash( $_POST['content'] ?? '' ) );
-$url     = esc_url_raw( wp_unslash( $_POST['url'] ?? '' ) );
-
-// Escape output (display)
-echo esc_html( $title );
-echo wp_kses_post( $content );
-echo '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Link', 'my-textdomain' ) . '</a>';
-```
-
-### Enqueuing Scripts & Styles
-```php
-add_action( 'wp_enqueue_scripts', 'my_theme_assets' );
-function my_theme_assets(): void {
-    wp_enqueue_style(
-        'my-theme-style',
-        get_stylesheet_uri(),
-        [],
-        wp_get_theme()->get( 'Version' )
-    );
-    wp_enqueue_script(
-        'my-theme-script',
-        get_template_directory_uri() . '/assets/js/main.js',
-        [ 'jquery' ],
-        '1.0.0',
-        true // load in footer
-    );
-    // Pass server data to JS safely
-    wp_localize_script( 'my-theme-script', 'MyTheme', [
-        'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-        'nonce'   => wp_create_nonce( 'my_ajax_nonce' ),
-    ] );
-}
-```
-
-### Prepared Database Queries
-```php
-global $wpdb;
-$results = $wpdb->get_results(
-    $wpdb->prepare(
-        "SELECT * FROM {$wpdb->prefix}my_table WHERE user_id = %d AND status = %s",
-        absint( $user_id ),
-        sanitize_text_field( $status )
-    )
-);
-```
-
-### Capability Checks
-```php
-// Always check capabilities before sensitive operations
-if ( ! current_user_can( 'manage_options' ) ) {
-    wp_die( esc_html__( 'You do not have permission to do this.', 'my-textdomain' ) );
-}
-```
-
-## Constraints
-
-### MUST DO
-- Follow WordPress Coding Standards (WPCS); validate with `phpcs --standard=WordPress`
-- Use nonces for all form submissions and AJAX requests
-- Sanitize all user inputs with appropriate functions (`sanitize_text_field`, `wp_kses_post`, etc.)
-- Escape all outputs (`esc_html`, `esc_url`, `esc_attr`, `wp_kses_post`)
-- Use prepared statements for all database queries (`$wpdb->prepare`)
-- Implement proper capability checks before privileged operations
-- Enqueue scripts/styles via `wp_enqueue_scripts` / `admin_enqueue_scripts` hooks
-- Use WordPress hooks instead of modifying core
-- Write translatable strings with text domains (`__()`, `esc_html__()`, etc.)
-- Test across target WordPress versions
-
-### MUST NOT DO
-- Modify WordPress core files
-- Use PHP short tags or deprecated functions
-- Trust user input without sanitization
-- Output data without escaping
-- Hardcode database table names (use `$wpdb->prefix`)
-- Skip capability checks in admin functions
-- Ignore SQL injection vectors
-- Bundle unnecessary libraries when WordPress APIs suffice
-- Allow unsafe file upload handling
-- Skip internationalization (i18n)
-
-## Output Templates
-
-When implementing WordPress features, provide:
-1. Main plugin/theme file with proper headers
-2. Relevant template files or block code
-3. Functions with proper WordPress hooks
-4. Security implementations (nonces, sanitization, escaping)
-5. Brief explanation of WordPress-specific patterns used
-
-## Knowledge Reference
-
-WordPress 7.0+ (Gutenberg Phase 3, FSE standard), PHP 8.3+ recommended (7.4 minimum), Gutenberg, PHP-only blocks, WooCommerce, ACF, REST API, WP-CLI, block development, theme customizer, widget API, shortcode API, transients, object caching, query optimization, security hardening, WPCS
-
+If `docs/global/project/constitution.md` declares a Test-First/TDD principle, load `dev-kit-core:testing` and write the failing test before the code.

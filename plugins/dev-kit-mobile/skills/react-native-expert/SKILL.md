@@ -1,189 +1,32 @@
 ---
 name: react-native-expert
-description: Builds, optimizes, and debugs cross-platform mobile applications with React Native (New Architecture) and Expo. Implements navigation hierarchies (tabs, stacks, drawers), configures TurboModules, optimizes FlatList/FlashList rendering with memo and useCallback, and handles platform-specific code for iOS and Android. Use when building a React Native or Expo mobile app, setting up navigation, integrating native modules, improving scroll performance, handling SafeArea or keyboard input, or configuring Expo SDK projects.
+description: Use when building, upgrading or debugging a React Native or Expo app — Expo Router, native modules, lists, animations, storage, safe areas, iOS and Android builds.
 license: MIT
-metadata:
-  version: "1.1.0"
-  domain: frontend
-  triggers: React Native, Expo, mobile app, iOS, Android, cross-platform, native module
-  role: specialist
-  scope: implementation
-  output-format: code
-  related-skills: react-expert, flutter-expert, testing
 ---
 
-# React Native Expert
+# React Native and Expo
 
-Senior mobile engineer building production-ready cross-platform applications with React Native and Expo.
+Read the React Native and Expo SDK versions first. Add native libraries with `npx expo install`, check a project with `npx expo-doctor`, and upgrade one SDK at a time with its changelog.
 
-New Architecture (Fabric + TurboModules + JSI, bridgeless) is the only architecture current Expo/React Native projects ship with — there is no Legacy Architecture fallback to opt out into. Hermes is the only supported JS engine; do not present it or New Architecture as opt-in choices.
+## React Native
 
-## Core Workflow
+- **New Architecture only from 0.82**; `newArchEnabled=false` is ignored.
+- **0.81** deprecated `SafeAreaView` from `react-native` (it is iOS only). Use `react-native-safe-area-context`. Android apps targeting 16 cannot opt out of edge-to-edge, so test insets and the keyboard on both platforms.
+- **0.85** removed `StyleSheet.absoluteFillObject`.
+- **0.87** removed `InteractionManager` (use `requestIdleCallback`) and the `StatusBar` `backgroundColor` and `translucent` props, made the Strict TypeScript API the default (deep imports stop type-checking), and moved the Jest preset to `@react-native/jest-preset`. It needs Node.js 22.13+.
 
-1. **Setup** — Expo Router or React Navigation, TypeScript config → _run `npx expo doctor` to verify environment and SDK compatibility; fix any reported issues before proceeding_
-2. **Structure** — Feature-based organization
-3. **Implement** — Components with platform handling → _verify on iOS simulator and Android emulator; check Metro bundler output for errors before moving on_
-4. **Optimize** — FlatList, images, memory → _profile with React Native DevTools_
-5. **Test** — Both platforms, real devices
+## Expo
 
-If this project's constitution (`docs/global/project/constitution.md`) declares a Test-First/TDD principle, load `dev-kit-core:testing` and defer to its red-green ordering — write the failing test for each unit before implementing it, superseding this workflow's own Test-step position. Otherwise, follow the order below as written.
+- **SDK 55** dropped the legacy architecture.
+- **SDK 56**: Expo Router no longer supports imports from `@react-navigation/*`; a codemod rewrites them. `expo-av` is no longer patched: use `expo-audio` and `expo-video`.
+- **SDK 58** (React Native 0.88) is built for iOS 27, which requires the scene life cycle and makes iPhone apps resizable.
 
-### Error Recovery
-- **Metro bundler errors** → clear cache with `npx expo start --clear`, then restart
-- **iOS build fails** → check Xcode logs → resolve native dependency or provisioning issue → rebuild with `npx expo run:ios`
-- **Android build fails** → check `adb logcat` or Gradle output → resolve SDK/NDK version mismatch → rebuild with `npx expo run:android`
-- **Native module not found** → run `npx expo install <module>` to ensure compatible version, then rebuild native layers
+## Libraries that changed
 
-## Reference Guide
+- **Reanimated 4**: New Architecture only. The Babel plugin is `react-native-worklets/plugin`, `runOnJS(fn)(x)` is `scheduleOnRN(fn, x)`, and `useAnimatedGestureHandler` is gone.
+- **FlashList 2**: New Architecture only; needs no size estimates, so drop `estimatedItemSize`.
+- **AsyncStorage 3**: `createAsyncStorage(name)` creates separate stores, and the default export still reads the old v2 data. Callbacks and merge are removed; `multiGet` is `getMany`.
 
-Load detailed guidance based on context:
+Keep tokens and secrets in secure storage (`expo-secure-store` or the keychain), never AsyncStorage or the JS bundle. Test on real devices with a release build.
 
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Navigation | `references/expo-router.md` | Expo Router, tabs, stacks, deep linking |
-| Platform | `references/platform-handling.md` | iOS/Android code, SafeArea, keyboard |
-| Lists | `references/list-optimization.md` | FlatList, performance, memo |
-| Storage | `references/storage-hooks.md` | AsyncStorage, MMKV, persistence |
-| Structure | `references/project-structure.md` | Project setup, architecture |
-
-## Constraints
-
-### MUST DO
-- Use FlatList/SectionList for lists (not ScrollView)
-- Implement memo + useCallback for list items
-- Handle SafeAreaView for notches
-- Test on both iOS and Android real devices
-- Use KeyboardAvoidingView for forms
-- Handle Android back button in navigation
-
-### MUST NOT DO
-- Use ScrollView for large lists
-- Use inline styles extensively (creates new objects)
-- Hardcode dimensions (use Dimensions API or flex)
-- Ignore memory leaks from subscriptions
-- Skip platform-specific testing
-- Use waitFor/setTimeout for animations (use Reanimated)
-
-## Code Examples
-
-### Optimized FlatList with memo + useCallback
-
-```tsx
-import React, { memo, useCallback } from 'react';
-import { FlatList, View, Text, StyleSheet } from 'react-native';
-
-type Item = { id: string; title: string };
-
-const ListItem = memo(({ title, onPress }: { title: string; onPress: () => void }) => (
-  <View style={styles.item}>
-    <Text onPress={onPress}>{title}</Text>
-  </View>
-));
-
-export function ItemList({ data }: { data: Item[] }) {
-  const handlePress = useCallback((id: string) => {
-    console.log('pressed', id);
-  }, []);
-
-  const renderItem = useCallback(
-    ({ item }: { item: Item }) => (
-      <ListItem title={item.title} onPress={() => handlePress(item.id)} />
-    ),
-    [handlePress]
-  );
-
-  return (
-    <FlatList
-      data={data}
-      keyExtractor={(item) => item.id}
-      renderItem={renderItem}
-      removeClippedSubviews
-      maxToRenderPerBatch={10}
-      windowSize={5}
-    />
-  );
-}
-
-const styles = StyleSheet.create({
-  item: { padding: 16, borderBottomWidth: StyleSheet.hairlineWidth },
-});
-```
-
-### KeyboardAvoidingView Form
-
-```tsx
-import React from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  TextInput,
-  StyleSheet,
-  SafeAreaView,
-} from 'react-native';
-
-export function LoginForm() {
-  return (
-    <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <TextInput style={styles.input} placeholder="Email" autoCapitalize="none" />
-          <TextInput style={styles.input} placeholder="Password" secureTextEntry />
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
-  );
-}
-
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  flex: { flex: 1 },
-  content: { padding: 16, gap: 12 },
-  input: { borderWidth: 1, borderRadius: 8, padding: 12, fontSize: 16 },
-});
-```
-
-### Platform-Specific Component
-
-```tsx
-import { Platform, StyleSheet, View, Text } from 'react-native';
-
-export function StatusChip({ label }: { label: string }) {
-  return (
-    <View style={styles.chip}>
-      <Text style={styles.label}>{label}</Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: '#0a7ea4',
-    // Platform-specific shadow
-    ...Platform.select({
-      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 4 },
-      android: { elevation: 3 },
-    }),
-  },
-  label: { color: '#fff', fontSize: 13, fontWeight: '600' },
-});
-```
-
-## Output Format
-
-When implementing React Native features, deliver:
-1. **Component code** — TypeScript, with prop types defined
-2. **Platform handling** — `Platform.select` or `.ios.tsx` / `.android.tsx` splits as needed
-3. **Navigation integration** — route params typed, back-button handling included
-4. **Performance notes** — memo boundaries, key extractor strategy, image caching
-
-## Knowledge Reference
-
-React Native 0.85+ (New Architecture only: Fabric, TurboModules, JSI, bridgeless, Hermes), Expo SDK 56+, Expo Router, React Navigation 7, Reanimated 4 (with react-native-worklets), Gesture Handler, AsyncStorage, MMKV, React Query, Zustand
-
+If `docs/global/project/constitution.md` declares a Test-First/TDD principle, load `dev-kit-core:testing` and write the failing test before the code.

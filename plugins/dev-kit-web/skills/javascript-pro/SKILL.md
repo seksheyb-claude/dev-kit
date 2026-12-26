@@ -1,134 +1,24 @@
 ---
 name: javascript-pro
-description: Writes, debugs, and refactors JavaScript code using modern ES2025+ features, async/await patterns, ESM module systems, and Node.js APIs. Use when building vanilla JavaScript applications, implementing Promise-based async flows, optimising browser or Node.js performance, working with Web Workers or Fetch API, or reviewing .js/.mjs/.cjs files for correctness and best practices.
+description: Use when writing, debugging or refactoring JavaScript — async code, ES modules and CommonJS interop, browser APIs, Node.js runtime behaviour. Not for TypeScript types.
 license: MIT
-metadata:
-  version: "1.2.0"
-  domain: language
-  triggers: JavaScript, ES2025, ES2023, async await, Node.js, vanilla JavaScript, Web Workers, Fetch API, browser API, module system
-  role: specialist
-  scope: implementation
-  output-format: code
-  related-skills: fullstack-guardian
 ---
 
-# JavaScript Pro
+# JavaScript
 
-## When to Use This Skill
+Check `package.json` (`type`, `engines`, `browserslist`) and match the project's module system and test runner. Use only syntax the oldest target runs.
 
-- Building vanilla JavaScript applications
-- Implementing async/await patterns and Promise handling
-- Working with modern module systems (ESM/CJS)
-- Optimizing browser performance and memory usage
-- Developing Node.js backend services
-- Implementing Web Workers, Service Workers, or browser APIs
+## Node.js
 
-## Core Workflow
+- 20 and older are out of support. 22 ends April 2027, 24 April 2028, 26 April 2029. From 27 there is one major a year and each becomes LTS.
+- `require()` loads ES modules (20.19+, 22.12+), but throws `ERR_REQUIRE_ASYNC_MODULE` if the graph uses top-level `await`.
+- `.ts` files run directly where type stripping is on (22.18+, 23.6+): no type checking, `tsconfig.json` is ignored, imports need the `.ts` extension and `import type`, and nothing under `node_modules`. `enum` and other syntax that emits code fails; 26 removed `--experimental-transform-types`.
+- 26 enables `Temporal` and removes `res.writeHeader()` and the `_stream_*` modules.
 
-1. **Analyze requirements** — Review `package.json`, module system, Node version, browser targets; confirm `.js`/`.mjs`/`.cjs` conventions
-2. **Design architecture** — Plan modules, async flows, and error handling strategies
-3. **Implement** — Write ES2025+ code with proper patterns and optimisations
-4. **Validate** — Run linter (`eslint --fix`); if linter fails, fix all reported issues and re-run before proceeding. Check for memory leaks with DevTools or `--inspect`, verify bundle size; if leaks are found, resolve them before continuing
-5. **Test** — Write comprehensive tests with Jest achieving 85%+ coverage; if coverage falls short, add missing cases and re-run. Confirm no unhandled Promise rejections
+## Traps
 
-If this project's constitution (`docs/global/project/constitution.md`) declares a Test-First/TDD principle, load `dev-kit-core:testing` and defer to its red-green ordering — write the failing test for each unit before implementing it, superseding this workflow's own Test-step position. Otherwise, follow the order below as written.
+- `fetch` resolves on HTTP errors; check `response.ok`. Give outbound calls `AbortSignal.timeout()`.
+- `array.forEach(async …)` waits for nothing. Use `for…of` or `Promise.all`, and limit concurrency for large sets.
+- `Promise.all` rejects on the first failure and leaves the rest running; use `allSettled` when each result matters.
 
-## Reference Guide
-
-Load detailed guidance based on context:
-
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Modern Syntax | `references/modern-syntax.md` | ES2025+ features, optional chaining, private fields |
-| Async Patterns | `references/async-patterns.md` | Promises, async/await, error handling, event loop |
-| Modules | `references/modules.md` | ESM vs CJS, dynamic imports, package.json exports |
-| Browser APIs | `references/browser-apis.md` | Fetch, Web Workers, Storage, IntersectionObserver |
-| Node Essentials | `references/node-essentials.md` | fs/promises, streams, EventEmitter, worker threads |
-
-## Constraints
-
-### MUST DO
-- Use ES2025+ features exclusively
-- Use `X | null` or `X | undefined` patterns
-- Use optional chaining (`?.`) and nullish coalescing (`??`)
-- Use async/await for all asynchronous operations
-- Use ESM (`import`/`export`) for new projects
-- Implement proper error handling with try/catch
-- Add JSDoc comments for complex functions
-- Follow functional programming principles
-
-### MUST NOT DO
-- Use `var` (always use `const` or `let`)
-- Use callback-based patterns (prefer Promises)
-- Mix CommonJS and ESM in the same module
-- Ignore memory leaks or performance issues
-- Skip error handling in async functions
-- Use synchronous I/O in Node.js
-- Mutate function parameters
-- Create blocking operations in the browser
-
-## Key Patterns with Examples
-
-### Async/Await Error Handling
-```js
-// ✅ Correct — always handle async errors explicitly
-async function fetchUser(id) {
-  try {
-    const response = await fetch(`/api/users/${id}`);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return await response.json();
-  } catch (err) {
-    console.error("fetchUser failed:", err);
-    return null;
-  }
-}
-
-// ❌ Incorrect — unhandled rejection, no null guard
-async function fetchUser(id) {
-  const response = await fetch(`/api/users/${id}`);
-  return response.json();
-}
-```
-
-### Optional Chaining & Nullish Coalescing
-```js
-// ✅ Correct
-const city = user?.address?.city ?? "Unknown";
-
-// ❌ Incorrect — throws if address is undefined
-const city = user.address.city || "Unknown";
-```
-
-### ESM Module Structure
-```js
-// ✅ Correct — named exports, no default-only exports for libraries
-// utils/math.mjs
-export const add = (a, b) => a + b;
-export const multiply = (a, b) => a * b;
-
-// consumer.mjs
-import { add } from "./utils/math.mjs";
-
-// ❌ Incorrect — mixing require() with ESM
-const { add } = require("./utils/math.mjs");
-```
-
-### Avoid var / Prefer const
-```js
-// ✅ Correct
-const MAX_RETRIES = 3;
-let attempts = 0;
-
-// ❌ Incorrect
-var MAX_RETRIES = 3;
-var attempts = 0;
-```
-
-## Output Templates
-
-When implementing JavaScript features, provide:
-1. Module file with clean exports
-2. Test file with comprehensive coverage
-3. JSDoc documentation for public APIs
-4. Brief explanation of patterns used
-
+If `docs/global/project/constitution.md` declares a Test-First/TDD principle, load `dev-kit-core:testing` and write the failing test before the code.

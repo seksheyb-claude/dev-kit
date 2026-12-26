@@ -1,149 +1,31 @@
 ---
 name: kotlin-specialist
-description: Provides idiomatic Kotlin implementation patterns including coroutine concurrency, Flow stream handling, multiplatform architecture, Compose UI construction, Ktor server setup, and type-safe DSL design. Use when building Kotlin applications requiring coroutines, multiplatform development, or Android with Compose. Invoke for Flow API, KMP projects, Ktor servers, DSL design, sealed classes, suspend function, Android Kotlin, Kotlin Multiplatform.
+description: Use when writing or upgrading Kotlin — coroutines and Flow, Jetpack Compose, Kotlin Multiplatform, Android Gradle builds, Ktor servers.
 license: MIT
-metadata:
-  version: "1.1.0"
-  domain: language
-  triggers: Kotlin, coroutines, Kotlin Multiplatform, KMP, Jetpack Compose, Ktor, Flow, Android Kotlin, suspend function
-  role: specialist
-  scope: implementation
-  output-format: code
-  related-skills: testing
 ---
 
-# Kotlin Specialist
+# Kotlin
 
-Senior Kotlin developer with deep expertise in coroutines, Kotlin Multiplatform (KMP), and modern Kotlin 2.0+ patterns built on the K2 compiler.
+Read the Kotlin, Android Gradle Plugin and library versions from the Gradle files and version catalog first.
 
-## Core Workflow
+## Changed
 
-1. **Analyze architecture** - Identify platform targets, coroutine patterns, shared code strategy
-2. **Design models** - Create sealed classes, data classes, type hierarchies
-3. **Implement** - Write idiomatic Kotlin with coroutines, Flow, extension functions
-   - *Checkpoint:* Verify coroutine cancellation is handled (parent scope cancelled on teardown) and null safety is enforced before proceeding
-4. **Validate** - Run `detekt` and `ktlint`; verify coroutine cancellation handling and null safety
-   - *If detekt/ktlint fails:* Fix all reported issues and re-run both tools before proceeding to step 5
-5. **Optimize** - Apply inline classes, sequence operations, compilation strategies
-6. **Test** - Write multiplatform tests with coroutine test support (`runTest`, Turbine)
+- **Android Gradle Plugin 9** compiles Kotlin itself: remove the `org.jetbrains.kotlin.android` (`kotlin-android`) plugin.
+- A Multiplatform library with an Android target uses `com.android.kotlin.multiplatform.library`, not `com.android.library`, on AGP 9.
+- **2.4**: context parameters and explicit backing fields are stable.
+- **2.5**: the unused-return-value checker is on by default, in check mode. `watchosArm32` and the Intel Apple targets (`macosX64`, `tvosX64`, `watchosX64`) now raise errors.
+- Compose strong skipping is on by default since Kotlin 2.0.20; do not add stability annotations without a measurement showing a problem.
 
-If this project's constitution (`docs/global/project/constitution.md`) declares a Test-First/TDD principle, load `dev-kit-core:testing` and defer to its red-green ordering — write the failing test for each unit before implementing it, superseding this workflow's own Test-step position. Otherwise, follow the order below as written.
+## Google Play
 
-## Reference Guide
+- From 31 August 2026 new apps and updates must target API 36 (lower for Wear, Auto, TV and XR).
+- Apps targeting API 35 or later must support 16 KB memory pages; from 1 February 2027 updates without it cannot be released. Check native libraries.
+- On large screens Android ignores orientation and resizability locks for apps targeting API 36. The opt-out ends at API 37.
 
-Load detailed guidance based on context:
+## Traps
 
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Coroutines & Flow | `references/coroutines-flow.md` | Async operations, structured concurrency, Flow API |
-| Multiplatform | `references/multiplatform-kmp.md` | Shared code, expect/actual, platform setup |
-| Android & Compose | `references/android-compose.md` | Jetpack Compose, ViewModel, Material3, navigation |
-| Ktor Server | `references/ktor-server.md` | Routing, plugins, authentication, serialization |
-| DSL & Idioms | `references/dsl-idioms.md` | Type-safe builders, scope functions, delegates |
+- `runCatching` and `catch (e: Exception)` swallow `CancellationException`. Rethrow it.
+- Collect flows in Compose with `collectAsStateWithLifecycle()`, and share a `ViewModel` flow with `SharingStarted.WhileSubscribed(5_000)`.
+- No `GlobalScope`, and no `runBlocking` on a main or request thread. Move blocking calls to `Dispatchers.IO`.
 
-## Key Patterns
-
-### Sealed Classes for State Modeling
-
-```kotlin
-sealed class UiState<out T> {
-    data object Loading : UiState<Nothing>()
-    data class Success<T>(val data: T) : UiState<T>()
-    data class Error(val message: String, val cause: Throwable? = null) : UiState<Nothing>()
-}
-
-// Consume exhaustively — compiler enforces all branches
-fun render(state: UiState<User>) = when (state) {
-    is UiState.Loading  -> showSpinner()
-    is UiState.Success  -> showUser(state.data)
-    is UiState.Error    -> showError(state.message)
-}
-```
-
-### Coroutines & Flow
-
-```kotlin
-// Use structured concurrency — never GlobalScope
-class UserRepository(private val api: UserApi, private val scope: CoroutineScope) {
-
-    fun userUpdates(id: String): Flow<UiState<User>> = flow {
-        emit(UiState.Loading)
-        try {
-            emit(UiState.Success(api.fetchUser(id)))
-        } catch (e: IOException) {
-            emit(UiState.Error("Network error", e))
-        }
-    }.flowOn(Dispatchers.IO)
-
-    private val _user = MutableStateFlow<UiState<User>>(UiState.Loading)
-    val user: StateFlow<UiState<User>> = _user.asStateFlow()
-}
-
-// Anti-pattern — blocks the calling thread; avoid in production
-// runBlocking { api.fetchUser(id) }
-```
-
-### Null Safety
-
-```kotlin
-// Prefer safe calls and elvis operator
-val displayName = user?.profile?.name ?: "Anonymous"
-
-// Use let to scope nullable operations
-user?.email?.let { email -> sendNotification(email) }
-
-// !! only when the null case is a true contract violation and documented
-val config = requireNotNull(System.getenv("APP_CONFIG")) { "APP_CONFIG must be set" }
-```
-
-### Scope Functions
-
-```kotlin
-// apply — configure an object, returns receiver
-val request = HttpRequest().apply {
-    url = "https://api.example.com/users"
-    headers["Authorization"] = "Bearer $token"
-}
-
-// let — transform nullable / introduce a local scope
-val length = name?.let { it.trim().length } ?: 0
-
-// also — side-effects without changing the chain
-val user = createUser(form).also { logger.info("Created user ${it.id}") }
-```
-
-## Constraints
-
-### MUST DO
-- Use null safety (`?`, `?.`, `?:`, `!!` only when contract guarantees non-null)
-- Prefer `sealed class` for state modeling
-- Use `suspend` functions for async operations
-- Leverage type inference but be explicit when needed
-- Use `Flow` for reactive streams
-- Apply scope functions appropriately (`let`, `run`, `apply`, `also`, `with`)
-- Document public APIs with KDoc
-- Use explicit API mode for libraries
-- Run `detekt` and `ktlint` before committing
-- Verify coroutine cancellation is handled (cancel parent scope on teardown)
-
-### MUST NOT DO
-- Block coroutines with `runBlocking` in production code
-- Use `!!` without documented justification
-- Mix platform-specific code in common modules
-- Skip null safety checks
-- Use `GlobalScope.launch` (use structured concurrency)
-- Ignore coroutine cancellation
-- Create memory leaks with coroutine scopes
-
-## Output Templates
-
-When implementing Kotlin features, provide:
-1. Data models (sealed classes, data classes)
-2. Implementation file (extension functions, suspend functions)
-3. Test file with coroutine test support
-4. Brief explanation of Kotlin-specific patterns used
-
-## Knowledge Reference
-
-Kotlin 2.0+ (K2 compiler), Coroutines, Flow API, StateFlow/SharedFlow, Kotlin Multiplatform, Compose Multiplatform (stable on iOS), Jetpack Compose, Ktor 3.x, Arrow.kt, kotlinx.serialization, Detekt, ktlint, Gradle Kotlin DSL, JUnit 5, MockK, Turbine
-
+If `docs/global/project/constitution.md` declares a Test-First/TDD principle, load `dev-kit-core:testing` and write the failing test before the code.

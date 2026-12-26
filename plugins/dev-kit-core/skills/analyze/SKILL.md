@@ -1,207 +1,66 @@
 ---
 name: analyze
-description: Perform a non-destructive cross-artifact consistency and quality analysis across the spec and the phase PLAN.md (tasks embedded as <task> blocks), validated against the constitution, before implementation begins. Use when the user says "analyze the spec", "analyze the plan", "check consistency", "audit the artifacts", "find gaps between spec and plan", or before a phase's plan is executed.
+description: Read-only consistency check of a phase's plans against the spec and the constitution, before the build. Finds uncovered requirements, contradictions, ambiguity and duplication. Use when the user says "analyze the spec", "analyze the plan", "check consistency", "audit the artifacts" or "find gaps between spec and plan", or as part of the plan gate.
 ---
 
-# Analyze — Cross-Artifact Consistency & Quality Audit
+# Analyze
 
-## Goal
+Compare the spec, the phase's plans and the constitution, and report where they disagree or leave
+something out. Change no files. A CRITICAL finding stops the plan gate.
 
-Identify inconsistencies, duplications, ambiguities, and underspecified items between the
-governing **spec** and the phase **`PLAN.md`** — which carries its tasks inline as `<task>`
-blocks — validated against the project **constitution**, before any code is written. This is
-a static, read-only audit; run it once the phase's `PLAN.md` exists (after `planner` /
-`writing-plans` has produced it) and before execution begins.
+This is the one check of requirement coverage and of the constitution. Architecture, dependencies and
+the complexity columns belong to `gate-plan-review`.
 
-> **Artifact convention.** This pipeline produces a single `PLAN.md` per plan with its tasks
-> embedded (`<task>…</task>`), not a separate `plan.md` + `tasks.md` split. `analyze` reads
-> the plan and its tasks from that one file — the same convention `verifier` and
-> `writing-plans`/`planner` already use.
+## Inputs
 
-## File Locations
+A path in the prompt wins over these defaults.
 
-- **SPEC** — the governing spec: `docs/milestones/<M>/specs/<NNN>-<slug>/spec.md` (configurable;
-  if the project keeps requirements in `docs/milestones/<M>/ROADMAP.md`/
-  `docs/milestones/<M>/REQUIREMENTS.md` instead, use whichever the plan's `requirements`
-  frontmatter references).
-- **PLAN** — the phase plan file(s): `docs/milestones/<M>/phases/<NN>-<slug>/<NN>-<MM>-PLAN.md`.
-  A phase may have several plans across waves; load **all** of them and treat their `<task>`
-  blocks as the combined task set, also when you are pointed at one of them.
-- **ROADMAP** — `docs/milestones/<M>/ROADMAP.md`, only for the phase entry's `**Requirements:**` line.
-- **CONSTITUTION** — `docs/global/project/constitution.md` by default (see the `constitution` skill).
+| Input | Default |
+|---|---|
+| Spec | `docs/milestones/<M>/specs/<NNN>-<slug>/spec.md` |
+| Plans | Every `docs/milestones/<M>/phases/<NN>-<slug>/<NN>-*-PLAN.md`. Read all of them, even if you are pointed at one. Their `<task>` blocks count together |
+| Roadmap | `docs/milestones/<M>/ROADMAP.md`, only for the phase's `**Requirements:**` line |
+| Constitution | `docs/global/project/constitution.md` |
 
-Follow any project-specific path convention (CLAUDE.md) over these defaults.
+If the spec or the plans are missing, stop and name the step that writes them: `specify`, or the
+`planner` agent. A missing constitution is not fatal: note it and skip that pass. Skip any slot in it
+that still holds its `[TOKEN]`: it is undecided.
 
-## Operating Constraints
+**Phase scope.** The spec covers the whole milestone. Only the IDs on the phase's `**Requirements:**`
+line can be uncovered here; never report another phase's requirement. If the roadmap or the line is
+missing, use the IDs in the plans' `requirements` frontmatter and report the missing line as MEDIUM.
 
-**STRICTLY READ-ONLY**: Do **not** modify any files. Output a structured analysis
-report. Offer an optional remediation plan (user must explicitly approve before any
-follow-up editing would be performed).
+## Passes
 
-**Constitution Authority**: The project constitution is **non-negotiable** within this
-analysis scope. Constitution conflicts are automatically CRITICAL and require adjustment
-of the spec, plan, or tasks—not dilution, reinterpretation, or silent ignoring of the
-principle. If a principle itself needs to change, that must occur in a separate, explicit
-constitution update via the `constitution` skill, not here.
+Use these names in the Category column; the plan gate accepts no others.
 
-## Execution Steps
+| Category | Look for |
+|---|---|
+| Duplication | Near-duplicate requirements. Say which wording to keep |
+| Ambiguity | Terms such as "fast" or "secure" with no measure; TODO, `???` and other placeholders |
+| Underspecification | A requirement with no object or outcome; a story without acceptance criteria; a task that uses a file or component nothing defines |
+| Constitution | A requirement or plan that conflicts with a MUST; a section or quality gate the constitution demands that is missing. Never reinterpret a principle to make it fit. Changing one is separate work, with the `constitution` skill |
+| Coverage | A requirement (FR, NFR, REQ or `US-xxx` ID) in the phase scope with no task, or with tasks that deliver only part of it; a task with no requirement; a success criterion that needs work, such as a load test, with no task. Read what the task does, not only the ID it cites. Leave out business results that can only be measured after launch |
+| Inconsistency | One concept under several names; data the plan uses and the spec does not have, or the reverse; an order of tasks that cannot work; requirements that contradict each other |
 
-### 1. Initialize Analysis Context
+## Severity
 
-Identify the phase under review — from the user's context, the most recently modified phase
-directory, or by asking. Resolve:
+| Severity | For |
+|---|---|
+| CRITICAL | A conflict with a constitution MUST; a core part of the spec missing; a requirement in the phase scope that is uncovered or only partly covered |
+| HIGH | Duplicate or conflicting requirements; an ambiguous security or performance target; an acceptance criterion that cannot be tested |
+| MEDIUM | Terminology drift; a success criterion with no task; an underspecified edge case |
+| LOW | Wording |
 
-- SPEC = the governing spec (`docs/milestones/<M>/specs/<NNN>-<slug>/spec.md`, or the
-  requirements doc the plan's `requirements` frontmatter points at)
-- PLAN = the phase's `PLAN.md` file(s) (`docs/milestones/<M>/phases/<NN>-<slug>/<NN>-<MM>-PLAN.md`)
-  — tasks live inline as `<task>` blocks
-- CONSTITUTION = `docs/global/project/constitution.md`
+## Report
 
-Abort with an actionable message if a required input is missing (instruct the user to run the
-missing prerequisite: `specify` for a missing spec, `planner`/`writing-plans` for a missing
-`PLAN.md`). A missing constitution is not fatal — note it and skip the constitution passes.
+Reply with the report; write no file. If a caller gave you a schema, return that instead.
 
-### 2. Load Artifacts (Progressive Disclosure)
+- **Findings:** a table with ID, Category, Severity, Location(s), Summary and Recommendation. The ID is
+  the category's initial and a number; a constitution finding starts with `X`, because Coverage uses
+  `C`. At most 50 rows, most severe first; count the rest in one line.
+- **Coverage:** requirement, tasks that cover it, notes. Then the tasks that map to nothing.
+- **Totals:** requirements in scope, tasks, coverage in percent, critical findings.
+- **Next:** what to fix and with which skill or agent. Fix CRITICAL findings before the build.
 
-Load only the minimal necessary context from each artifact:
-
-**From spec.md:**
-
-- Overview/Context
-- Functional Requirements
-- Success Criteria (measurable outcomes — e.g., performance, security, availability, user success, business impact)
-- User Stories
-- Edge Cases (if present)
-
-**From PLAN.md (each plan file):**
-
-- Frontmatter: `requirements` (requirement IDs this plan claims), `must_haves`
-  (truths/artifacts/key_links), `wave`, `depends_on`, `files_modified`
-- `<objective>` — what the plan builds and why
-- `<context>` — architecture/stack choices and referenced source files
-- Each `<task>` block — its `<name>`, `<files>`, `<action>`, `<verify>`, `<done>`, and
-  `<complexity_signals>`. Treat the task's `<name>` (and any REQ-/US-xxx ID it cites) as its
-  stable key; the tasks are the unit that requirements map onto.
-
-**From constitution:**
-
-- Load the project constitution for principle validation
-
-### 3. Build Semantic Models
-
-Create internal representations (do not include raw artifacts in output):
-
-- **Phase scope**: the IDs on the phase's `**Requirements:**` line in the roadmap. The spec covers the
-  whole milestone; an ID that is not on that line belongs to another phase. If the roadmap or the line
-  is missing, use the IDs in the plans' `requirements` frontmatter and report the missing line as MEDIUM.
-- **Requirements inventory**: For each Functional Requirement (FR-###) and Success Criterion (SC-###), record a stable key. Use the explicit FR-/SC- identifier as the primary key when present, and optionally also derive an imperative-phrase slug for readability (e.g., "User can upload file" → `user-can-upload-file`). Include only Success Criteria items that require buildable work (e.g., load-testing infrastructure, security audit tooling), and exclude post-launch outcome metrics and business KPIs (e.g., "Reduce support tickets by 50%").
-- **User story/action inventory**: Discrete user actions with acceptance criteria
-- **Task coverage mapping**: Map each task to one or more requirements or stories (inference by keyword / explicit reference patterns like IDs or key phrases)
-- **Constitution rule set**: Extract principle names and MUST/SHOULD normative statements
-
-### 4. Detection Passes (Token-Efficient Analysis)
-
-Focus on high-signal findings. Limit to 50 findings total; aggregate remainder in overflow summary.
-
-#### A. Duplication Detection
-
-- Identify near-duplicate requirements
-- Mark lower-quality phrasing for consolidation
-
-#### B. Ambiguity Detection
-
-- Flag vague adjectives (fast, scalable, secure, intuitive, robust) lacking measurable criteria
-- Flag unresolved placeholders (TODO, TKTK, ???, `<placeholder>`, etc.)
-
-#### C. Underspecification
-
-- Requirements with verbs but missing object or measurable outcome
-- User stories missing acceptance criteria alignment
-- Tasks referencing files or components not defined in spec/plan
-
-#### D. Constitution Alignment
-
-- Any requirement or plan element conflicting with a MUST principle
-- Missing mandated sections or quality gates from constitution
-
-#### E. Coverage Gaps
-
-- Requirements in the phase scope with zero associated tasks in the whole plan set
-- Never report a requirement of another phase as uncovered
-- Tasks with no mapped requirement/story
-- Success Criteria in the phase scope requiring buildable work (performance, security, availability) not reflected in tasks
-
-#### F. Inconsistency
-
-- Terminology drift (same concept named differently across files)
-- Data entities referenced in plan but absent in spec (or vice versa)
-- Task ordering contradictions (e.g., integration tasks before foundational setup tasks without dependency note)
-- Conflicting requirements (e.g., one requires Next.js while other specifies Vue)
-
-### 5. Severity Assignment
-
-Use this heuristic to prioritize findings:
-
-- **CRITICAL**: Violates constitution MUST, missing core spec artifact, or requirement in the phase scope with zero coverage that blocks baseline functionality
-- **HIGH**: Duplicate or conflicting requirement, ambiguous security/performance attribute, untestable acceptance criterion
-- **MEDIUM**: Terminology drift, missing non-functional task coverage, underspecified edge case
-- **LOW**: Style/wording improvements, minor redundancy not affecting execution order
-
-### 6. Produce Compact Analysis Report
-
-Output a Markdown report (no file writes) with the following structure:
-
-## Specification Analysis Report
-
-| ID | Category | Severity | Location(s) | Summary | Recommendation |
-|----|----------|----------|-------------|---------|----------------|
-| A1 | Duplication | HIGH | spec.md:L120-134 | Two similar requirements ... | Merge phrasing; keep clearer version |
-
-(Add one row per finding; generate stable IDs prefixed by category initial.)
-
-**Coverage Summary Table:**
-
-| Requirement Key | Has Task? | Task IDs | Notes |
-|-----------------|-----------|----------|-------|
-
-**Constitution Alignment Issues:** (if any)
-
-**Unmapped Tasks:** (if any)
-
-**Metrics:**
-
-- Requirements in the phase scope
-- Total Tasks
-- Coverage % (requirements with >=1 task)
-- Ambiguity Count
-- Duplication Count
-- Critical Issues Count
-
-### 7. Provide Next Actions
-
-At end of report, output a concise Next Actions block:
-
-- If CRITICAL issues exist: Recommend resolving before implementation
-- If only LOW/MEDIUM: User may proceed, but provide improvement suggestions
-- Provide explicit suggestions: e.g., "Run the `specify` skill with refinement", "Re-run `planner`/`writing-plans` to adjust the plan's architecture in `PLAN.md`", "Add a `<task>` to `PLAN.md` to cover 'performance-metrics'"
-
-### 8. Offer Remediation
-
-Ask the user: "Would you like me to suggest concrete remediation edits for the top N issues?" (Do NOT apply them automatically.)
-
-## Operating Principles
-
-### Context Efficiency
-
-- **Minimal high-signal tokens**: Focus on actionable findings, not exhaustive documentation
-- **Progressive disclosure**: Load artifacts incrementally; don't dump all content into analysis
-- **Token-efficient output**: Limit findings table to 50 rows; summarize overflow
-- **Deterministic results**: Rerunning without changes should produce consistent IDs and counts
-
-### Analysis Guidelines
-
-- **NEVER modify files** (this is read-only analysis)
-- **NEVER hallucinate missing sections** (if absent, report them accurately)
-- **Prioritize constitution violations** (these are always CRITICAL)
-- **Use examples over exhaustive rules** (cite specific instances, not generic patterns)
-- **Report zero issues gracefully** (emit success report with coverage statistics)
+If a person is there, offer to draft the edits for the top findings. Apply none without a yes.

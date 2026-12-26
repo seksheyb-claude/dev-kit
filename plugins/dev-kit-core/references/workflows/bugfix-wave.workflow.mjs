@@ -1,85 +1,39 @@
 /**
- * bugfix-wave — full multi-wave, self-merging bug-fix run.
+ * bugfix-wave — a full multi-wave bug-fix run whose tracks merge themselves.
  *
- * Invoked by `skills/bugfix-wave/SKILL.md` Phase 2 whenever the wave plan contains 2 or
- * more tracks. One track = one subagent = one git worktree = one branch cut from the
- * source branch.
+ * Called by `skills/bugfix-wave/SKILL.md` section 4 when there are 2 or more tracks. One track = one
+ * agent = one git worktree = one branch cut from the source branch. The orchestrator has already
+ * classified the findings, grouped them, ordered the waves and written the prompts; this script only
+ * fans out a wave, waits for it, and starts the next.
  *
- * THIS SCRIPT CONTAINS ZERO JUDGMENT. Classification (§1.2), track grouping (§1.3), wave
- * ordering (§1.4) and prompt rendering (§2.3) all happen in the orchestrator's turn before
- * the call; `args` is that output verbatim. The script only does control flow: fan out a
- * wave, wait for it, fan out the next.
+ * ALL WAVES RUN HERE, unlike sprint-execution. Tracks merge into the source branch themselves, so when
+ * wave N+1 cuts its branches, wave N's fixes are already there. sprint-execution writes state after
+ * each wave and needs an orchestrator turn for it; this skill writes nothing until the end.
  *
- * ── WHY ALL WAVES RUN HERE, unlike sprint-execution ─────────────────────────────────
- * Tracks MERGE THEMSELVES into the source branch (SKILL §2.3 merge protocol). That is what
- * makes multi-wave-in-one-run correct: by the time wave N+1's tracks run their opening
- * `git reset --hard <sourceBranch>`, wave N's fixes are already on that branch, so a
- * wave-N+1 track deferred for a file conflict sees the wave-N edit to that file.
+ * GIT PRECONDITIONS
+ * 1. No working tree may have `sourceBranch` checked out, or git rejects every push into it with
+ *    "branch is currently checked out". The orchestrator runs `git checkout --detach` first.
+ * 2. Tracks race on the ref. The loser gets a non-fast-forward rejection, merges and retries. One that
+ *    runs out of retries returns unmerged. That is expected: `unmerged` and `branches` are the
+ *    worklist for section 5, which the orchestrator runs also when this script dies, because the
+ *    script has no git or filesystem access.
  *
- * This is a DELIBERATE divergence from `sprint-execution`, which is orchestrator-merged and
- * one-wave-per-run. The reason they split: bugfix-wave writes no state file, roadmap or
- * ledger (its only durable artifact, fixes.json, is emitted after the FINAL wave anyway),
- * so it has nothing per-wave to defer to an orchestrator turn — and running whole rounds
- * unattended is the point, since it composes with adversarial review inside one workflow.
+ * args
+ *   sourceBranch  string   REQUIRED. The branch tracks are cut from and merge into. Never assume `main`.
+ *   rules         string   REQUIRED. The skill's "Track rules" block, verbatim. Goes into every prompt.
+ *   waves         array    REQUIRED. In order; each { wave?: number, tracks: [...] }. `wave` defaults to
+ *                          index + 1 and only picks the progress group. Each track:
+ *     name        string   REQUIRED. e.g. "track-schema"
+ *     branch      string   REQUIRED. The branch the agent creates, e.g. "bugfix/w1-track-schema"
+ *     prompt      string   REQUIRED. The findings, the files it owns and the files it must not touch
+ *     model       "haiku" | "sonnet" | "opus"
+ *     effort      "low" | "medium" | "high", or "xhigh" | "max" when the operator named it
+ *     agentType   string   optional
+ *                          Without a model or effort a track runs at sonnet / medium, or at its
+ *                          `agentType`'s own values when it names one.
+ *   context       string   optional label for the log, e.g. "round 3 findings"
  *
- * ── TWO GIT PRECONDITIONS, BOTH VERIFIED ────────────────────────────────────────────
- * 1. The orchestrator MUST NOT hold `sourceBranch` checked out while this runs. Git allows
- *    one checkout per branch, so a track pushing into a checked-out branch is rejected with
- *    "branch is currently checked out" — this is git declining, not agent flakiness, and it
- *    is the actual cause of the old "subagents sometimes merge to the wrong branch" note.
- *    SKILL Phase 2 has the orchestrator `git checkout --detach` first, which frees the ref.
- * 2. Concurrent tracks race on the ref. The second pusher gets a non-fast-forward
- *    rejection, so the §2.3 protocol has each track fetch + merge + retry. Tracks that
- *    exhaust their retries leave the branch unmerged and report it; Phase 3 catches them.
- *
- * MERGE FAILURE IS THEREFORE EXPECTED, NOT EXCEPTIONAL. `branches` is returned for exactly
- * that reason: it is the Phase 3 reconciliation worklist. The script has no filesystem or
- * git access, so worktree cleanup, branch deletion, reconciling unmerged branches and
- * `fixes.json` (Phase 4) all run in the orchestrator's turn after this returns — including
- * when the workflow dies mid-run.
- *
- * ── args contract ────────────────────────────────────────────────────────────────────
- * {
- *   context: string                  optional. Short label for the run ("round 3 findings").
- *                                    Log lines only; never sent to an agent.
- *   sourceBranch: string             REQUIRED. The branch every track cuts from and merges
- *                                    back into — `main`, or the round/sprint working
- *                                    branch. Never hardcoded to `main`. The value must
- *                                    already be embedded in every rendered prompt; it is
- *                                    passed here for logging and for the return value.
- *   waves: [                         REQUIRED. Ordered; index 0 dispatches first.
- *     {
- *       wave: number                 optional. 1-based wave number; defaults to index+1.
- *                                    Only used to pick the phase label.
- *       tracks: [                    REQUIRED, non-empty.
- *         {
- *           name:   string           REQUIRED. Track name, e.g. "track-schema". Used as
- *                                    the agent label in the progress display.
- *           branch: string           REQUIRED. Full branch name the prompt tells the
- *                                    subagent to create, e.g. "bugfix/w1-track-schema".
- *                                    Echoed back for Phase 3 reconciliation.
- *           model:  "haiku" | "sonnet" | "opus"            REQUIRED (SKILL §1.2 / §1.3).
- *           effort: "low" | "medium" | "high"              REQUIRED (SKILL §1.2).
- *                   | "xhigh" | "max"  (only when the operator named it)
- *           prompt: string           REQUIRED. The fully-rendered SKILL §2.3 subagent
- *                                    prompt — self-contained, base-sync opener, boundaries,
- *                                    merge protocol, close handover block. Passed through
- *                                    untouched; the script writes no prompt text of its
- *                                    own, so anything missing from the rendered template is
- *                                    missing from the dispatch.
- *           agentType: string        optional. Defaults to the default workflow agent.
- *         }
- *       ]
- *     }
- *   ]
- * }
- *
- * Returns: { context, sourceBranch, waves[], handovers[], dropped[], branches[],
- * unmerged[] } — see the bottom of this file. `handovers` feeds Phase 4 aggregation;
- * `unmerged` and `branches` feed Phase 3.
- *
- * MODEL AND EFFORT come from each track, classified in Phase 1. A track that arrives without one of
- * them runs at sonnet / medium, or at its `agentType`'s own values when it names one.
+ * Returns { context, sourceBranch, waves, handovers, dropped, unmerged, branches }; see the bottom.
  */
 
 export const meta = {
@@ -87,10 +41,9 @@ export const meta = {
   description:
     'Dispatches pre-classified bug-fix tracks wave by wave in one run. Every track in a wave runs concurrently in its own git worktree, merges itself back into the source branch, and returns; wave N+1 does not start until every wave-N track has returned.',
   whenToUse:
-    'Called by the bugfix-wave skill once Phase 1 has produced a wave/track plan with 2 or more tracks. A single-track wave plan is dispatched inline with a plain Agent call instead. Runs whole rounds unattended, so it composes with an adversarial review loop in one workflow.',
+    'Called by the bugfix-wave skill once it has a wave and track plan with 2 or more tracks. A single-track wave plan is dispatched inline with a plain Agent call instead. Runs whole rounds unattended, so it composes with an adversarial review loop in one workflow.',
   // Static literal, as required — but wave count is data-driven. Waves 1-3 get their own
-  // group; anything beyond collapses into "Wave 4+" (SKILL §1.4: 4+ waves means the
-  // dependency analysis is over-sequenced, so the collapsed bucket should stay empty).
+  // group; anything beyond collapses into "Wave 4+" (more than three waves is rare).
   phases: [
     { title: 'Wave 1', detail: 'tracks with no dependencies on other bugs' },
     { title: 'Wave 2', detail: 'tracks depending on wave 1 fixes or deferred for file conflicts' },
@@ -103,13 +56,11 @@ const PHASE_TITLES = ['Wave 1', 'Wave 2', 'Wave 3', 'Wave 4+']
 const phaseTitleFor = (waveNumber) =>
   waveNumber >= 1 && waveNumber <= 3 ? PHASE_TITLES[waveNumber - 1] : PHASE_TITLES[3]
 
-// Mirrors the "Close handover (required)" block in SKILL §2.3 field for field, and is the
-// exact input Phase 4.1 aggregates into fixes.json. `merged: yes | no` in the prose block
-// is `merged: boolean` here. `additionalProperties` is deliberately left open: a stray
-// extra key from an agent must not invalidate the whole handover and cost us the track.
+// The RETURN fields of the skill's track rules, and what `fixes.json` is built from.
+// `additionalProperties` stays open: a stray key must not cost us the whole handover.
 const CLOSE_HANDOVER_SCHEMA = {
   type: 'object',
-  required: ['track', 'branch', 'merged', 'classes_fixed', 'unresolved', 'conflicts_handed_off'],
+  required: ['track', 'branch', 'merged', 'classes_fixed', 'unresolved', 'not_cleanly_fixed', 'conflicts_handed_off'],
   properties: {
     track: { type: 'string', description: 'track name, verbatim from the prompt' },
     branch: { type: 'string', description: 'branch the work was committed to' },
@@ -132,7 +83,7 @@ const CLOSE_HANDOVER_SCHEMA = {
           class: { type: 'string', description: 'verbatim class name from findings.json, or the bug ID + summary in Mode 1' },
           instances_touched: { type: 'integer', minimum: 0, description: 'number of instances of the class fixed' },
           files: { type: 'array', items: { type: 'string' }, description: 'every file modified for this class' },
-          regression_guard: { type: 'string', description: 'file + rule/test name + one line. A mechanical guard — pure documentation does not count (SKILL §1.5).' },
+          regression_guard: { type: 'string', description: 'file + rule/test name + one line. A mechanical guard — documentation does not count. Empty only for a P2 without one.' },
         },
       },
     },
@@ -145,6 +96,27 @@ const CLOSE_HANDOVER_SCHEMA = {
         properties: {
           class: { type: 'string' },
           rationale: { type: 'string', description: 'one line on why it could not be fixed' },
+        },
+      },
+    },
+    not_cleanly_fixed: {
+      type: 'array',
+      description: 'findings not fixed, or fixed without proof. Never counted as fixed; empty array if none',
+      items: {
+        type: 'object',
+        required: ['id', 'outcome', 'detail'],
+        properties: {
+          id: { type: 'string', description: 'finding ID or class name' },
+          outcome: {
+            type: 'string',
+            enum: [
+              'non-issue',
+              'requires human verification',
+              'rolled back: fix caused errors',
+              'skipped: code context differs from finding',
+            ],
+          },
+          detail: { type: 'string', description: 'one line' },
         },
       },
     },
@@ -165,6 +137,7 @@ const CLOSE_HANDOVER_SCHEMA = {
 
 const context = typeof args.context === 'string' ? args.context : ''
 const sourceBranch = args.sourceBranch
+const rules = args.rules
 const waves = Array.isArray(args.waves) ? args.waves : []
 
 // Fail loudly and early rather than dispatching agents against a malformed contract.
@@ -173,14 +146,32 @@ if (!sourceBranch) {
     'args.sourceBranch is required — the branch tracks cut from and merge back into. Never hardcode `main`; pass the round/sprint working branch when that is the base.',
   )
 }
-if (waves.length === 0) throw new Error('args.waves must be a non-empty array — check the Phase 1 output')
+if (typeof rules !== 'string' || !rules.includes('git push . HEAD:')) {
+  throw new Error(
+    "args.rules is required — pass the skill's Track rules block verbatim. Without it a track has no base sync, no merge protocol and no return fields.",
+  )
+}
+if (waves.length === 0) throw new Error('args.waves must be a non-empty array')
+
+const buildPrompt = (track) =>
+  [
+    `You are ${track.name}, one track of a bug-fix wave. You are non-interactive.`,
+    `Your branch: ${track.branch}`,
+    `Source branch: ${sourceBranch}`,
+    '',
+    rules,
+    '',
+    'YOUR FINDINGS AND FILES',
+    '',
+    track.prompt,
+  ].join('\n')
 
 const waveReports = []
 const allHandovers = []
 const allDropped = []
 const allBranches = []
 
-log(`bugfix-wave${context ? ` [${context}]` : ''}: ${waves.length} wave(s), source branch ${sourceBranch}. Tracks self-merge; the orchestrator must NOT be holding ${sourceBranch} checked out (SKILL Phase 2 detaches it first).`)
+log(`bugfix-wave${context ? ` [${context}]` : ''}: ${waves.length} wave(s), source branch ${sourceBranch}. Tracks self-merge; the orchestrator must NOT be holding ${sourceBranch} checked out (SKILL section 3 detaches it first).`)
 
 // Waves are a hard barrier, not a preference. A wave-N+1 track either depends on a
 // wave-N fix or was pushed later precisely because it would have collided on a file with
@@ -204,7 +195,7 @@ for (let i = 0; i < waves.length; i++) {
   const malformed = tracks.filter((t) => !t || !t.name || !t.branch || !t.prompt)
   if (malformed.length > 0) {
     throw new Error(
-      `Wave ${waveNumber}: ${malformed.length} track(s) missing a required name, branch, or prompt — every field is rendered in the orchestrator's turn before this call`,
+      `Wave ${waveNumber}: ${malformed.length} track(s) missing a required name, branch, or prompt — the orchestrator writes them before this call`,
     )
   }
 
@@ -228,7 +219,7 @@ for (let i = 0; i < waves.length; i++) {
   // isolation: 'worktree' because every track commits to its own branch concurrently.
   // Costs ~200-500ms + disk per track; it is the whole point here, not an optimization.
   const raw = await parallel(
-    tracks.map((track) => () => agent(track.prompt, buildOpts(track)))
+    tracks.map((track) => () => agent(buildPrompt(track), buildOpts(track)))
   )
 
   const kept = raw
@@ -246,7 +237,7 @@ for (let i = 0; i < waves.length; i++) {
   // A dropped track is NOT a clean track. Silence here would read as full coverage.
   for (const d of dropped) {
     log(
-      `Wave ${waveNumber}: track ${d.track} returned no handover (agent failed, was skipped, or its output failed schema validation). Branch ${d.branch} and its worktree may still exist with real commits, merged or not — inspect and reconcile in Phase 3, and treat its bugs as UNFIXED.`
+      `Wave ${waveNumber}: track ${d.track} returned no handover (agent failed, was skipped, or its output failed schema validation). Branch ${d.branch} and its worktree may still exist with real commits, merged or not — inspect and reconcile in SKILL section 5, and treat its bugs as UNFIXED.`
     )
   }
 
@@ -263,7 +254,7 @@ for (let i = 0; i < waves.length; i++) {
   }
   if (unmergedThisWave.length > 0 && i < waves.length - 1) {
     log(
-      `Wave ${waveNumber}: ${unmergedThisWave.length} unmerged branch(es) before wave ${waveNumber + 1} dispatches. If a later track was deferred for a file conflict with one of these, its fix will be built on a stale version of that file — check this first in Phase 3.`
+      `Wave ${waveNumber}: ${unmergedThisWave.length} unmerged branch(es) before wave ${waveNumber + 1} dispatches. If a later track was deferred for a file conflict with one of these, its fix will be built on a stale version of that file — check this first in SKILL section 5.`
     )
   }
 
@@ -297,23 +288,22 @@ const unresolvedCount = allHandovers.reduce(
   0
 )
 log(
-  `Done: ${allHandovers.length} track handover(s) across ${waveReports.length} wave(s), ${allDropped.length} dropped, ${unmerged.length} unmerged, ${classCount} class(es) fixed, ${unresolvedCount} unresolved. Phase 3 (reconcile unmerged branches, remove worktrees, delete branches) and Phase 4 (fixes.json) are the orchestrator's next actions — and the orchestrator still holds a detached HEAD until it re-checks-out ${sourceBranch}.`
+  `Done: ${allHandovers.length} track handover(s) across ${waveReports.length} wave(s), ${allDropped.length} dropped, ${unmerged.length} unmerged, ${classCount} class(es) fixed, ${unresolvedCount} unresolved. Reconciling, cleaning up and fixes.json (SKILL sections 5 and 6) are the orchestrator's next actions — and the orchestrator still holds a detached HEAD until it re-checks-out ${sourceBranch}.`
 )
 
 return {
   context,
-  // Echoed so the Phase 3 worklist is self-describing and never has to be re-derived.
+  // Echoed so the worklist is self-describing and never has to be re-derived.
   sourceBranch,
   waves: waveReports,
-  // Flat, Phase-4-ready list of every close handover that came back.
+  // Flat list of every handover that came back.
   handovers: allHandovers,
   // Tracks with no handover. Their bugs are unfixed until proven otherwise, and their
-  // branches may hold merged OR unmerged commits — Phase 3 must look, not assume.
+  // branches may hold merged OR unmerged commits — look, do not assume.
   dropped: allDropped,
   // Tracks that returned but did not land on the source branch. Expected, not exceptional:
-  // the ref races. This is the Phase 3 merge worklist.
+  // the ref races. Merge these first.
   unmerged,
-  // Every branch dispatched, in wave order — the Phase 3 reconciliation + worktree cleanup
-  // worklist. Dropped and merged tracks are in here too, on purpose.
+  // Every branch dispatched, in wave order — the reconciliation and cleanup worklist. Dropped and merged tracks are in here too, on purpose.
   branches: allBranches,
 }

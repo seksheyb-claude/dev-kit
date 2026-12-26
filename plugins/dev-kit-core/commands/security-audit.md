@@ -40,8 +40,8 @@ The script has zero judgment: it dispatches one auditor per phase, waits, and co
 it never dedupes. Merging the per-phase results into one threat register is yours, and so is the ordering that
 follows: `cso` in `--diff` mode runs only once **every** auditor is back and never beside them (it needs the
 whole register to diff against), and `dependency-manager` runs only after `cso`, because it rewrites the
-manifests and lockfiles `cso` just fingerprinted. Do not add `security-reviewer` as a second parallel scanner
-over the same ground — that ban is about a redundant scanner, not about this per-phase fan-out.
+manifests and lockfiles `cso` just fingerprinted. Do not add a second scanner beside the
+auditors.
 
 An unaudited phase is never a clean phase: the script returns `unauditedPhases` separately from `openThreats`
 and `couldNotVerify`, precisely so a dropped auditor cannot read as a pass.

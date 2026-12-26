@@ -86,6 +86,11 @@ re-resolving the gate from frontmatter.
 `/dk:run` rewrites `.dk-state` after **every** step, appends one line to the journal, and writes
 `docs/state/STATE.md` only at stage and phase boundaries. In `--sleep` it writes all three at a
 session boundary and then continues through it; in `--manual` and `--auto` it writes them and stops.
+A stop in the middle of a step goes to the journal, with what is done, decided and already tried, and
+`next:` points at that entry.
+
+These files hold the position. Lasting knowledge goes in the vault (`wiki/`, through `vault-save`), and
+work outside the pipeline uses the `session-handoff` skill.
 
 Driving by hand writes none of them. `/dk:status` reports their absence as normal, not as an error.
 

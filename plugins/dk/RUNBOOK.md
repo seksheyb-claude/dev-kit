@@ -4,7 +4,8 @@ The ordered steps of a milestone. Type the commands yourself, or let `/dk:run` w
 names its asset, gate, mode and scope; the method, templates and paths live in the asset
 (`scripts/checks/pipeline-command-guards.sh`).
 
-**Session boundary** means `context-save`, then `/clear`; the next step opens with `context-restore`.
+**Session boundary** means that `/dk:run` writes the position to disk and you `/clear`; the next step starts from
+the documents. By hand, use the `session-handoff` skill first if something is only in the conversation.
 There are two: after step 2, because new lane plugins load in a new session, and at the end of each
 phase. `--manual` and `--auto` stop there. `--sleep` writes state and continues, except after step 2 if
 that step enabled a plugin.
@@ -138,7 +139,7 @@ answers. **Blocking**; it is never a pass.
 
 *(only if primary user flows were added or changed)* — `/dk:verify:e2e <NN> <branch>`
 
-**Session boundary** — run `learn` first. Then **back to step 5**; after the last phase, go to Part C.
+**Session boundary** — first save lessons that outlast the phase with `vault-save`, and commit them. Then **back to step 5**; after the last phase, go to Part C.
 
 ---
 

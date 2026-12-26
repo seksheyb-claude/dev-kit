@@ -13,7 +13,9 @@
       "47cdac6d61bfd5c5f64d381544b1a3b99a65014cbda734fd3a3e80760c6850da": "0.1.0",
       "701aaa8103c95bc063c830acce5d5b188588428a4531390425fb4f8508b39d30": "2.1.0"
     },
-    "hooks/dk-context.js": {},
+    "hooks/dk-context.js": {
+      "98caea666ac279e2036c7e39ecf65236ecb6ef8a38addcf99795368e06ec44e8": "2.1.0"
+    },
     "hooks/lib/dk-common.js": {}
   }
 }

@@ -16,7 +16,7 @@
  * ARGS CONTRACT
  * -----------------------------------------------------------------------------
  * integrationBranch  string    REQUIRED. The source branch: what every track's branch is
- *                              cut from (`git reset --hard <integrationBranch>`) and what
+ *                              cut from (`git checkout -b <branch> <integrationBranch>`) and what
  *                              the orchestrator later merges into. Usually `main` or the
  *                              sprint working branch. This is the "source branch" of
  *                              the wave dispatch branch model (see SKILL.md §2).
@@ -219,15 +219,14 @@ if (tracks.length === 1) {
  *
  * Opens with the MANDATORY base-sync because the harness pins a worktree's base commit at
  * process launch, so a worktree created later in the session is otherwise stuck on a stale
- * HEAD and cannot see the plan, the brief, or prior-wave merges. The branch is then cut
- * from that synced commit, which is what makes "cut from the source branch" true in fact
- * and not just in intent.
+ * HEAD and cannot see the plan, the brief, or prior-wave merges. Naming the start point does
+ * the same as a hard reset, which auto mode refuses.
  */
 function buildPrompt(track) {
   const lines = [];
 
   lines.push(
-    `First, before anything else, run \`git reset --hard ${integrationBranch}\` in your worktree, then \`git checkout -b ${track.branch}\`, then verify your brief file \`${track.briefPath}\` is present. A fresh worktree branch has no commits of its own, so this reset is non-destructive.`,
+    `First, before anything else, run \`git checkout -b ${track.branch} ${integrationBranch}\` in your worktree, then verify your brief file \`${track.briefPath}\` is present.`,
   );
   lines.push("");
   lines.push(`You are the ${track.name} subagent for this sprint.`);
@@ -240,7 +239,7 @@ function buildPrompt(track) {
     // invokes the Skill tool on its behalf — that would pull the skill's full
     // instructions into the orchestrator's context, which must stay thin.
     lines.push(
-      `First action after the reset and branch creation: invoke the Skill tool with skill: \`${track.skillId}\` and follow its guidance for all work in this track.`,
+      `First action after creating the branch: invoke the Skill tool with skill: \`${track.skillId}\` and follow its guidance for all work in this track.`,
     );
     lines.push("");
   }

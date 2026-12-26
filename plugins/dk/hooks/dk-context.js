@@ -339,9 +339,9 @@ function message(severity, remaining, source) {
   const left = Math.round(remaining);
   const used = 100 - left;
   if (severity === 'critical') {
-    return `CONTEXT CRITICAL: ~${used}% used, ~${left}% left (${label}). Tell the user to `
-      + `run context-save, then /clear, then /dk:run to resume — position is on disk, so `
-      + `resuming is cheap.`;
+    return `CONTEXT CRITICAL: ~${used}% used, ~${left}% left (${label}). Write `
+      + `what is not on disk yet to the phase journal, point next: in .dk-state at it, then tell `
+      + `the user to /clear and run /dk:run to resume.`;
   }
   return `CONTEXT WARNING: ~${used}% used, ~${left}% left (${label}). Avoid starting new `
     + `work in this step. The next dk session boundary is the natural place to stop.`;

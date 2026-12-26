@@ -9,7 +9,7 @@ metadata:
   role: specialist
   scope: implementation
   output-format: code
-  related-skills: fastapi-expert, nestjs-expert, devops-engineer, monitoring-expert, security-reviewer
+  related-skills: fastapi-expert, nestjs-expert, devops-engineer, monitoring-expert, cso
 ---
 
 # WebSocket Engineer

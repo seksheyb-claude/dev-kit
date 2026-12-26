@@ -3,7 +3,7 @@ description: Split the milestone into phases with a risk level each, after ecosy
 argument-hint: "[M]"
 gate: always
 ---
-Use the context-restore skill. Say in one line which case this is:
+Say in one line which case this is:
 
 - **New product, new domain, or unproven technology:** run the Workflow. It researches four axes (stack, features, architecture, pitfalls), synthesises them, then runs the roadmapper. Re-run a single failed axis as an inline `Agent` call.
 - **Anything else:** one inline `Agent` call to the roadmapper for milestone <M>. It needs no research summary.

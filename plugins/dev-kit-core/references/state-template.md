@@ -170,7 +170,7 @@ Updated after each plan completion.
 Enables instant resumption:
 - When was last session
 - What was last completed
-- Is there a saved context to resume from (see the context-save/context-restore skills)
+- Is there a journal entry to continue from (work outside the pipeline: the `session-handoff` skill)
 
 </sections>
 

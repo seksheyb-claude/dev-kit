@@ -88,10 +88,10 @@ fi
 
 echo
 echo "== Check 5: a track that self-merged after a rejection is not trusted on its word =="
-if grep -qiE "before believing any .?Merged: yes|status --porcelain on the source branch|do not trust a .?Merged: yes" "$BW"; then
-  echo "PASS: the skill tells the orchestrator to verify a post-rejection 'Merged: yes'"
+if grep -qiE "before believing any .?merged: true" "$BW"; then
+  echo "PASS: the skill tells the orchestrator to verify a post-rejection 'merged: true'"
 else
-  echo "FAIL: $BW does not tell the orchestrator to re-check a 'Merged: yes' that followed a"
+  echo "FAIL: $BW does not tell the orchestrator to re-check a 'merged: true' that followed a"
   echo "      rejection — the track's own verification cannot detect this failure"
   fail=1
 fi

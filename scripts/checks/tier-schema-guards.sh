@@ -164,21 +164,22 @@ if [ ! -f "$BW_FILE" ]; then
   fail=1
 else
   bw_fail=0
-  grep -q 'Findings not cleanly fixed:' "$BW_FILE" || {
-    echo "FAIL: close-handover template (§2.3) no longer has a 'Findings not cleanly fixed:' line"; bw_fail=1; }
-  grep -q 'non-issue | requires human verification | rolled back: fix' "$BW_FILE" || {
-    echo "FAIL: 'Findings not cleanly fixed' line no longer enumerates all four tags"; bw_fail=1; }
-  grep -q 'caused errors | skipped: code context differs from finding' "$BW_FILE" || {
-    echo "FAIL: 'Findings not cleanly fixed' line is missing the rolled-back/skipped tags"; bw_fail=1; }
-  grep -q '`not_cleanly_fixed`: every entry any track reported under \*\*Findings not cleanly fixed\*\*' "$BW_FILE" || {
-    echo "FAIL: Phase 4.1's not_cleanly_fixed aggregation bullet is gone"; bw_fail=1; }
-  phase41_flat="$(awk '/^### 4\.1/{f=1} f{print} f && /^### 4\.2/{exit}' "$BW_FILE" | tr '\n' ' ')"
-  grep -qi 'it must not' <<<"$phase41_flat" && grep -qi 'be counted as fixed' <<<"$phase41_flat" || {
-    echo "FAIL: Phase 4.1 no longer says an entry here must not be counted as fixed"; bw_fail=1; }
-  grep -qi 'This is a distinct bucket from' "$BW_FILE" || {
-    echo "FAIL: not_cleanly_fixed is no longer described as a distinct bucket from unresolved"; bw_fail=1; }
+  BW_SCRIPT="plugins/dev-kit-core/references/workflows/bugfix-wave.workflow.mjs"
+  bw_flat="$(tr '\n' ' ' <"$BW_FILE" | tr -s ' ')"
+  rules="$(awk '/^### Track rules/{f=1} f&&/^## 5\./{exit} f' "$BW_FILE")"
+  grep -q '^- not_cleanly_fixed: id, outcome, detail' <<<"$rules" || {
+    echo "FAIL: the track rules no longer return a not_cleanly_fixed field"; bw_fail=1; }
+  # The tags must agree between the rules a track reads and the schema its return is checked against.
+  for tag in 'non-issue' 'requires human verification' 'rolled back: fix caused errors' 'skipped: code context differs from finding'; do
+    grep -qF "$tag" <<<"$bw_flat" || { echo "FAIL: track rules lost the outcome '$tag'"; bw_fail=1; }
+    grep -qF "'$tag'" "$BW_SCRIPT" || { echo "FAIL: the workflow's return schema lost the outcome '$tag'"; bw_fail=1; }
+  done
+  grep -q "required: \[.*'unresolved', 'not_cleanly_fixed'" "$BW_SCRIPT" || {
+    echo "FAIL: the workflow's return schema no longer requires not_cleanly_fixed"; bw_fail=1; }
+  grep -q '^| `not_cleanly_fixed` | every entry any track reported.*separate from `unresolved`.*must not be counted as fixed' "$BW_FILE" || {
+    echo "FAIL: fixes.json no longer keeps not_cleanly_fixed as a separate, uncounted list"; bw_fail=1; }
   if [ "$bw_fail" -eq 0 ]; then
-    echo "PASS: Findings not cleanly fixed (§2.3) and its Phase 4.1 aggregation both survive as a distinct, uncounted bucket"
+    echo "PASS: not_cleanly_fixed is returned by every track, in the schema and in fixes.json, as a separate, uncounted list"
   else
     fail=1
   fi
@@ -489,25 +490,24 @@ else
 fi
 
 echo
-echo "== Check 15: security-reviewer keeps the Info row in both report tables and the Needs Verification confirmation field =="
-SREV_TEMPLATE="plugins/dev-kit-core/skills/security-reviewer/references/report-template.md"
-SREV_SKILL="plugins/dev-kit-core/skills/security-reviewer/SKILL.md"
-if [ ! -f "$SREV_TEMPLATE" ] || [ ! -f "$SREV_SKILL" ]; then
-  echo "FAIL: security-reviewer file(s) not found ($SREV_TEMPLATE, $SREV_SKILL)"
+echo "== Check 15: the shared security report keeps Info and Needs Verification, and both agents use it =="
+SREP="plugins/dev-kit-core/references/security-report.md"
+if [ ! -f "$SREP" ]; then
+  echo "FAIL: $SREP not found"
   fail=1
 else
-  srev_fail=0
-  info_rows="$(grep -c '| Info |' "$SREV_TEMPLATE")"
-  if [ "$info_rows" -lt 2 ]; then
-    echo "FAIL: expected an 'Info' row in both Findings Summary and Severity Definitions tables of $SREV_TEMPLATE, found $info_rows"
-    srev_fail=1
-  fi
-  grep -q 'Needs Verification' "$SREV_TEMPLATE" || {
-    echo "FAIL: no 'Needs Verification' Confirmation value in $SREV_TEMPLATE"; srev_fail=1; }
-  grep -q 'Needs Verification' "$SREV_SKILL" || {
-    echo "FAIL: no 'Needs Verification' instruction in $SREV_SKILL's Core Workflow step 4"; srev_fail=1; }
-  if [ "$srev_fail" -eq 0 ]; then
-    echo "PASS: Info stays in both report tables, and Needs Verification stays wired in SKILL.md and the template"
+  srep_fail=0
+  grep -q '^| Info |' "$SREP" || { echo "FAIL: no Info row in the severity table of $SREP"; srep_fail=1; }
+  grep -q '^| Confirmation | `Confirmed` or `Needs Verification` |' "$SREP" || {
+    echo "FAIL: the Confirmation field no longer offers Needs Verification"; srep_fail=1; }
+  tr '\n' ' ' <"$SREP" | grep -q 'Do not guess a severity for such a finding, and do not leave it out' || {
+    echo "FAIL: $SREP no longer forbids guessing or dropping an unsettled finding"; srep_fail=1; }
+  for a in security-auditor penetration-tester; do
+    grep -q 'references/security-report.md' "plugins/dev-kit-core/agents/$a.md" || {
+      echo "FAIL: $a no longer uses the shared report format"; srep_fail=1; }
+  done
+  if [ "$srep_fail" -eq 0 ]; then
+    echo "PASS: Info and Needs Verification stay in the shared report, and both agents use it"
   else
     fail=1
   fi
@@ -995,21 +995,23 @@ else
 fi
 
 echo
-echo "== Check 33: penetration-tester keeps Needs Verification (Output) and do-not-drop (Method) both wired =="
+echo "== Check 33: penetration-tester keeps Needs Verification (Report) and lists unfinished tests (Test) =="
 PT_FILE="plugins/dev-kit-core/agents/penetration-tester.md"
 if [ ! -f "$PT_FILE" ]; then
   echo "FAIL: $PT_FILE not found"
   fail=1
 else
   pt_fail=0
-  output_section="$(awk '/^## Output/{f=1} f{print}' "$PT_FILE")"
+  output_section="$(awk '/^## Report/{f=1} f{print}' "$PT_FILE")"
   grep -q 'Needs Verification' <<<"$output_section" || {
-    echo "FAIL: '## Output' no longer has a 'Needs Verification' Confirmation status"; pt_fail=1; }
-  method_section="$(awk '/^## Method/{f=1} f{print} f && /^## Output/{exit}' "$PT_FILE")"
-  grep -qi 'do not drop it' <<<"$method_section" || {
-    echo "FAIL: '## Method' no longer instructs not dropping an unconfirmable finding"; pt_fail=1; }
+    echo "FAIL: '## Report' no longer has a 'Needs Verification' confirmation"; pt_fail=1; }
+  method_section="$(awk '/^## Test/{f=1} f&&/^## Report/{exit} f' "$PT_FILE" | tr '\n' ' ' | tr -s ' ')"
+  grep -qi 'not "not vulnerable": list it as not completed' <<<"$method_section" || {
+    echo "FAIL: '## Test' no longer keeps an unfinished test apart from 'not vulnerable'"; pt_fail=1; }
+  grep -qi 'If scope or authorization is missing or unclear, stop' <<<"$(tr '\n' ' ' <"$PT_FILE")" || {
+    echo "FAIL: the authorization stop is gone"; pt_fail=1; }
   if [ "$pt_fail" -eq 0 ]; then
-    echo "PASS: Needs Verification survives in Output, and the do-not-drop instruction survives in Method"
+    echo "PASS: Needs Verification stays in the report, unfinished tests are listed, and no authorization means no test"
   else
     fail=1
   fi
@@ -1048,19 +1050,20 @@ if [ ! -f "$SA_FILE" ]; then
   fail=1
 else
   sa_fail=0
-  stance_section="$(awk '/<adversarial_stance>/{f=1} f{print} f && /<\/adversarial_stance>/{exit}' "$SA_FILE")"
+  stance_section="$(awk '/<classification>/{f=1} f{print} f && /<\/classification>/{exit}' "$SA_FILE")"
   grep -q 'COULD_NOT_VERIFY' <<<"$stance_section" || {
-    echo "FAIL: <adversarial_stance> classification list has no COULD_NOT_VERIFY entry"; sa_fail=1; }
+    echo "FAIL: <classification> list has no COULD_NOT_VERIFY entry"; sa_fail=1; }
   grep -q '^### Could Not Verify' "$SA_FILE" || {
     echo "FAIL: OPEN_THREATS structured-return template has no '### Could Not Verify' section"; sa_fail=1; }
-  cnv_table="$(awk '/^### Could Not Verify/{f=1} f{print} f && /^\| \{id\}/{c++} c>=1 && /^\n$/{exit}' "$SA_FILE")"
   grep -q '| Threat ID | Category | Blocking Reason | Action Needed |' "$SA_FILE" || {
     echo "FAIL: Could Not Verify table has lost its Threat ID/Category/Blocking Reason/Action Needed columns"; sa_fail=1; }
-  # --- second entry: threats_could_not_verify > 0 must route to OPEN_THREATS, never SECURED ---
-  grep -q 'If .threats_could_not_verify. is nonzero, return .OPEN_THREATS. — even when .threats_open. is 0' "$SA_FILE" || {
-    echo "FAIL: verify_and_write no longer forces OPEN_THREATS when threats_could_not_verify > 0 even with threats_open == 0"; sa_fail=1; }
-  grep -q 'Use SECURED only when every threat is CLOSED — no OPEN and no COULD_NOT_VERIFY' "$SA_FILE" || {
-    echo "FAIL: SECURED template's guard comment no longer forbids use when any COULD_NOT_VERIFY threat exists"; sa_fail=1; }
+  # --- threats_could_not_verify > 0 must route to OPEN_THREATS, never SECURED ---
+  grep -q '^- \*\*`OPEN_THREATS`\*\* in every other case, also when `threats_open` is 0 but `threats_could_not_verify` is not' "$SA_FILE" || {
+    echo "FAIL: OPEN_THREATS is no longer forced when threats_could_not_verify > 0 and threats_open is 0"; sa_fail=1; }
+  grep -q '^- \*\*`SECURED`\*\* only when every threat is `CLOSED`: none `OPEN`, none `COULD_NOT_VERIFY`' "$SA_FILE" || {
+    echo "FAIL: SECURED is no longer limited to every threat being CLOSED"; sa_fail=1; }
+  tr '\n' ' ' <"$SA_FILE" | grep -q 'If it is `Confirmed` and Critical or High, it is also `OPEN`' || {
+    echo "FAIL: a confirmed serious vulnerability outside the threat register no longer blocks"; sa_fail=1; }
   if [ "$sa_fail" -eq 0 ]; then
     echo "PASS: COULD_NOT_VERIFY stays wired in the classification list and the OPEN_THREATS template, and can't silently route through SECURED"
   else

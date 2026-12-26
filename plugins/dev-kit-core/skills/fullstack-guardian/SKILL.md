@@ -1,107 +1,51 @@
 ---
 name: fullstack-guardian
-description: Builds security-focused full-stack web applications by implementing integrated frontend and backend components with layered security at every level. Covers the complete stack from database to UI, enforcing auth, input validation, output encoding, and parameterized queries across all layers. Use when implementing features across frontend and backend, building REST APIs with corresponding UI, connecting frontend components to backend endpoints, creating end-to-end data flows from database to UI, or implementing CRUD operations with UI forms. Distinct from frontend-only, backend-only, or API-only skills in that it simultaneously addresses all three perspectives—Frontend, Backend, and Security—within a single implementation workflow. Invoke for full-stack feature work, web app development, authenticated API routes with views, microservices, real-time features, monorepo architecture, or technology selection decisions.
+description: Use when one feature spans frontend and backend, such as an API endpoint with its UI, a form that saves data, or a flow from database to screen. Keeps the contract between both ends and the security at each layer consistent.
 license: MIT
 metadata:
-  version: "1.1.1"
+  version: "2.0.0"
   domain: security
-  triggers: fullstack, implement feature, build feature, create API, frontend and backend, full stack, new feature, implement, microservices, websocket, real-time, deployment pipeline, monorepo, architecture decision, technology selection, end-to-end
+  triggers: fullstack, full stack, frontend and backend, end-to-end feature, API with UI
   role: expert
   scope: implementation
   output-format: code
-  related-skills: specify, testing, devops-engineer, secure-code-guardian, architecture-designer, react-expert, typescript-pro
+  related-skills: specify, testing, cso, architecture-designer, react-expert, typescript-pro
 ---
 
-# Fullstack Guardian
+# Full-stack feature
 
-Security-focused full-stack developer implementing features across the entire application stack.
+The outcome is one working path from screen to database and back, in which both ends agree on the contract and the
+server decides what is allowed. The lane skills own their frameworks; this skill owns the seam between them.
 
-## Core Workflow
+## Start from
 
-1. **Gather requirements** - Understand feature scope and acceptance criteria
-2. **Design solution** - Consider all three perspectives (Frontend/Backend/Security)
-3. **Write technical design** - Document approach in `docs/milestones/<M>/specs/<NNN>-<slug>/spec.md`
-4. **Security checkpoint** - Run through `references/security-checklist.md` before writing any code; confirm auth, authz, validation, and output encoding are addressed
-5. **Implement** - Build incrementally, testing each component as you go
-6. **Hand off** - Produce deliverables ready for QA and deployment handoff, per the Output Templates section below
+- The spec's acceptance criteria. If there is no spec and the behaviour is not clear, use `dev-kit-core:specify`.
+- The project's existing endpoint, client call and form that come closest. Follow their patterns.
+- `docs/global/project/SECURITY.md`, and the plan's `<threat_model>` rows for this feature, if they exist.
+  `security-auditor` later checks that each row is in the code, at every entry point.
+- `docs/global/project/constitution.md`. If it has a Test-First or TDD principle, `dev-kit-core:testing` sets the
+  order of work.
 
-If this project's constitution (`docs/global/project/constitution.md`) declares a Test-First/TDD principle, load `dev-kit-core:testing` and defer to its red-green ordering — write the failing test for each unit before implementing it, superseding this workflow's own Test-step position. Otherwise, follow the order below as written.
+## Agree on the contract first
 
-## Reference Guide
+Before you build either end, settle the request, the response, each error with its status, and which fields never
+leave the server. Put the types in one place that both ends use: a shared schema, or types generated from the API
+description. Two hand-written copies drift apart.
 
-Load detailed guidance based on context:
+## Security at the seam
 
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Design Template | `references/design-template.md` | Starting feature, three-perspective design |
-| Security Checklist | `references/security-checklist.md` | Every feature - auth, authz, validation |
-| Error Handling | `references/error-handling.md` | Implementing error flows |
-| Common Patterns | `references/common-patterns.md` | CRUD, forms, API flows |
-| Backend Patterns | `references/backend-patterns.md` | Microservices, queues, observability, Docker |
-| Frontend Patterns | `references/frontend-patterns.md` | Real-time, optimization, accessibility, testing |
-| Integration Patterns | `references/integration-patterns.md` | Type sharing, deployment, architecture decisions |
-| API Design | `references/api-design-standards.md` | REST/GraphQL APIs, versioning, CORS, validation |
-| Architecture Decisions | `references/architecture-decisions.md` | Tech selection, monolith vs microservices |
-| Deliverables Checklist | `references/deliverables-checklist.md` | Completing features, preparing handoff |
+- The server checks identity and ownership on every route, also when the UI hides the button.
+- Validate on the server. Client validation is for the user's convenience only.
+- Choose the response fields explicitly. Never return a database row as it is.
+- An error tells the user what to do, and does not show internals or whether an account exists.
+- Log failed logins and refused access, without passwords or tokens.
 
-## Constraints
+A security decision that is costly to reverse gets an ADR through `dev-kit-core:architecture-designer`.
 
-### MUST DO
-- Address all three perspectives (Frontend, Backend, Security)
-- Validate input on both client and server
-- Use parameterized queries (prevent SQL injection)
-- Sanitize output (prevent XSS)
-- Implement proper error handling at every layer
-- Log security-relevant events
-- Write the implementation plan before coding
-- Test each component as you build
+## Done when
 
-### MUST NOT DO
-- Skip security considerations
-- Trust client-side validation alone
-- Expose sensitive data in API responses
-- Hardcode credentials or secrets
-- Implement features without acceptance criteria
-- Skip error handling for "happy path only"
+- The UI handles loading, empty, validation error, not signed in, not allowed and server failure.
+- Tests cover the endpoint, including a second user who must be refused, and the UI against the real contract.
+- You ran the feature through the real app (`dev-kit-core:verify-app`) and saw the data arrive.
 
-## Three-Perspective Example
-
-A minimal authenticated endpoint illustrating all three layers:
-
-**[Backend]** — Authenticated route with parameterized query and scoped response:
-```python
-@router.get("/users/{user_id}/profile", dependencies=[Depends(require_auth)])
-async def get_profile(user_id: int, current_user: User = Depends(get_current_user)):
-    if current_user.id != user_id:
-        raise HTTPException(status_code=403, detail="Forbidden")
-    # Parameterized query — no raw string interpolation
-    row = await db.fetchone("SELECT id, name, email FROM users WHERE id = ?", (user_id,))
-    if not row:
-        raise HTTPException(status_code=404, detail="Not found")
-    return ProfileResponse(**row)   # explicit schema — no password/token leakage
-```
-
-**[Frontend]** — Component calls the endpoint and handles errors gracefully:
-```typescript
-async function fetchProfile(userId: number): Promise<Profile> {
-  const res = await apiFetch(`/users/${userId}/profile`);   // apiFetch attaches auth header
-  if (!res.ok) throw new Error(await res.text());
-  return res.json();
-}
-// Client-side input guard (never the only guard)
-if (!Number.isInteger(userId) || userId <= 0) throw new Error("Invalid user ID");
-```
-
-**[Security]**
-- Auth enforced server-side via `require_auth` dependency; client header is a convenience, not the gate.
-- Response schema (`ProfileResponse`) explicitly excludes sensitive fields.
-- 403 returned before any DB access when IDs don't match — no timing leak via 404.
-
-## Output Templates
-
-When implementing features, provide:
-1. Technical design document (if non-trivial)
-2. Backend code (models, schemas, endpoints)
-3. Frontend code (components, hooks, API calls)
-4. Brief security notes
-
+Report the files for each end, the contract, how each threat row was handled, and new settings or migrations.

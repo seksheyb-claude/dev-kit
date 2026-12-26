@@ -62,14 +62,16 @@ the state files uncommitted. In `close:milestone`, write and commit the state, a
 next milestone, when it moves the pointer: nothing may be written after its PR merges.
 
 **At a session boundary** — only where RUNBOOK.md marks one — write and commit
-`docs/state/STATE.md` and run `context-save` first, in every mode. Then:
+`docs/state/STATE.md` first, in every mode, with the open decisions and concerns that no other document holds. Then:
 
 - `--manual` and `--auto`: **stop.** Tell the operator to `/clear` and re-run `/dk:run`.
 - `--sleep`: continue on automatic compaction, except after step 2 when `arch:design` enabled a plugin
   that this session has not loaded: stop there, because the build needs it. Otherwise sleep stops only at `gate: operator` with no valid
   policy answer, or on a halting verdict.
 
-Position lives on disk either way, so the walk resumes exactly where it stopped.
+Position lives on disk either way, so the walk resumes exactly where it stopped. If you must stop in the middle
+of a step, for example because context is running out, write what is done, decided and already tried to the journal,
+point `next:` at that entry, and commit both.
 
 Never inline a step's prompt yourself: dispatch the actual `dk` command so there is exactly one copy
 of every prompt.

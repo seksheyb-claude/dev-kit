@@ -33,10 +33,10 @@ if [ ! -f "$BW_FILE" ]; then
 else
   bw_fail=0
 
-  # The preflight must exist as its own numbered step, before the dispatch route is chosen.
-  preflight="$(awk '/^### 2\.0 /{f=1} f&&/^### 2\.1 /{exit} f' "$BW_FILE")"
+  # The preflight must exist as its own numbered section, before the dispatch section.
+  preflight="$(awk '/^## 3\. Preflight/{f=1} f&&/^## 4\. Dispatch/{exit} f' "$BW_FILE")"
   if [ -z "$preflight" ]; then
-    echo "FAIL: no '### 2.0' preflight section ahead of '### 2.1' — the preflight is gone"
+    echo "FAIL: no '## 3. Preflight' section ahead of '## 4. Dispatch' — the preflight is gone"
     bw_fail=1
   else
     # Residue class A: leftover worktrees.
@@ -58,12 +58,12 @@ else
       echo "FAIL: preflight has no 'git log <source-branch>..<branch>' merged-vs-unmerged classification"; bw_fail=1; }
     echo "$preflight" | grep -qi "unmerged" || {
       echo "FAIL: preflight never mentions unmerged commits — a leftover branch may hold real work"; bw_fail=1; }
-    echo "$preflight" | grep -qi "not automatically safe to delete" || {
+    echo "$preflight" | tr '\n' ' ' | tr -s ' ' | grep -qi "not automatically safe to delete" || {
       echo "FAIL: preflight no longer warns that a leftover branch is not automatically safe to delete"; bw_fail=1; }
   fi
 
   if [ "$bw_fail" -eq 0 ]; then
-    echo "PASS: bugfix-wave 2.0 preflights leftover worktrees AND same-name branches, with an"
+    echo "PASS: bugfix-wave section 3 preflights leftover worktrees AND same-name branches, with an"
     echo "      unmerged-work classification before any deletion"
   else
     fail=1
@@ -77,10 +77,10 @@ if [ ! -f "$BW_FILE" ]; then
   fail=1
 else
   ec_fail=0
-  # Isolate the edge-case entry: from its bold lead-in to the next bold lead-in.
-  edge="$(awk '/^\*\*Subagent reports `Merged: no`/{f=1;print;next} f&&/^\*\*/{exit} f' "$BW_FILE")"
+  # Isolate the entry: from its heading to the next section.
+  edge="$(awk '/^### When a track could not merge/{f=1;print;next} f&&/^## /{exit} f' "$BW_FILE")"
   if [ -z "$edge" ]; then
-    echo "FAIL: the 'Merged: no / branch is currently checked out' edge case is gone"
+    echo "FAIL: the 'When a track could not merge' section is gone"
     ec_fail=1
   else
     # The regression is asserting the skipped detach as THE cause. It may still appear as
@@ -91,16 +91,17 @@ else
       echo "FAIL: edge case omits the primary-worktree cause — the one directly observed in a live run"; ec_fail=1; }
     echo "$edge" | grep -qiE "expected, benign|benign outcome" || {
       echo "FAIL: edge case no longer states that a failed self-merge can be an expected, benign outcome"; ec_fail=1; }
-    # The preserved-useful-parts contract.
-    echo "$edge" | grep -q "Phase 3.1 step 1" || {
-      echo "FAIL: edge case no longer routes reconciliation through Phase 3.1 step 1"; ec_fail=1; }
-    echo "$edge" | grep -q "3.2" || {
-      echo "FAIL: edge case no longer sends the orchestrator to check for a stale base (3.2)"; ec_fail=1; }
-    # Guard against the exact single-cause assertion coming back.
-    if echo "$edge" | grep -qE '^\*\*Subagent reports .*: you skipped'; then
-      echo "FAIL: the single-cause assertion ('you skipped the ...') has been reinstated as the diagnosis"
-      ec_fail=1
-    fi
+    # At least three distinct holders, each with its own remedy, so no single cause is asserted.
+    [ "$(echo "$edge" | grep -cE '^\| (Your own|The primary|An old|Nothing)')" -ge 3 ] || {
+      echo "FAIL: edge case names fewer than 3 causes — a single-cause diagnosis is back"; ec_fail=1; }
+    echo "$edge" | grep -q "step 3" || {
+      echo "FAIL: edge case no longer routes an unmerged branch to the merge step"; ec_fail=1; }
+    # The reconcile section must carry the merge check and the stale-base check.
+    recon="$(awk '/^## 5\. Reconcile/{f=1} f&&/^### /{exit} f' "$BW_FILE")"
+    echo "$recon" | grep -q 'git log <source-branch>\.\.<branch>' || {
+      echo "FAIL: section 5 no longer proves with git log that every branch is merged"; ec_fail=1; }
+    echo "$recon" | grep -qi "stale base" || {
+      echo "FAIL: section 5 no longer checks later waves for a stale base"; ec_fail=1; }
   fi
 
   if [ "$ec_fail" -eq 0 ]; then

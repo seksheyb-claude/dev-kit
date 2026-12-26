@@ -80,7 +80,7 @@ An earlier diagnosis helps most before you have a theory of your own.
   ```bash
   grep -rlE '^type: *[23]\b' wiki --include='*.md' | xargs -r grep -il '<subject>'
   ```
-  The knowledge base is archived with each milestone; the vault is not. A symptom that fits the incident behind a constraint often means the constraint is being broken somewhere new.
+  An older project may also have lessons in `.claude/learnings.jsonl`; grep it for the subject. The knowledge base is archived with each milestone; the vault is not. A symptom that fits the incident behind a constraint often means the constraint is being broken somewhere new.
 
 Test a match first, as a hypothesis. If it turns out wrong, record that under Eliminated and name the note.
 
@@ -123,11 +123,7 @@ After the person confirms:
    - **Files changed:** {files_changed}
    ---
    ```
-4. If the same mistake could happen in other code, such as a habit across the project or a misused library, also append one line to `.claude/learnings.jsonl`. Most bugs do not qualify.
-   ```json
-   {"ts":"{UTC ISO time}","skill":"debugger","type":"pitfall","key":"{slug}","insight":"{what to watch for in general}","confidence":8,"source":"observed","files":["{path}"]}
-   ```
-5. Say in your return which of the two you wrote to.
+4. If the same mistake could happen in other code, such as a habit across the project or a misused library, say so in your return in one line, with what to watch for. The caller saves it with `vault-save`. Most bugs do not qualify.
 
 ## Returns
 
@@ -136,7 +132,7 @@ Start with the heading, then `**Debug Session:** {path to the session file}`, th
 | Heading | Fields |
 |---|---|
 | `## ROOT CAUSE FOUND` | **Root Cause**, **Evidence Summary**, **Files Involved** (each with what is wrong), **Suggested Fix Direction**, **Specialist Hint** |
-| `## DEBUG COMPLETE` (after a person confirms) | **Root Cause**, **Fix Applied**, **Verification**, **Files Changed**, **Commit** |
+| `## DEBUG COMPLETE` (after a person confirms) | **Root Cause**, **Fix Applied**, **Verification**, **Files Changed**, **Commit**, **Lesson** (if any) |
 | `## INVESTIGATION INCONCLUSIVE` | **What Was Checked**, **Hypotheses Eliminated** (each with why), **Remaining Possibilities**, **Recommendation** |
 | `## TDD CHECKPOINT` | **Test Written** (`file:name`), **Status:** RED, **Test output (failure)**, **Root Cause (confirmed)** |
 | `## CHECKPOINT REACHED` | **Type:** human-verify, human-action or decision; **Progress** (evidence and eliminated counts); `### Investigation State`; `### Checkpoint Details` (steps, or options with what each implies); `### Awaiting` |

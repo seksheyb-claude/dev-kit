@@ -39,14 +39,9 @@
  * do not add either as a thunk beside the auditors: this script has exactly one phase, and
  * both of those steps are strictly downstream of its barrier.
  *
- * DO NOT ADD `security-reviewer` AS A PARALLEL PASS. That ban is about a redundant second
- * scanner over the same ground — `security-auditor` already loads
- * `skills/security-reviewer/SKILL.md` as its own methodology home, so a parallel
- * security-reviewer re-scans the identical files with the identical method and returns
- * findings the auditor is already returning, at double the cost, in a shape the register
- * merge then has to de-duplicate by hand. THE BAN IS NOT ABOUT THE PER-PHASE FAN-OUT. N
- * auditors running concurrently is the intended design here: they are not redundant with
- * each other, because each one is scoped to a DIFFERENT phase's declared threat model.
+ * DO NOT ADD A SECOND SCANNER BESIDE THE AUDITORS. `security-auditor` already runs the scanners over its
+ * phase, and `cso` covers the milestone afterwards. N auditors at once are not redundant: each one is
+ * scoped to a different phase's declared threat model.
  *
  * -----------------------------------------------------------------------------
  * ZERO JUDGMENT LIVES HERE
@@ -162,11 +157,9 @@ export const meta = {
 
 const PHASE_TITLE = "Per-phase audit";
 
-// Mirrors `agents/security-auditor.md`'s <structured_returns> field for field: the
-// OPEN_THREATS template's `**Closed:** M/total | **Open:** K/total | **Could Not Verify:**
+// Mirrors the return block of `agents/security-auditor.md` section 3 field for field: its `**Closed:** M/total | **Open:** K/total | **Could Not Verify:**
 // J/total` counters, its Open table (Threat ID / Category / ... / Files Searched), its
-// Could Not Verify table (Threat ID / ... / Blocking Reason), the accepted-risks log the
-// SECURED/OPEN_THREATS templates both reference, and the `SECURITY.md: {path}` line.
+// Could Not Verify table (Threat ID / ... / Blocking Reason), the report's accepted-risks log, and the `SECURITY.md: {path}` line.
 // `couldNotVerifyThreats` is a SEPARATE array from `openThreats` on purpose — that agent's
 // success criteria state a could-not-verify threat must never be folded into OPEN and never
 // into CLOSED. `additionalProperties` is left open everywhere: a stray extra key from an
@@ -213,7 +206,7 @@ const PHASE_AUDIT_SCHEMA = {
         type: "object",
         required: ["id", "title", "file"],
         properties: {
-          id: { type: "string", description: "Threat register ID, or \"unregistered\"." },
+          id: { type: "string", description: "Threat register ID, or \"unregistered\" for a confirmed Critical or High vulnerability that no plan declared." },
           title: { type: "string", description: "One line on the threat." },
           file: { type: "string", description: "File (or file:line) the mitigation was expected in." },
         },

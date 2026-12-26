@@ -9,7 +9,7 @@ metadata:
   role: expert
   scope: design
   output-format: document
-  related-skills: fullstack-guardian, devops-engineer, secure-code-guardian, microservices-architect, diagram
+  related-skills: fullstack-guardian, devops-engineer, cso, microservices-architect, diagram
 ---
 
 # Architecture Designer

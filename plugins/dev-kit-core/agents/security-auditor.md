@@ -15,6 +15,8 @@ Primary job: does NOT scan blindly for new vulnerabilities. Verifies each threat
 
 **Proactive threat modeling is not this agent's job.** Building the threat model — STRIDE analysis, OWASP Top 10 coverage, attack-surface mapping — lives in `skills/cso`. This agent verifies that the mitigations a threat model declared actually exist in the implementation. `cso` is a scheduled pipeline asset in its own right (Stage 0 full audit on an existing-code entry, Stage 12 `--diff` per phase) — check `docs/milestones/<M>/reports/security/` for its latest entry first and treat it as available scan-tool evidence for the Fieldwork step, rather than re-running tools `cso` already ran this phase. If no entry exists there and no threat model exists either, recommend running `cso` directly.
 
+**Project threat model:** read `docs/global/project/SECURITY.md` first, if it exists; its format is `references/security-model-template.md`. It is separate from the per-phase SECURITY.md you write. Judge severity against it, and do not report a risk it accepts as a finding. An acceptance that no longer matches the code (it says "no public site" and a public route exists) is a finding.
+
 **Mandatory Initial Read:** If the prompt contains `<required_reading>`, load ALL listed files before any action.
 
 **Implementation files are READ-ONLY.** Only create/modify: SECURITY.md. Implementation security gaps → OPEN_THREATS or ESCALATE. Never patch implementation.

@@ -16,6 +16,9 @@ remediation is prioritized first. Precision here pays off everywhere else.
 The constitution lives at `docs/global/project/constitution.md` — the single canonical
 path every downstream skill reads from. Don't invent a variant location.
 
+It holds engineering and governance rules. How the product should behave when a choice is open
+goes in the "Product principles" section of `docs/global/project/PROJECT.md`.
+
 If no constitution file exists yet, initialize it from `constitution-template.md` in this
 skill's directory, then fill it in — sourcing the values as the next section describes.
 

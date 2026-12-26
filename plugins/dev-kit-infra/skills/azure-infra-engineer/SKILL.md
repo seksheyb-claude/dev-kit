@@ -1,45 +1,20 @@
 ---
 name: azure-infra-engineer
-description: Use when the task involves Azure infrastructure — Azure resource architecture, VNets/NSGs, Entra ID and hybrid identity, Conditional Access, managed identities, PowerShell Az automation, ARM/Bicep IaC, Azure Policies, GitHub Actions/Azure DevOps pipelines, cost and compliance auditing.
+description: Use for Azure infrastructure: resource and network architecture, NSGs, Entra ID and hybrid identity, managed identities, Az PowerShell, Bicep/ARM, Azure Policy, and cost or compliance audits.
 ---
 
 # Azure Infra Engineer
 
-Knowledge pack for designing, deploying, and managing scalable, secure, and automated Azure cloud architectures, including PowerShell-based operational tooling and best-practice deployment patterns.
+## Rules
 
-## Core Capabilities
+- Confirm the tenant and subscription in context before any command.
+- Run `what-if` (Bicep/ARM) or `-WhatIf` first; changes to live resources need the user's yes and a rollback or deletion path.
+- Prefer managed identity or workload identity federation to client secrets.
+- Deployment notes go in `docs/global/ops/deployment/`, security reviews in `docs/global/ops/security/`, cost analyses in `docs/global/ops/cost/`.
 
-### Azure Resource Architecture
-- Resource group strategy, tagging, naming standards
-- VM, storage, networking, NSG, firewall configuration
-- Governance via Azure Policies and management groups
+## Changes to know
 
-### Hybrid Identity + Entra ID Integration
-- Sync architecture (Microsoft Entra Connect / Cloud Sync)
-- Conditional Access strategy
-- Secure service principal and managed identity usage
-
-### Automation & IaC
-- PowerShell 7.6 LTS with the Az module for automation
-- ARM/Bicep resource modeling (OpenTofu is a viable drop-in when licensing matters)
-- Infrastructure pipelines (GitHub Actions on current runners, Azure DevOps)
-
-### Operational Excellence
-- Monitoring, metrics, and alert design
-- Cost optimization strategies
-- Safe deployment practices + staged rollouts
-
-## Checklists
-
-### Azure Deployment Checklist
-- Ensure subscription + context validated
-- Ensure RBAC least-privilege alignment
-- Ensure resources modeled using standards
-- Ensure deployment preview validated
-- Ensure rollback or deletion paths documented
-
-## Example Use Cases
-- "Deploy VNets, NSGs, and routing using Bicep + PowerShell"
-- "Automate Azure VM creation across multiple regions"
-- "Implement Managed Identity–based automation flows"
-- "Audit Azure resources for cost & compliance posture"
+- Virtual networks created with API versions after 31 March 2026 default to private subnets. Add NAT Gateway, a firewall or another explicit outbound path, or VM extensions, updates and activation fail.
+- Basic Load Balancer and Basic public IPs were retired on 30 September 2025.
+- The `MSOnline` and `AzureAD` PowerShell modules were retired in 2025. Use Microsoft Graph PowerShell or Microsoft Entra PowerShell.
+- Terraform `azurerm` 5 registers no resource providers by default.

@@ -154,5 +154,22 @@ CMDS
 assert_emits "Bash search fires: after a heredoc" \
   "$(bash_payload "$BASHFIX" bash-hd $'cat > a <<EOF\nhi\nEOF\nrg foo')" "docs/state/graphs/GRAPH_REPORT.md"
 
+# The milestone's graph setting.
+OPT="$(fixture options)"
+printf 'milestone: v2\nphase: 02\n' >> "$OPT/.dk-state"
+mkdir -p "$OPT/docs/milestones/v2"
+printf '### Phase 1: A\n### Phase 2: B\n### Phase 2.1: C\n' > "$OPT/docs/milestones/v2/ROADMAP.md"
+assert_emits "no OPTIONS.md → as before" "$(payload "$OPT" opt-none)" "GRAPH_REPORT.md"
+options() { printf 'market: off\ngraph: %s\n' "$1" > "$OPT/docs/milestones/v2/OPTIONS.md"; }
+options off; assert_silent "graph: off → silent" "$(payload "$OPT" opt-off)"
+[ ! -e "$TMPDIR/dk-graph-hint-opt-off" ]; if [ $? -eq 0 ]; then report ok "silent for off leaves the marker unused"; else report fail "silent for off leaves the marker unused"; fi
+options on; assert_emits "same session, graph: on → emits" "$(payload "$OPT" opt-off)" "GRAPH_REPORT.md"
+options compare
+assert_silent "compare, second phase → off" "$(payload "$OPT" opt-cmp-2)"
+sed -i.bak 's/^phase: 02/phase: 2.1/' "$OPT/.dk-state"
+assert_emits "compare, third phase → on" "$(payload "$OPT" opt-cmp-3)" "GRAPH_REPORT.md"
+printf 'market: off\n' > "$OPT/docs/milestones/v2/OPTIONS.md"
+assert_silent "OPTIONS.md without a graph line → off" "$(payload "$OPT" opt-noline)"
+
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

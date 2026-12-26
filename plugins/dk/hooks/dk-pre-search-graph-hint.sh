@@ -28,6 +28,17 @@ dk_flag_off graphify && exit 0
 # building it is RUNBOOK step 5's job, and a search is the wrong moment to derail.
 [ -f "$(dk_root)/docs/state/graphs/graph.json" ] || exit 0
 
+# Silent for a phase whose milestone turned the graph off. A project with no OPTIONS.md is left
+# as it was, and the script runs only when the hint would otherwise be shown.
+marker="$(dk_marker graph-hint)"
+[ -n "$marker" ] && [ ! -f "$marker" ] || exit 0
+milestone="$(dk_state milestone)"
+if [ -n "$milestone" ] && [ -f "$(dk_root)/docs/milestones/$milestone/OPTIONS.md" ]; then
+  phase="$(dk_state phase)"
+  setting="$(node "$(dirname "$0")/../scripts/dk-measure.mjs" graph "$milestone" "${phase:--}" --root "$(dk_root)" 2>/dev/null)"
+  [ "$setting" = off ] && exit 0
+fi
+
 dk_once graph-hint || exit 0
 
 dk_emit PreToolUse "dk graphify: this repo has a knowledge graph. Read docs/state/graphs/GRAPH_REPORT.md for structure — hotspots, clusters, dependency direction — before searching raw files. One-time reminder for this session."

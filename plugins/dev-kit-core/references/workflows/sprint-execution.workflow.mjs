@@ -11,9 +11,9 @@
  * =============================================================================
  * Owns ONE thing: fanning a single wave's tracks out as worktree-isolated subagents and
  * returning their structured close handovers. Everything else — reading the plan,
- * reviewing it, choosing models, authoring briefs, merging branches, removing worktrees,
- * writing the state file / roadmap / ledger, running review gates — stays with the
- * orchestrator (see skills/sprint-execution/SKILL.md §1, §2, §4, §6, §7).
+ * choosing models, authoring briefs, merging branches, testing the merged result, removing
+ * worktrees, writing the state file / roadmap / ledger — stays with the orchestrator (see
+ * skills/sprint-execution/SKILL.md §1, §4, §6). There are no review agents in the build.
  *
  * ZERO JUDGMENT LIVES HERE. Every model, effort, skill-id, brief path, report path,
  * branch, track name and wave grouping arrives pre-decided in `args`. The script never
@@ -28,13 +28,17 @@
  *                              cut from (`git reset --hard <integrationBranch>`) and what
  *                              the orchestrator later merges into. Usually `main` or the
  *                              sprint working branch. This is the "source branch" of
- *                              the wave dispatch branch model (see SKILL.md §3).
+ *                              the wave dispatch branch model (see SKILL.md §2).
  * planPath           string    REQUIRED. Path to the plan file. Passed as a path only —
  *                              tracks read their brief, not the plan (SKILL §4).
  * specPath           string    optional. Path to the spec file, or null/omitted.
  * sprintLabel        string    optional. Short human label used in log lines only.
  * stagger            boolean   optional, default false. See WORKTREE PROVISIONING below.
  * wave               number    optional. Wave number for labels and logs. Defaults to 1.
+ * batch              boolean   optional, default false. Large mechanical change (SKILL §7):
+ *                              every track is one unit of the same plan, so builders write
+ *                              no SUMMARY.md (they would all write the same file) and return
+ *                              `summary_md: "not-committed"`. Their report is the record.
  * routing            object    optional. `{ track: {model?, effort?} }` — decided
  *                              caller-side by `model-route.mjs --batch`
  *                              and forwarded verbatim. SURFACE C FALLBACK ONLY: spread
@@ -67,7 +71,7 @@
  * -----------------------------------------------------------------------------
  * ONE WAVE PER RUN — not a preference, a correctness constraint
  * -----------------------------------------------------------------------------
- * `args` carries a single wave, never a list. SKILL §3 requires that Wave N+1 not start
+ * `args` carries a single wave, never a list. SKILL §2 requires that Wave N+1 not start
  * until all Wave N subagents have returned AND their branches are merged. `parallel()` is
  * a barrier on the first half only: a wave's tracks have all RETURNED when it resolves.
  * The second half — MERGE — is orchestrator-owned (§6) and cannot happen inside this
@@ -76,20 +80,20 @@
  * Because every track cuts its branch from `integrationBranch`, a later wave in the SAME
  * run would branch off a commit that does not yet contain the earlier wave's merged work.
  * So Wave N+1 is a SEPARATE invocation, made only after the orchestrator has merged and
- * verified Wave N. See SKILL.md §3 (branch model) and §6 (post-wave bookkeeping).
+ * verified Wave N. See SKILL.md §2 (branch rules) and §6 (after the wave).
  *
  * -----------------------------------------------------------------------------
  * THE SCRIPT NEVER MERGES
  * -----------------------------------------------------------------------------
  * No merging, no rebasing, no branch deletion, no `git worktree remove`, no state /
- * roadmap / ledger / metrics writes, no review gates, no interpreting a BLOCKED status.
- * The script reports; the orchestrator acts. Its return value is the worklist for that.
+ * roadmap / ledger / metrics writes, no test run on the merged result, no interpreting a
+ * BLOCKED status. The script reports; the orchestrator acts. Its return value is the worklist for that.
  *
  * -----------------------------------------------------------------------------
  * WORKTREE PROVISIONING — known unknown, do not read this as "solved"
  * -----------------------------------------------------------------------------
- * SKILL §3's inline route forbids batching worktree-creating Agent calls into one message
- * because simultaneous worktree creation races on `.git/config.lock`. `parallel()` with
+ * SKILL §3 sends hand-dispatched, worktree-creating Agent calls one per message because
+ * simultaneous worktree creation races on `.git/config.lock`. `parallel()` with
  * `isolation:'worktree'` creates worktrees concurrently, which is the same shape.
  *
  * The workflow runtime provisions worktrees itself rather than the model hand-issuing
@@ -174,7 +178,10 @@ const HANDOVER_SCHEMA = {
       enum: ["committed", "not-committed"],
       description: "Whether the track's SUMMARY.md was written AND committed before returning.",
     },
-    tests: { type: "string", description: "One-line suite result." },
+    tests: {
+      type: "string",
+      description: "The exact test command run on this track's own work, and its result. Say so if it could not run.",
+    },
     conflicts_handed_off: {
       type: "string",
       description: "\"<file> — <description>\" per conflict, or \"none\". Never resolved unilaterally.",
@@ -196,6 +203,7 @@ const {
   specPath = null,
   sprintLabel = "sprint",
   stagger = false,
+  batch = false,
   wave = 1,
   tracks: rawTracks = [],
 } = args;
@@ -237,7 +245,7 @@ function buildPrompt(track) {
   const lines = [];
 
   lines.push(
-    `FIRST, before anything else, run \`git reset --hard ${integrationBranch}\` in your worktree, then \`git checkout -b ${track.branch}\`, then verify your brief file \`${track.briefPath}\` is present. A fresh worktree branch has no commits of its own, so this reset is non-destructive.`,
+    `First, before anything else, run \`git reset --hard ${integrationBranch}\` in your worktree, then \`git checkout -b ${track.branch}\`, then verify your brief file \`${track.briefPath}\` is present. A fresh worktree branch has no commits of its own, so this reset is non-destructive.`,
   );
   lines.push("");
   lines.push(`You are the ${track.name} subagent for this sprint.`);
@@ -269,16 +277,24 @@ function buildPrompt(track) {
 
   lines.push("Task contract:");
   lines.push(
-    "- TDD-first. For every implementation task: write the failing test, watch it fail, implement, watch it pass, commit. Follow the test-driven-development skill.",
+    "- Meet each task's goal within its scope. Choose your own steps unless the task gives them.",
   );
-  lines.push(`- Commit your tasks atomically as you go, on \`${track.branch}\`.`);
+  lines.push(
+    "- Run each task's <verify> and the project's tests on your own work. Report the exact command and its result. For a task marked tdd=\"true\", write the failing test first.",
+  );
+  lines.push(`- Commit each task as you finish it, on \`${track.branch}\`.`);
+  lines.push(
+    "- At an \"Ask first\" item or a checkpoint, commit what is done and return status NEEDS_CONTEXT with the question in notes_for_orchestrator.",
+  );
   lines.push(
     "- Write the full report to `" +
       track.reportPath +
       "`. Do not print it back — your return value is the close handover only.",
   );
   lines.push(
-    "- Write AND commit the track SUMMARY.md before returning. The worktree is force-removed on return; uncommitted work is lost.",
+    batch
+      ? "- Commit the report before returning. The worktree is force-removed on return; uncommitted work is lost. Do NOT write a SUMMARY.md: return summary_md as `not-committed`, and the orchestrator writes one for the whole plan."
+      : "- Commit the report and the track SUMMARY.md before returning. The worktree is force-removed on return; uncommitted work is lost.",
   );
   lines.push(
     "- Do NOT modify the state file, the roadmap file, or any calibration/metrics file. The orchestrator owns those writes.",
@@ -351,12 +367,12 @@ returned.forEach((r) => {
 });
 
 log(
-  `Wave ${wave} barrier reached: ${returned.length}/${tracks.length} tracks returned. NOT MERGED — merging every branch into ${integrationBranch}, verifying \`git log ${integrationBranch}..<branch>\` is empty, removing worktrees, deleting branches, updating the state file / roadmap / ledger, and running review gates are the orchestrator's next actions (SKILL §6, §7). Wave ${wave + 1} is a separate run, after all of that.`,
+  `Wave ${wave} barrier reached: ${returned.length}/${tracks.length} tracks returned. NOT MERGED — merging every branch into ${integrationBranch}, verifying \`git log ${integrationBranch}..<branch>\` is empty, removing worktrees, deleting branches, re-running the project's tests after each merge, and updating the state file / roadmap / ledger are the orchestrator's next actions (SKILL §6). Wave ${wave + 1} is a separate run, after all of that.`,
 );
 
-// Returned to the orchestrator, which owns §6 (merge, verify, clean up, state, roadmap,
-// ledger, metrics) and §7 (review gates). `merged: false` is stated, not implied: nothing
-// in this script merges anything, and treating a returned wave as a merged wave is the
+// Returned to the orchestrator, which owns §6 (merge, verify, test, clean up, state, roadmap,
+// ledger, metrics). `merged: false` is stated, not implied: nothing in this script
+// merges anything, and treating a returned wave as a merged wave is the
 // failure this seam invites.
 return {
   sprintLabel,

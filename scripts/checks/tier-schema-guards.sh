@@ -715,24 +715,21 @@ else
 fi
 
 echo
-echo "== Check 18: sprint-execution's ledger line keeps a minor: slot naming §7's Minor-findings instruction =="
+echo "== Check 18: sprint-execution's ledger line keeps a concerns: slot that reaches the review =="
+# The build has no review of its own, so a builder's non-blocking concern survives only if the
+# ledger line has a slot for it and the skill passes the open ones on to step 10.
 SE_FILE="plugins/dev-kit-core/skills/sprint-execution/SKILL.md"
 if [ ! -f "$SE_FILE" ]; then
   echo "FAIL: $SE_FILE not found"
   fail=1
 else
   se_fail=0
-  ledger_line="$(grep -n 'minor:' "$SE_FILE" | head -1)"
-  if [ -z "$ledger_line" ]; then
-    echo "FAIL: no 'minor:' slot found in the §6 step-6 progress-ledger line template"
-    se_fail=1
-  else
-    grep -q 'minor:' "$SE_FILE" || { echo "FAIL: minor: slot missing"; se_fail=1; }
-  fi
-  grep -qi "The .minor:. slot is where §7.s Minor findings land" "$SE_FILE" || {
-    echo "FAIL: the paragraph defining the minor: slot no longer names §7's Minor-findings instruction"; se_fail=1; }
+  grep -qE 'Task N: complete \(.*concerns:' "$SE_FILE" || {
+    echo "FAIL: the ledger line template has no 'concerns:' slot"; se_fail=1; }
+  grep -qi "open concerns in your final report so the review" "$SE_FILE" || {
+    echo "FAIL: open concerns are no longer handed to the review"; se_fail=1; }
   if [ "$se_fail" -eq 0 ]; then
-    echo "PASS: the ledger's minor: slot survives, cross-referenced to §7's Minor-findings instruction"
+    echo "PASS: the ledger's concerns: slot survives and open concerns reach the review"
   else
     fail=1
   fi

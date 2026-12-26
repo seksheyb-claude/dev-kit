@@ -148,15 +148,15 @@ else
       echo "FAIL: \`Status\` reconciliation no longer requires a committed SUMMARY.md"; se_fail=1; }
   fi
 
-  # The MUST-NOT list must name all three fields, not just Merged.
-  rf="$(awk '/^## Red Flags/{f=1} f' "$SE_FILE")"
-  for field in Merged Tests Status; do
-    echo "$rf" | grep -qE "Accept a track's \`${field}\` field" || {
-      echo "FAIL: Red Flags list has no MUST-NOT entry for the \`${field}\` field"; se_fail=1; }
-  done
+  # The step must say what the handover is worth, so that no field is read as a result.
+  echo "$verify" | grep -qi "not proof" || {
+    echo "FAIL: section 6 step 2 no longer says the handover is the builder's account, not proof"; se_fail=1; }
+  # A builder that returned nothing must not be folded into a finished wave.
+  grep -q "No handover" "$SE_FILE" && grep -qi "track is not done" "$SE_FILE" || {
+    echo "FAIL: a track with no handover is no longer treated as not done"; se_fail=1; }
 
   if [ "$se_fail" -eq 0 ]; then
-    echo "PASS: Merged, Tests and Status each carry a mechanical check in 6.2 and a Red Flags entry"
+    echo "PASS: Merged, Tests and Status each carry a mechanical check in 6.2, and a missing handover is not a finished track"
   else
     fail=1
   fi

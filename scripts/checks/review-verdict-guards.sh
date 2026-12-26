@@ -45,7 +45,7 @@ async function rejects(name, args, pattern) {
 }
 function check(name, ok) { if (!ok) failed = 1; console.log(`${ok ? 'PASS' : 'FAIL'}: ${name}`); }
 
-const L = (...lenses) => lenses.map((lens) => ({ lens, inputs: {} }));
+const L = (...lenses) => lenses.map((lens) => ({ lens, inputs: lens === 'code-review-gate' ? { diffBase: 'sha0' } : {} }));
 const gate = L('code-review-gate');
 const G = 'code-review-gate', S = 'security-auditor';
 const r2 = { round: 2, previousSha: 'sha1' };
@@ -99,10 +99,13 @@ await rejects('a re-check without previousSha', { round: 2, roster: gate }, /pre
 const prompt = (out, lens) => out.calls.find((c) => c.opts.agentType === lens).prompt;
 check('qa is always report-only', prompt(ui, 'qa').includes('report_only: true'));
 check('every reviewer gets the frozen commit', [...high.calls, ...ui.calls].every((c) => c.prompt.includes('sha2')));
-const mixed = await run({ ...r2, roster: [{ lens: G }, { lens: S, scope: 'full' }], routing: { [G]: { effort: 'high' } } }, { [G]: result(), [S]: result() });
+const mixed = await run({ ...r2, roster: [{ lens: G }, { lens: S, scope: 'full', inputs: { threatModelPath: ['04-01-PLAN.md', '04-02-PLAN.md'] } }], routing: { [G]: { effort: 'high' } } }, { [G]: result(), [S]: result() });
 check('a re-check is limited to the fixes', prompt(mixed, G).includes('sha1..sha2') && prompt(mixed, G).includes('PHASE/reviews/round-1/'));
 check('a full review in round 2 covers the whole phase', prompt(mixed, S).includes('the whole phase') && !prompt(mixed, S).includes('sha1..sha2'));
 check('routing reaches only its own lens', mixed.calls[0].opts.effort === 'high' && !('effort' in mixed.calls[1].opts));
+check('the security reviewer gets every plan', prompt(mixed, S).includes('04-01-PLAN.md') && prompt(mixed, S).includes('04-02-PLAN.md'));
+check('round 1 records the phase base, a re-check only the fixes', high.diffBase === 'sha0' && mixed.diffBase === 'sha1' && prompt(mixed, G).includes('diff base: sha1'));
+await rejects('a code review with no diff base', { round: 1, roster: [{ lens: G }] }, /diffBase/);
 process.exit(failed);
 JS
 

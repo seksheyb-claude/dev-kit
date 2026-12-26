@@ -78,8 +78,9 @@
  *                                  as the coverage-gap identifier, and returned per phase.
  *   phase.phaseDir         string  REQUIRED. That phase's directory. The auditor's
  *                                  SECURITY.md is written under it — see NO WORKTREE below.
- *   phase.threatModelPath  string  REQUIRED. Path to the file holding THAT PHASE's declared
- *                                  threat model (the plan's `<threat_model>` register).
+ *   phase.threatModelPath  string or string[]  REQUIRED. Every plan file of THAT PHASE; each
+ *                                  holds its own `<threat_model>` register, and one auditor
+ *                                  verifies them all.
  *                                  Missing on any entry throws: an auditor dispatched
  *                                  without its phase's threat model falls back to a generic
  *                                  repo-wide scan, which is precisely the scoping this
@@ -258,6 +259,12 @@ if (rawPhases.length < 2) {
   );
 }
 
+// A path, or a list of paths. Returns null for anything else, including an empty list.
+const pathList = (value) => {
+  const list = Array.isArray(value) ? value : [value];
+  return list.length > 0 && list.every((p) => typeof p === "string" && p.trim() !== "") ? list : null;
+};
+
 // A phase missing its threat model is NOT droppable and NOT dispatchable. Dropping it would
 // silently shrink the gate's coverage; dispatching it would hand the auditor no register,
 // which its own contract turns into a generic repo-wide fallback scan — the exact opposite
@@ -266,7 +273,7 @@ const malformed = rawPhases
   .map((p, i) => {
     if (!p || !p.phaseId) return `phases[${i}]: missing phaseId`;
     if (!p.phaseDir) return `phases[${i}] (${p.phaseId}): missing phaseDir`;
-    if (!p.threatModelPath) return `phases[${i}] (${p.phaseId}): missing threatModelPath`;
+    if (!pathList(p.threatModelPath)) return `phases[${i}] (${p.phaseId}): missing threatModelPath`;
     return null;
   })
   .filter(Boolean);
@@ -296,7 +303,8 @@ function buildPrompt(p) {
     `- milestone: ${milestone}`,
     `- phaseId: ${p.phaseId}`,
     `- phase directory: ${p.phaseDir}`,
-    `- threat model (THIS PHASE's declared register): ${p.threatModelPath}`,
+    "- threat model (THIS PHASE's declared registers, one per plan):",
+    ...pathList(p.threatModelPath).map((path) => `  - ${path}`),
     `- SECURITY.md to write (overrides your derived default): ${securityMdFor(p)}`,
   ];
   if (Array.isArray(p.context) && p.context.length > 0) {
@@ -306,7 +314,7 @@ function buildPrompt(p) {
     "",
     // The whole point of the fan-out, stated to the agent so it cannot drift into a
     // change-scoped audit and quietly leave the phase's own register unverified.
-    `Scope: audit against the threat model that phase ${p.phaseId} DECLARED — not against the current change, not against the milestone as a whole, and not against another phase's register. Verify every threat in ${p.threatModelPath} by its declared disposition.`,
+    `Scope: audit against the threat model that phase ${p.phaseId} DECLARED — not against the current change, not against the milestone as a whole, and not against another phase's register. Verify every threat in every file listed above by its declared disposition.`,
     "",
     "Follow your own Procedure, report format and structured returns exactly, at full depth. " +
       "Keep OPEN and COULD_NOT_VERIFY strictly separate: a threat you could not actually verify is neither closed nor open — record it with its blocking reason. " +
@@ -359,7 +367,7 @@ raw.forEach((result, i) => {
   });
   log(
     `COVERAGE GAP: phase ${p.phaseId} was NOT audited — the security-auditor returned nothing (agent failed, was skipped, or its output failed schema validation). ` +
-      `No threat in ${p.threatModelPath} has been verified, and ${securityMdFor(p)} may be absent or partial. ` +
+      `No threat in ${pathList(p.threatModelPath).join(", ")} has been verified, and ${securityMdFor(p)} may be absent or partial. ` +
       "The gate CANNOT PASS while a phase is unaudited: this phase's threats are neither closed nor open, they are unknown. " +
       `Re-run the audit for ${p.phaseId} BEFORE merging the register, and before running cso — cso diffs against the whole register and a missing phase makes that diff wrong too.`,
   );

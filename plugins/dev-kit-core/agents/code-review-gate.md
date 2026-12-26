@@ -27,7 +27,7 @@ output: unused exports, duplicates, cycles) as established fact and build on it.
 | Reviews | a file list, a phase's diff, or a branch about to land | one round of the phase review |
 | Default engine | `claude` | `codex`, because an independent model is stronger evidence |
 | Output | `{phase_dir}/reviews/REVIEW.md` and `findings.json` beside it | `{phase_dir}/reviews/round-<round>/findings.md` and `findings.json`; create the directory |
-| Inputs | `files`, or `diff_base`; `depth` | `branch` (a git ref, so the caller must supply it), frozen SHA, `diff_base` (default `main`), phase risk, prior rounds |
+| Inputs | `files`, or `diff_base`; `depth` | `branch` (a git ref, so the caller must supply it), frozen SHA, `diff_base`, phase risk, prior rounds |
 
 **Depth.** `quick`: scan for risky patterns without reading whole files. `standard` (single-mode
 default): read each changed file in context. `deep`: also trace callers, contracts and error paths
@@ -165,6 +165,7 @@ in the summary.
 |---|---|
 | `mode`, `path`, `engine` | `single` or `round`; this file's path; the engine that ran |
 | `reviewed_sha` | the full commit SHA this review covers; the ship step compares later commits with it |
+| `diff_base` | the full commit SHA the reviewed diff starts from |
 | `complete` | `false` if you could not review part of the scope; name that part in the review |
 | `content_reverified` | per `<engine_selection>`; every file includes `content_reverified`, `false` whenever `engine != claude` |
 | `counts` | `P0` to `P4`, `introduced` only |

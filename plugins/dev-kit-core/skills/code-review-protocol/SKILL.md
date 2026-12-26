@@ -25,6 +25,10 @@ whatever the line says. Never lower it. If fixes raise the risk in a later round
 Commit the work and pin that commit. Every reviewer in the round reads the same one; otherwise one
 defect at two line numbers looks like two, and a fixed one looks open.
 
+`diffBase` is the previous phase's last `reviewed_sha`, or the milestone's base (its merge base with the
+default branch) for the first phase. Fixes made after the previous phase's last review are then part of
+this one.
+
 ### 2. Review
 
 | Reviewer | Round 1 |
@@ -48,9 +52,9 @@ Workflow({
     frozenSha: "<commit>", phaseDir: "PHASE/", round: 1,
     risk: "normal", shippedUi: false,
     roster: [
-      { lens: "code-review-gate", inputs: { branch: "<branch>", diffBase: "<base ref>", priorRoundsGlob: "PHASE/reviews/round-*/findings.json" } }
+      { lens: "code-review-gate", inputs: { branch: "<branch>", diffBase: "<full sha>", priorRoundsGlob: "PHASE/reviews/round-*/findings.json" } }
       // { lens: "ui-auditor", inputs: { uiSpecPath } }, { lens: "qa", inputs: { appUrl } },
-      // { lens: "security-auditor", inputs: { threatModelPath } }
+      // { lens: "security-auditor", inputs: { threatModelPath: ["PHASE/<NN>-*-PLAN.md", ...] } }   // every plan of the phase
     ]
   }
 })
@@ -76,7 +80,10 @@ Do this yourself, without agents, before anything is fixed:
 
 Write the merged P0–P2 set into `PHASE/reviews/round-<n>/findings.json`, creating it if
 `code-review-gate` did not run. Put every entry in `blockers` with its `class`, `severity`,
-`lead_file` and `files`, because the fix pass reads only `blockers`.
+`lead_file` and `files`, because the fix pass reads only `blockers`, and make `counts` match. The ship
+step adds up what the records cover, so each needs `reviewed_sha` (the frozen commit), `diff_base` (the
+workflow's `diffBase`) and `complete`. In a file you create, `complete` is `true` only if every reviewer
+in the round finished. Commit the record.
 
 ### 4. Act on `nextStep`
 

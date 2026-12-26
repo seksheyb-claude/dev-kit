@@ -28,7 +28,7 @@ Workflow({
   args: {
     milestone: "<M>",              // required
     phases: [                      // required, 2 or more
-      { phaseId, phaseDir, threatModelPath }, // one entry per phase the milestone shipped
+      { phaseId, phaseDir, threatModelPath: [...] }, // one entry per phase the milestone shipped; threatModelPath is every PHASE/<NN>-*-PLAN.md
     ],
   },
 })

@@ -13,9 +13,11 @@
  *   round        integer  REQUIRED, 1..3. The first review is round 1.
  *   roster       array    REQUIRED, 1+ entries of { lens, inputs?, scope? }.
  *     lens                "code-review-gate" | "ui-auditor" | "qa" | "security-auditor"
- *     inputs              code-review-gate { branch, diffBase, priorRoundsGlob }
+ *     inputs              code-review-gate { branch, diffBase, priorRoundsGlob }  diffBase is a
+ *                                          commit SHA; a re-check gets previousSha in its place
  *                         qa               { appUrl }
- *                         security-auditor { threatModelPath }
+ *                         security-auditor { threatModelPath }  every plan file of the phase, as an
+ *                                          array; a plain string is accepted for one plan
  *                         ui-auditor       { uiSpecPath }
  *     scope               "full" | "recheck". Default: full in round 1, recheck afterwards. Use
  *                         "full" after round 1 for a lens in the previous `fullReviewLenses`.
@@ -175,15 +177,21 @@ if (round === 1) {
   }
 }
 
+// Where a reviewer's diff starts. The record keeps it, and the ship step adds the records up.
+const baseOf = (entry) => (entry.scope === "recheck" ? previousSha : entry.inputs.diffBase);
+const gateEntry = roster.find((entry) => entry.lens === "code-review-gate");
+const diffBase = (gateEntry ? baseOf(gateEntry) : previousSha) ?? null;
+if (gateEntry && !diffBase) fail("code-review-gate needs `inputs.diffBase` — the commit its diff starts from.");
+
 const PROMPT_INPUTS = {
   "code-review-gate": (i) => [
     `- round: ${round}`,
     ...(i.branch ? [`- branch: ${i.branch}`] : []),
-    ...(i.diffBase ? [`- diff base: ${i.diffBase}`] : []),
+    `- diff base: ${diffBase}`,
     ...(i.priorRoundsGlob ? [`- prior rounds: ${i.priorRoundsGlob}`] : []),
   ],
   qa: (i) => [...(i.appUrl ? [`- app URL: ${i.appUrl}`] : []), "- report_only: true"],
-  "security-auditor": (i) => (i.threatModelPath ? [`- threat model: ${i.threatModelPath}`] : []),
+  "security-auditor": (i) => (i.threatModelPath?.length ? [`- threat model, one register per plan: ${[].concat(i.threatModelPath).join(", ")}`] : []),
   "ui-auditor": (i) => (i.uiSpecPath ? [`- UI spec: ${i.uiSpecPath}`] : []),
 };
 
@@ -298,6 +306,8 @@ log(
 return {
   round,
   frozenSha,
+  // Goes into findings.json as `diff_base`, beside `reviewed_sha`.
+  diffBase,
   risk,
   // Each returned reviewer's own report, unmerged.
   lenses,

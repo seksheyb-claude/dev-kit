@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Fully automated ship workflow — merge base, run tests with failure triage, check that the diff was reviewed and verified, bump version, write the CHANGELOG, split bisectable commits, push, and create/update the PR. Non-interactive by default; the user says /ship and the next thing they see is the PR URL. Use when asked to "ship", "ship it", "create a PR", or "prepare this branch for merge".
+description: Fully automated ship workflow — merge base, run tests with failure triage, check that the diff was reviewed, verified and gated, bump version, write the CHANGELOG, split bisectable commits, push, and create/update the PR. Non-interactive by default; the user says /ship and the next thing they see is the PR URL. Use when asked to "ship", "ship it", "create a PR", or "prepare this branch for merge".
 ---
 
 # /ship — Fully Automated Ship Workflow
@@ -11,11 +11,11 @@ This is a **non-interactive, fully automated** workflow. Do NOT ask for confirma
 - On the base branch (abort)
 - Merge conflicts that can't be auto-resolved
 - In-branch test failures (pre-existing failures are triaged, not auto-blocking)
-- Open P0/P1 review findings, or a verification record that is not `passed`
+- Open P0/P1 review findings, or a verification or final gate record that does not hold
 - MINOR or MAJOR version bump needed (ask)
 
 **Never stop for:**
-- Uncommitted changes (always include them)
+- Uncommitted changes (always include them), unless Step 4 finds that they came after the final gate
 - MICRO/PATCH version bump choice (auto-pick)
 - CHANGELOG content (auto-generate from diff)
 - Commit message approval (auto-commit)
@@ -65,27 +65,31 @@ Run the full suite. **If any test fails, do NOT immediately stop — triage owne
 
 If the diff touches prompt/LLM files and the project has an eval suite, run the affected evals too — a failing eval blocks the same way a failing test does.
 
-## Step 4: Check the review and verification records
+## Step 4: Check the review, final gate and verification records
 
 Ship does not review or audit by itself. It checks that both happened for the commits it is about to push.
 
-**Review.** Find the newest review record: `findings.json` under a phase's `reviews/` folder on this branch, or in single mode the `REVIEW.md` beside it. The commit it covers is the one it names, or, if it names none, the commit that added the record. Then list what landed after that commit, leaving out the base branch's own commits:
+Run `review-coverage.mjs <base>` (a bare command). It prints JSON; its header explains each field.
 
-```bash
-git log <reviewed>..HEAD --not origin/<base> --stat
-```
+**Review.** The records must cover every commit from the merge base to `HEAD`. Changes to `.dk-state`, `docs/`, `wiki/`, the version and the changelog need no review.
 
-Changes to docs, the version or the changelog need no review. Code from anywhere else does, including Step 2 conflict resolutions and Step 3 fixes.
-
-- **Everything covered** → go on. The PR body names the record and the commit.
-- **Some code not covered** → run `code-review-gate` once, in single mode, with `diff_base` set to the reviewed commit.
-- **No record, or its commit cannot be established** → run it once with `diff_base` set to the merge base with `<base>`. This is the normal case outside the pipeline.
+- **`uncovered` and `uncommitted` are empty** → go on. The PR body names `records`.
+- **Otherwise** → run `code-review-gate` once, in single mode, with `diff_base` set to `reviewBase` and, on a milestone branch, `phase_dir` set to the last phase's folder, so that the next run finds its record. Tell it which commits and files are not covered, and to review those and the code they touch. Outside the pipeline there are no records, so this reviews the whole branch.
 
 Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 
-An open P0 or P1, in the record or from this run, is a **STOP**: show it and ask. So is a reviewer that failed or did not finish; never count that as clean. List P2 and below in the PR body.
+An open P0 or P1, in `openFindings` or from this run, is a **STOP**: show it and ask. So is a reviewer that failed or did not finish; never count that as clean. List P2 and below in the PR body.
 
-**Verification.** For each phase on this branch, read the status in its `VERIFICATION.md`. `passed`, or `human_needed` with every item confirmed, → go on. `gaps_found` or unconfirmed items → **STOP** and ask: finish now, defer explicitly in the PR body, or drop. With no such file, the PR body says the work was not verified against a plan.
+**Final gate.** Act on `finalGate.status`:
+
+- `passed` → go on. The PR body names the record and any `waivers`.
+- `none` → go on. This branch does not use the pipeline.
+- `BLOCKER`, `missing` or `invalid` → **STOP**. Show the open threats and the checks that did not run, or the reason.
+- `stale` → **STOP**. Code changed after the gate: list `changed` and `uncommitted`, commit what is not committed, and say that `/dk:final:gate` must run on the new head.
+
+If the command is missing, run it as `<dev-kit-core>/scripts/review-coverage.mjs`; do not judge coverage by eye.
+
+**Verification.** For each phase on this branch, read the status in its `VERIFICATION.md`. `passed`, or `human_needed` with `result: passed` on every `human_verification` item, → go on. `gaps_found`, or an item with any other result or none → **STOP** and ask: finish now, defer explicitly in the PR body, or drop. With no such file, the PR body says the work was not verified against a plan.
 
 ## Step 5: Version bump (auto-decide)
 
@@ -121,7 +125,7 @@ If the repo keeps a `docs/global/requirements/TODOS.md`, cross-reference it agai
 4. **Each commit must be independently valid** — no broken imports, no references to code that doesn't exist yet.
 5. Messages: `<type>: <summary>` (feat/fix/chore/refactor/docs/test) plus a brief body. The final version-bump commit carries the version tag.
 
-If the branch contains WIP checkpoint commits, squash them into their logical commits first — but NEVER `git reset --soft` past non-WIP commits (that destroys landed work); only reset-soft when the branch is verified to be all-WIP.
+If Step 4 found review records, leave the existing commits as they are, because the records name them. Otherwise, if the branch contains WIP checkpoint commits, squash them into their logical commits first — but NEVER `git reset --soft` past non-WIP commits (that destroys landed work); only reset-soft when the branch is verified to be all-WIP.
 
 ## Step 9: Verification Gate
 
@@ -155,7 +159,8 @@ Check for an existing open PR/MR (`gh pr view` / `glab mr view`). If one exists,
  and check every commit is represented — the version-bump commit excepted>
 
 ## Review
-<Review: covered by <record> at <commit> | run by ship over <range> | stopped — from Step 4>
+<Review: covered by <records> | run by ship over <range> — from Step 4>
+<Final gate: passed at <sha>, with each waiver, who gave it and when | not used>
 <open findings by severity, or "No open findings.">
 
 ## Verification

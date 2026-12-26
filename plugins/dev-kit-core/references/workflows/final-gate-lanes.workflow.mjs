@@ -62,7 +62,7 @@
  *                                  same one the security child fans out over. Each entry:
  *   phase.phaseId           string  REQUIRED. Phase id, e.g. "03-auth".
  *   phase.phaseDir          string  REQUIRED. That phase's directory.
- *   phase.threatModelPath   string  REQUIRED. Path to that phase's declared threat model.
+ *   phase.threatModelPath   string or string[]  REQUIRED. Every plan file of that phase.
  *                                  Held here (not only inside `securityGateArgs`) so the
  *                                  2-or-more rule and the malformed-entry check are EAGER —
  *                                  they throw before any dispatch instead of surfacing from
@@ -642,6 +642,12 @@ const PENTEST_SCHEMA = {
 // that runs against a half-specified contract is worse than one that refuses to run: it comes
 // back looking complete for lanes that were never dispatched.
 // ─────────────────────────────────────────────────────────────────────────────────────────
+// A path, or a list of paths. Returns null for anything else, including an empty list.
+const pathList = (value) => {
+  const list = Array.isArray(value) ? value : [value];
+  return list.length > 0 && list.every((p) => typeof p === "string" && p.trim() !== "") ? list : null;
+};
+
 const {
   milestone,
   phases: rawPhases,
@@ -685,7 +691,7 @@ rawPhases.forEach((p, i) => {
   if (!p.phaseDir) {
     throw new Error(`final-gate-lanes: phase "${p.phaseId}" is missing \`phaseDir\`.`);
   }
-  if (!p.threatModelPath) {
+  if (!pathList(p.threatModelPath)) {
     throw new Error(
       `final-gate-lanes: phase "${p.phaseId}" is missing \`threatModelPath\`. An auditor dispatched without its phase's declared threat model falls back to a generic repo-wide scan — exactly the scoping the per-phase fan-out exists to prevent — and it comes back looking like a clean audit.`,
     );
@@ -711,6 +717,17 @@ const phaseIdMismatch = rawPhases.findIndex(
 if (phaseIdMismatch !== -1) {
   throw new Error(
     `final-gate-lanes: \`securityGateArgs.phases[${phaseIdMismatch}].phaseId\` does not match \`phases[${phaseIdMismatch}].phaseId\` ("${rawPhases[phaseIdMismatch].phaseId}"). Same milestone, same phase ids, same order — otherwise the returned register cannot be attributed to the phases this script names in its coverage gaps.`,
+  );
+}
+
+const threatModelMismatch = rawPhases.find((p, i) => {
+  const child = pathList(securityGateArgs.phases[i].threatModelPath) ?? [];
+  const own = pathList(p.threatModelPath);
+  return own.length !== child.length || own.some((path) => !child.includes(path));
+});
+if (threatModelMismatch) {
+  throw new Error(
+    `final-gate-lanes: \`securityGateArgs\` lists other threat models for phase "${threatModelMismatch.phaseId}" than \`phases\` does. A plan left out of the child's list is never audited.`,
   );
 }
 
@@ -959,7 +976,7 @@ if (!security) {
   });
   log(
     `COVERAGE GAP: the security half did NOT run — the child workflow at ${securityGateScriptPath} returned nothing. ` +
-      `NOT audited: ${rawPhases.map((p) => `${p.phaseId} (${p.threatModelPath})`).join(", ")}. ` +
+      `NOT audited: ${rawPhases.map((p) => `${p.phaseId} (${pathList(p.threatModelPath).join(", ")})`).join(", ")}. ` +
       "There is no threat register for this milestone, so the gate CANNOT PASS and cso has nothing to diff against — its --diff pass must not be run on an empty register. Re-run the security half before doing anything else. A dead run resumes via resumeFromRunId.",
   );
 } else {
@@ -1177,6 +1194,20 @@ log(
     "Merging these into one verdict is the caller's next action, and so is the tail: the cso skill in --diff mode over this milestone's changes — ONLY once every audit is back and NEVER beside them — and then, only once cso has finished, dependency-manager (escalating license questions to license-engineer). Say which gates passed and name every lane that did not run.",
 );
 
+// What stops the gate, in the shape of the final-gate.json record. Counted, not judged: cso and the
+// caller's own triage can still add to it.
+const blocking = {
+  open_threats: (security?.openThreats || []).map((t) => `${t.phaseId} ${t.id}: ${t.title}`),
+  not_run: [
+    ...deadLanes.map((l) => `${l.lane}: ${l.reason}`),
+    ...skippedLanes.map((l) => `${l.lane}: ${l.reason}`),
+    ...(security?.unauditedPhases || []).map((p) => `security-auditor ${p.phaseId}: not audited`),
+    ...(security?.couldNotVerify || []).map((t) => `${t.phaseId} ${t.id}: could not verify — ${t.reason}`),
+    ...(security && SECURITY_GATE_RETURN_KEYS.some((key) => !(key in security)) ? ["security-gate: incomplete result"] : []),
+  ],
+};
+log(`Blocking so far: ${blocking.open_threats.length} open threat(s), ${blocking.not_run.length} check(s) that did not run.`);
+
 // The caller's worklist. Each lane is returned verbatim under its own key, and the three
 // failure states stay in three separately named lists: a lane that DIED is never merged with
 // a lane that was SKIPPED for a missing precondition, and neither is merged with a lane that
@@ -1210,4 +1241,6 @@ return {
   // Returned, and explicitly reported checks it could NOT determine. Distinct from both lists
   // above and from a clean lane: an unattempted check is unknown, not a pass.
   indeterminateLanes,
+  // Goes into docs/milestones/<M>/reports/final-gate.json. Either list non-empty means BLOCKER.
+  blocking,
 };

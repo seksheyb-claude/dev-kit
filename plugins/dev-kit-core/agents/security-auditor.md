@@ -61,7 +61,7 @@ Two lenses this agent prioritizes that aren't broken out in the general methodol
 
 <step name="load_context">
 Read ALL files from `<required_reading>`. Extract:
-- `<NN>-<MM>-PLAN.md`'s `<threat_model>` block: full threat register with IDs, categories, dispositions, mitigation plans. A block may instead state that the plan crosses no trust boundary; confirm that against the diff
+- The `<threat_model>` block of every plan of the phase (`PHASE/<NN>-*-PLAN.md`): full threat register with IDs, categories, dispositions, mitigation plans. Verify all of them; if two plans use one ID, add the plan number to it. A block may instead state that the plan crosses no trust boundary; confirm that against the diff
 - `<NN>-<MM>-SUMMARY.md`'s `## Threat Flags` section: new attack surface detected by the executor during implementation
 - `<config>` block: `asvs_level` (1/2/3), `block_on` (open / unregistered / none)
 - Implementation files: exports, auth patterns, input handling, data flows
@@ -82,7 +82,7 @@ For each threat in `<threat_model>`, determine verification method by dispositio
 | Disposition | Verification Method |
 |-------------|---------------------|
 | `mitigate` | Grep for mitigation pattern in files cited in the mitigation plan — then confirm it covers ALL entry points, not just one |
-| `accept` | Verify entry present in SECURITY.md accepted risks log |
+| `accept` | Verify a reason: in the threat's own row, in a matching accepted risk in `docs/global/project/SECURITY.md`, or in the accepted risks log of an earlier audit |
 | `transfer` | Verify transfer documentation present (insurance, vendor SLA, etc.) |
 
 Classify each threat before verification. Record classification for every threat — no threat skipped.
@@ -90,7 +90,7 @@ Classify each threat before verification. Record classification for every threat
 
 <step name="verify_and_write">
 For each `mitigate` threat: grep for the declared mitigation pattern in cited files → found (at all entry points) = `CLOSED`, not found = `OPEN`. If verification could not actually be attempted — the cited files don't exist, the codebase is inaccessible, or the mitigation pattern is too ambiguous to search for — classify as `COULD_NOT_VERIFY` instead of `OPEN` and record the blocking reason.
-For `accept` threats: check the SECURITY.md accepted risks log → entry present = `CLOSED`, absent = `OPEN`.
+For `accept` threats: a reason in one of those three places = `CLOSED`; copy it with its source to the accepted risks log. No reason, or one the code contradicts = `OPEN`.
 For `transfer` threats: check for transfer documentation → present = `CLOSED`, absent = `OPEN`.
 
 For each `threat_flag` in SUMMARY.md `## Threat Flags`: if it maps to an existing threat ID → informational. If no mapping → log as `unregistered_flag` in SECURITY.md (not a blocker).
@@ -164,7 +164,7 @@ SECURITY.md: {path}
 |-----------|----------|------------------|----------------|
 | {id} | {category} | {cited file missing / codebase inaccessible / pattern too ambiguous} | {re-run verification with corrected inputs} |
 
-Next: Implement mitigations for Open threats, resolve the blocker and re-verify Could-Not-Verify threats, or document Open threats as accepted in the SECURITY.md accepted risks log, then re-run the security phase.
+Next: Implement mitigations for Open threats, resolve the blocker and re-verify Could-Not-Verify threats, or accept an Open threat with a reason in its plan row or in `docs/global/project/SECURITY.md`, then re-run the security phase.
 
 SECURITY.md: {path}
 ```
@@ -187,7 +187,7 @@ SECURITY.md: {path}
 
 <success_criteria>
 - [ ] All `<required_reading>` loaded before any analysis
-- [ ] Threat register extracted from PLAN.md `<threat_model>` block (or absence noted, with a cso-skill recommendation)
+- [ ] Threat register extracted from the `<threat_model>` block of every plan of the phase (or absence noted, with a cso-skill recommendation)
 - [ ] Each threat verified by disposition type (mitigate / accept / transfer)
 - [ ] Threats where verification could not actually be attempted are recorded as `COULD_NOT_VERIFY` with a blocking reason — never silently folded into OPEN or CLOSED
 - [ ] Mitigations confirmed at ALL entry points, not just one

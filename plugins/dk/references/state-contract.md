@@ -1,8 +1,8 @@
 # The `dk` state contract
 
 Read by `/dk:run` (the only writer) and `/dk:status` (read-only). No other command may touch these
-files — guard 2 of `scripts/checks/pipeline-command-guards.sh` enforces it, which is what keeps all
-65 step commands runnable cold, standalone and out of order.
+files — guard 2 of `scripts/checks/pipeline-command-guards.sh` enforces it, which is what keeps
+every step command runnable cold, standalone and out of order.
 
 Modelled on ADD-SDD's `.gwd-state` contract (`~/ADD-SDD-Initiator/project-bootstrap/
 CLAUDE.md.template:110-145`).
@@ -31,8 +31,8 @@ stage: <0-15>            # last completed stage
 mode: manual|auto|sleep
 milestone: <id or ->
 phase: <NN or ->         # set on entering stage 5, cleared at stage 12
-round: <n or ->          # stage 10's review loop; the cap is 6 and a 7th must never open
-verdict: <last command's verdict or ->
+round: <n or ->          # stage 10's review loop; the cap is 3 and a 4th must never open
+verdict: <verdict of the last command that ran, or ->
 next: "<one-line imperative for the next step; may name a journal file to read>"
 # optional flags, omit when default:
 # graphify: off
@@ -43,8 +43,12 @@ next: "<one-line imperative for the next step; may name a journal file to read>"
 key — that is what the journal is for. A `.dk-state` that grows past 15 lines has become a journal
 and stopped doing its job.
 
+A skipped step, such as the plan gate on a `small` phase, goes to the journal with its reason and
+leaves `verdict` alone, because later `on:` conditions read it. It is finished, not a missing gate
+result.
+
 `round` is a structured key rather than prose inside `next:` because stage 10's cap is a hard rule —
-"never open a 7th round" — and a limit you must not exceed should not depend on parsing a sentence.
+"never open a 4th round" — and a limit you must not exceed should not depend on parsing a sentence.
 
 **The two flags are kill switches for the hook layer** (`../hooks/`), which is their only consumer.
 `graphify: off` silences the graph hint and the post-merge refresh nudge; `wiki: off` silences the
@@ -58,7 +62,7 @@ One line stating the next action. When history is needed to act on it, **name th
 rather than inlining the history:
 
 ```
-next: "review round 3 of 6 on branch feat/checkout — see journal/03-checkout.md §round-2"
+next: "review round 2 of 3 on branch feat/checkout — see journal/03-checkout.md §round-1"
 ```
 
 On resume, `/dk:run` reads `next:` and acts on it. It does **not** re-derive position by walking

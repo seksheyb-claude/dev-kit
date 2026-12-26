@@ -9,7 +9,7 @@
 ## Core Concepts
 
 ### Why Evals Exist
-AI systems are non-deterministic. Input X does not reliably produce output Y across runs, users, or edge cases. Evals are the continuous process of assessing whether your system's behavior meets expectations under real-world conditions — unit tests and integration tests alone are insufficient.
+AI output varies across runs, users and edge cases, so unit and integration tests are not enough.
 
 ### Model vs. Product Evaluation
 - **Model evals** (MMLU, HumanEval, GSM8K) — measure general capability in standardized conditions. Use as initial filter only.
@@ -91,25 +91,28 @@ Without rubrics, LLM judges produce noise rather than signal.
 
 ## Eval Tooling Guide
 
-| Tool | Type | Best For | Key Strength |
-|------|------|----------|-------------|
-| **RAGAS** | Python library | RAG evaluation | Purpose-built metrics: faithfulness, answer relevance, context precision/recall |
-| **Langfuse** | Platform (open-source, self-hostable) | All system types | Strong tracing, prompt management, good for teams wanting infrastructure control |
-| **LangSmith** | Platform (commercial) | LangChain/LangGraph ecosystems | Tightest integration with LangChain; best if already in that ecosystem |
-| **Arize Phoenix** | Platform (open-source + hosted) | RAG + multi-agent tracing | Strong RAG eval + trace visualization; open-source with hosted option |
-| **Braintrust** | Platform (commercial) | Model-agnostic evaluation | Dataset and experiment management; good for comparing across frameworks |
-| **Promptfoo** | CLI tool (open-source) | Prompt testing, CI/CD | CLI-first, excellent for CI/CD prompt regression testing |
+| Tool | Type | Best For |
+|------|------|----------|
+| **RAGAS** | Python library | RAG metrics: faithfulness, answer relevance, context precision/recall |
+| **DeepEval** | Python library | Assertion-style LLM tests in pytest |
+| **Langfuse** | Platform (open source, self-hostable; owned by ClickHouse since 2026) | Tracing, prompt management, evals |
+| **LangSmith** | Platform (commercial) | LangChain and LangGraph projects |
+| **Arize Phoenix** | Platform (self-hostable and hosted) | Tracing and eval for RAG and agents |
+| **Braintrust** | Platform (commercial) | Datasets and experiment comparison |
+| **Promptfoo** | CLI (open source; acquired by OpenAI in 2026) | Prompt regression and red-teaming in CI |
+
+OpenAI's own Evals product shut down on 30 November 2026.
 
 ### Tool Selection by System Type
 
 | System Type | Recommended Tooling |
 |-------------|---------------------|
 | RAG / Knowledge Q&A | RAGAS + Arize Phoenix or Braintrust |
-| Multi-agent systems | Langfuse + Arize Phoenix |
-| Conversational / single-model | Promptfoo + Braintrust |
+| Multi-agent systems | Langfuse or Arize Phoenix |
+| Conversational / single-model | Promptfoo |
 | Structured extraction | Promptfoo + code-based validators |
-| LangChain/LangGraph projects | LangSmith (native integration) |
-| Production monitoring (all types) | Langfuse, Arize Phoenix, or LangSmith |
+| LangChain/LangGraph projects | LangSmith |
+| Production monitoring | Langfuse, Arize Phoenix or LangSmith |
 
 ---
 

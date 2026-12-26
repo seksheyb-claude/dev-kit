@@ -73,7 +73,7 @@ is a rewrite.
 Command: `/dk:roadmap:build <M>`. Four project-researchers fan out across stack,
 features, architecture, and pitfalls, then a synthesis barrier, then the roadmapper.
 
-Out: `docs/milestones/<M>/ROADMAP.md`, the milestone split into phases.
+Out: `docs/milestones/<M>/ROADMAP.md`, the milestone split into phases, each with a risk level.
 
 Business value: turns a single large goal into a sequence of shippable phases, each small
 enough to plan, gate, and verify independently. That phase is the unit the rest of the
@@ -91,12 +91,27 @@ this milestone ships looks like it came from the same product.
 
 ## Part B — the per-phase loop (repeats once per phase)
 
+The work each phase gets follows its risk. The roadmapper writes `**Risk:** small`, `normal` or
+`high` with a reason in each phase entry, and you can change it. `high` covers authentication,
+payments, data migration, secrets, new architecture, and anything hard to undo; `small` is a few
+files with no sensitive path; the rest is `normal`.
+
+| | `small` | `normal` | `high` |
+|---|---|---|---|
+| Discovery | skipped | one mapper, one researcher | full set, both waves |
+| Plan checks | none | the plan gate | the plan gate and the engineering lens |
+| Review | one review | one review, one re-check | review plus security, up to 3 rounds |
+
+A diff that touches a critical sensitive path is reviewed as `high` whatever the line says. The
+scope, architecture and final gates block at every level.
+
 ### Discover
 Commands: `/dk:discover:graph-update` *(conditional, from phase 2 onward)*,
-`/dk:discover:map`, `/dk:discover:research`.
+`/dk:discover:map` *(not on `small`)*, `/dk:discover:research` *(on `high`, or when the first wave
+found an open decision that needs it)*.
 
 In: the phase's slice of the roadmap. Out: `docs/milestones/<M>/phases/<NN>-<slug>/CONTEXT.md`,
-`DISCOVERY.md`, `RESEARCH.md`, `PATTERNS.md` — what the codebase looks like where this
+`RESEARCH.md` and, on a `high` phase, `PATTERNS.md` — what the codebase looks like where this
 phase lands, what's assumed, and what's already been solved elsewhere.
 
 Business value: a plan written against a codebase nobody actually looked at re-discovers
@@ -114,17 +129,16 @@ Business value: an AI feature without an eval contract, or a UI phase without a 
 built once and re-argued about forever afterward. This stage front-loads that argument.
 
 ### Plan
-Commands: `/dk:plan:write`, `/dk:plan:review`, **the plan gate** — `/dk:plan:gate`
-(**blocking**).
+Commands: `/dk:plan:write`, `/dk:plan:review` *(on `high`, or when you name a lens)*, **the plan
+gate** — `/dk:plan:gate` *(not on `small`; **blocking** when it runs)*.
 
-Out: `PHASE/<NN>-<MM>-PLAN.md` — the one canonical plan path — reviewed against four lenses
-(engineering, design, devex, goal-backward) and passed through the deterministic complexity
-scorer before Wave 1 is allowed to start.
+Out: `PHASE/<NN>-<MM>-PLAN.md` — the one canonical plan path. The gate runs an independent plan
+review, the deterministic complexity scorer, and a spec-to-plan consistency check before Wave 1 may
+start. A `high` phase also gets the engineering lens; design, devex and goal-backward are there when
+you ask for them.
 
-Business value: `gate_passed: true` is the point where "this plan looks reasonable to one
-person" becomes "this plan survived four adversarial reviews plus a machine check of its
-own declared model/effort signals." The most expensive rework this pipeline prevents is
-a wave built against a plan nobody actually checked.
+Business value: the most expensive rework this pipeline prevents is a wave built against a plan
+nobody checked. A `small` phase skips the check because redoing it costs less than checking it.
 
 ### Build
 Commands: `/dk:build:waves`, `/dk:build:adhoc` *(conditional)*, `/dk:build:tracks`,
@@ -134,7 +148,8 @@ Out: the phase's code, plus per-track summaries at `PHASE/<NN>-<MM>-SUMMARY.md`.
 
 Business value: this is the only stage that produces working software. Everything before
 it de-risks what gets built here; everything after it checks that what got built here is
-actually right.
+actually right. The builder runs the tests on each task and after each merge; review happens once,
+in its own stage.
 
 ### Debug
 *(As needed — any time a step reports a failure.)* Command: `/dk:debug:run <symptom>`.
@@ -145,36 +160,36 @@ Business value: root-causes a failure instead of patching the symptom, and retur
 exactly where you were in the pipeline rather than derailing the run.
 
 ### Review
-Command: `/dk:review:cycle <NN> <branch>` — the adversarial find → triage → sweep loop,
-at most 6 rounds, never a 7th.
+Command: `/dk:review:cycle <NN> <branch>` — one review of the whole diff, one fix pass, one re-check
+of the fixes. At most 3 rounds, counting the first.
 
 Out: `PHASE/reviews/round-<R>/findings.md`, `findings.json`, `fixes.json`, and — folded in
 when this phase shipped UI — `UI-REVIEW.md`.
 
-Business value: converts "a reviewer looked at the diff" into "code-review-gate,
-security-auditor, verifier, qa, and (for UI phases) ui-auditor all looked, and every
-finding they raised got triaged and either fixed or explicitly accepted." A closing round
-that carries only advisory findings stops and asks a human whether to sweep them or accept
-them; it never silently drops or silently fixes low-priority noise on its own judgment.
+Business value: `code-review-gate` always reviews; `ui-auditor` and `qa` join when the phase shipped
+UI, and `security-auditor` when risk is `high`. Only an open P0 or P1 starts another round, and one
+still open after round 3 stops the pipeline and comes to you. P3, P4 and bugs that were there before
+the change are listed, never silently dropped or fixed.
 
 ### Verify
-Command: `/dk:verify:phase <NN>` — the authoritative goal check (distinct from the review
-loop's early-warning pass), plus convergence, plus the eval audit and integration check
-where applicable.
+Command: `/dk:verify:phase <NN>` — one read-only pass by one agent, `verifier`: the goal is met, the
+parts connect, requirements have tests, and the running app works. `eval-auditor` runs beside it only
+when the phase has an AI eval contract.
 
-Out: `PHASE/VERIFICATION.md`, and — when gaps remain — appended convergence tasks or an
-escalation after two remediation cycles.
+Out: `PHASE/VERIFICATION.md` with a verdict of `passed`, `gaps_found` or `human_needed`. Gaps go to
+`/dk:verify:remediate`, which builds them and verifies again; the same gap surviving two cycles comes
+to you.
 
 Business value: this is the stage that converts "the tasks in the plan are marked done"
-into "the goal the phase was written to achieve is actually met, with evidence." A
-`passed` from step 10's finder-stage verifier is provisional; this is the one that counts.
+into "the goal the phase was written to achieve is actually met, with evidence."
 `human_needed` is never treated as a pass: it is blocking, and `/dk:verify:human` hands
 back the exact list a person has to look at.
 
 ## Part C — close the milestone
 
 ### Final gates
-Command: `/dk:final:gate <URL>` (**always runs, blocking**) — the security fan-out runs
+Command: `/dk:final:gate <URL>` (**always runs, blocking, at every risk level**) — a security audit of
+every phase, judged against the project threat model in `docs/global/project/SECURITY.md`, runs
 beside conditional lanes: UI *(if the milestone shipped UI)*, devex *(if it shipped an
 API/CLI/SDK)*, compliance *(if regulated data is in scope)*, pentest *(only with written
 authorization)*.
@@ -190,7 +205,9 @@ phases can still combine into an unsafe milestone.
 Commands: `/dk:ship:safety`, `/dk:ship:deploy-setup` *(conditional)*, `/dk:ship:infra`
 *(conditional)*, then exactly one of `/dk:ship:pr` (manual) or `/dk:ship:auto` (automated).
 
-Out: an open pull request. Stops at the PR; it does not merge yet.
+Out: an open pull request. Stops at the PR; it does not merge yet. Ship does not review again: it
+checks that the last review covers the commits it pushes, and has `code-review-gate` look once at any
+code no review has seen.
 
 Business value: separates "the code is ready to ship" from "the code is merged and
 deployed," so the doc stage below can document the milestone against the real diff before

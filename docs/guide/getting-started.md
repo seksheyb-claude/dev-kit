@@ -152,8 +152,10 @@ review that scopes down to `--diff`, just this milestone.
 ## 5. Your first gate
 
 The first gate you'll actually hit while building a phase is `/dk:plan:gate`,
-after `/dk:plan:write` produces the phase plan and `/dk:plan:review` has fixed
-whatever it flagged. `/dk:plan:gate` is **blocking**: Wave 1 of the build does not
+after `/dk:plan:write` produces the phase plan. It runs on `normal` and `high`
+phases; a phase the roadmap marks `**Risk:** small` skips it and goes straight to
+the build. On a `high` phase, `/dk:plan:review` runs the engineering lens first.
+`/dk:plan:gate` is **blocking**: Wave 1 of the build does not
 start until it returns `gate_passed: true`.
 
 Before the independent review engine even runs, the gate runs a deterministic

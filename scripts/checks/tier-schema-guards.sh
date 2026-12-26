@@ -474,7 +474,7 @@ else
   ship_fail=0
   grep -q 'Review: covered by <records> | run by ship over <range>' "$SHIP_FILE" || {
     echo "FAIL: PR-body Review section no longer states which review covers the diff"; ship_fail=1; }
-  grep -q 'Otherwise.*run `code-review-gate` once.*Outside the pipeline there are no records' "$SHIP_FILE" || {
+  grep -q 'Otherwise.*run the `dev-kit-core:code-review-gate` agent once.*Outside the pipeline there are no records' "$SHIP_FILE" || {
     echo "FAIL: ship no longer runs code-review-gate once when no review record covers the range"; ship_fail=1; }
   grep -q 'a reviewer that failed or did not finish; never count that as clean' "$SHIP_FILE" || {
     echo "FAIL: ship no longer refuses to count a failed reviewer as clean"; ship_fail=1; }

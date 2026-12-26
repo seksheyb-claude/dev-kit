@@ -15,7 +15,9 @@ Make the documentation true and complete for the reader, then prove it against t
 
 ## 1. Find what the diff affects
 
-Find the base branch from the open PR or MR (`gh pr view --json baseRefName`, `glab mr view -F json`),
+Find the base branch from the open PR or MR (`gh pr view --json baseRefName`, `glab mr view -F json`; in a cloud
+session, where `gh pr` is refused, `${CLAUDE_PLUGIN_ROOT}/references/github-rest.md` has the calls for this and for
+the PR body in step 4),
 else the remote's default branch. On the base branch itself, stop: there is no diff to work from. Then
 read `git diff <base>...HEAD`, its commit list, and the pages that describe what changed.
 
@@ -64,7 +66,7 @@ One check, after the last edit. It covers every page you changed or created.
 
 - **One or two pages:** check them yourself. Look up every path, command, flag, endpoint, function,
   default and dependency in the code, and run the examples that are safe to run.
-- **Three or more:** start one `doc-verifier` agent per page, all in one message. Give each a
+- **Three or more:** start one `dev-kit-core:doc-verifier` agent per page, all in one message. Give each a
   `<verify_assignment>` block with its `doc_path`. Results land in `docs/state/tmp/`, named after the
   file only, so give pages that share a file name separate output directories.
 

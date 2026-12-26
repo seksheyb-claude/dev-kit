@@ -164,21 +164,22 @@ if [ ! -f "$BW_FILE" ]; then
   fail=1
 else
   bw_fail=0
-  grep -q 'Findings not cleanly fixed:' "$BW_FILE" || {
-    echo "FAIL: close-handover template (§2.3) no longer has a 'Findings not cleanly fixed:' line"; bw_fail=1; }
-  grep -q 'non-issue | requires human verification | rolled back: fix' "$BW_FILE" || {
-    echo "FAIL: 'Findings not cleanly fixed' line no longer enumerates all four tags"; bw_fail=1; }
-  grep -q 'caused errors | skipped: code context differs from finding' "$BW_FILE" || {
-    echo "FAIL: 'Findings not cleanly fixed' line is missing the rolled-back/skipped tags"; bw_fail=1; }
-  grep -q '`not_cleanly_fixed`: every entry any track reported under \*\*Findings not cleanly fixed\*\*' "$BW_FILE" || {
-    echo "FAIL: Phase 4.1's not_cleanly_fixed aggregation bullet is gone"; bw_fail=1; }
-  phase41_flat="$(awk '/^### 4\.1/{f=1} f{print} f && /^### 4\.2/{exit}' "$BW_FILE" | tr '\n' ' ')"
-  grep -qi 'it must not' <<<"$phase41_flat" && grep -qi 'be counted as fixed' <<<"$phase41_flat" || {
-    echo "FAIL: Phase 4.1 no longer says an entry here must not be counted as fixed"; bw_fail=1; }
-  grep -qi 'This is a distinct bucket from' "$BW_FILE" || {
-    echo "FAIL: not_cleanly_fixed is no longer described as a distinct bucket from unresolved"; bw_fail=1; }
+  BW_SCRIPT="plugins/dev-kit-core/references/workflows/bugfix-wave.workflow.mjs"
+  bw_flat="$(tr '\n' ' ' <"$BW_FILE" | tr -s ' ')"
+  rules="$(awk '/^### Track rules/{f=1} f&&/^## 5\./{exit} f' "$BW_FILE")"
+  grep -q '^- not_cleanly_fixed: id, outcome, detail' <<<"$rules" || {
+    echo "FAIL: the track rules no longer return a not_cleanly_fixed field"; bw_fail=1; }
+  # The tags must agree between the rules a track reads and the schema its return is checked against.
+  for tag in 'non-issue' 'requires human verification' 'rolled back: fix caused errors' 'skipped: code context differs from finding'; do
+    grep -qF "$tag" <<<"$bw_flat" || { echo "FAIL: track rules lost the outcome '$tag'"; bw_fail=1; }
+    grep -qF "'$tag'" "$BW_SCRIPT" || { echo "FAIL: the workflow's return schema lost the outcome '$tag'"; bw_fail=1; }
+  done
+  grep -q "required: \[.*'unresolved', 'not_cleanly_fixed'" "$BW_SCRIPT" || {
+    echo "FAIL: the workflow's return schema no longer requires not_cleanly_fixed"; bw_fail=1; }
+  grep -q '^| `not_cleanly_fixed` | every entry any track reported.*separate from `unresolved`.*must not be counted as fixed' "$BW_FILE" || {
+    echo "FAIL: fixes.json no longer keeps not_cleanly_fixed as a separate, uncounted list"; bw_fail=1; }
   if [ "$bw_fail" -eq 0 ]; then
-    echo "PASS: Findings not cleanly fixed (§2.3) and its Phase 4.1 aggregation both survive as a distinct, uncounted bucket"
+    echo "PASS: not_cleanly_fixed is returned by every track, in the schema and in fixes.json, as a separate, uncounted list"
   else
     fail=1
   fi

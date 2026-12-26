@@ -49,13 +49,10 @@ Three strategies cover the corpus, each with a reason:
   contents into the prompt. This keeps the orchestrator's own context thin: the skill's
   full instructions only ever load inside the subagent that needs them.
 
-- **Orchestrator-pre-rendered** (`bugfix-wave.workflow.mjs`) — the owning skill
-  (`skills/bugfix-wave/SKILL.md` §2.3) renders the complete subagent prompt — base-sync
-  opener, boundaries, merge protocol, close-handover block — in the orchestrator's own
-  turn, before the `Workflow` call. The script passes that rendered string through
-  untouched and writes no prompt text of its own. Consequence: anything missing from the
-  rendered template is missing from the dispatch — the script cannot patch it up, and
-  won't try to.
+- **Orchestrator-pre-rendered** (`bugfix-wave.workflow.mjs`) — the owning skill writes each track's
+  prompt in its own turn, plus one `rules` string that holds what is the same for every track (base
+  sync, merge protocol, return fields). The script joins the two with the branch names and writes no
+  procedure of its own, so anything missing from those strings is missing from the dispatch.
 
 Pick the strategy by asking who owns the procedure: the agent's own `.md` (inputs-only),
 a skill the subagent should load for itself (self-injection), or a template only the

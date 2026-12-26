@@ -73,7 +73,7 @@
  * is long, precise, and revised often (the confidence-score rubric alone encodes a
  * production calibration finding). Rebuilding it in JS here would fork that source of
  * truth: the next edit to the skill would silently stop reaching dispatched subagents.
- * Same rationale as `bugfix-wave.workflow.mjs`, which passes its §2.3 prompts through for
+ * Same rationale as `bugfix-wave.workflow.mjs`, which passes the orchestrator's prompts through for
  * exactly this reason. Contrast `plan-review.workflow.mjs`, which composes an inputs-only
  * prompt because the METHODOLOGY lives in the agent .md rather than in the caller.
  *

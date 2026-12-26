@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# dk-pre-search-graph-hint.sh — PreToolUse(Glob|Grep).
+# dk-pre-search-graph-hint.sh — PreToolUse(Glob|Grep|Bash).
 #
 # When a repo graph exists, point the agent at docs/state/graphs/GRAPH_REPORT.md before it
 # starts grepping raw files. Advisory only: this hook never blocks a search, it just makes
@@ -7,7 +7,7 @@
 #
 # WHY this exists even though /dk:discover:graph-update already fronts the graph at RUNBOOK
 # step 5: step 5 is where the graph is *built*, and its own instruction dies with that turn.
-# Glob and Grep then run constantly through steps 8-9 (build waves, debug) — hundreds of
+# Searches (Glob, Grep, or grep/rg/find through Bash) then run constantly through steps 8-9 (build waves, debug) — hundreds of
 # calls, hours later, almost always on the far side of a /clear or a session boundary. By
 # then nothing in context says a graph exists at all, so the agent re-derives structure by
 # reading files. That is the gap a command step cannot cover and a tool-triggered hook can.
@@ -19,8 +19,9 @@
 
 . "$(dirname "$0")/lib/dk-common.sh"
 
-dk_read_stdin
+dk_read_search_stdin
 dk_guard
+dk_is_search || exit 0
 dk_flag_off graphify && exit 0
 
 # No graph means there is nothing to point at. Silence, not a "you should build one" nudge —

@@ -97,5 +97,62 @@ assert_silent "third call, same session, Grep instead of Glob → still silent" 
 assert_emits "different session id → emits again" \
   "$(payload "$HAPPY" sess-C)" "docs/state/graphs/GRAPH_REPORT.md"
 
+# Bash searches. Current Claude Code searches through Bash on macOS/Linux/WSL.
+bash_payload() { # <cwd> <session_id> <command>
+  CWD="$1" SID="$2" CMD="$3" node -e '
+    process.stdout.write(JSON.stringify({
+      session_id: process.env.SID,
+      cwd: process.env.CWD,
+      hook_event_name: "PreToolUse",
+      tool_name: "Bash",
+      tool_input: { command: process.env.CMD }
+    }));'
+}
+
+BASHFIX="$(fixture bashcalls)"
+n=0
+# Silent cases share ONE session, so the assertion after them proves none used up the marker.
+while IFS= read -r cmd; do
+  assert_silent "Bash non-search silent: $cmd" "$(bash_payload "$BASHFIX" bash-quiet "$cmd")"
+done <<'CMDS'
+ls -la
+npm test
+npm test | grep FAIL
+git log --oneline | grep fix
+ps aux | rg node | head
+npm run build 2>&1 | grep -i error
+command -v rg
+grep --version
+echo "run grep -r foo ."
+git commit -m "fix: find the race; grep was wrong"
+grep -q x <<< "$value"
+find . -name '*.pyc' -delete
+CMDS
+assert_silent "Bash non-search silent: heredoc body" \
+  "$(bash_payload "$BASHFIX" bash-quiet $'cat > notes.md <<\'EOF\'\ngrep -r foo .\nEOF')"
+assert_emits "non-search calls left the marker unused" \
+  "$(bash_payload "$BASHFIX" bash-quiet 'grep -rn TODO src')" "docs/state/graphs/GRAPH_REPORT.md"
+assert_silent "Bash search, same session → once only" \
+  "$(bash_payload "$BASHFIX" bash-quiet 'rg TODO')"
+
+while IFS= read -r cmd; do
+  n=$((n + 1))
+  assert_emits "Bash search fires: $cmd" "$(bash_payload "$BASHFIX" "bash-hit-$n" "$cmd")" "docs/state/graphs/GRAPH_REPORT.md"
+done <<'CMDS'
+grep -r foo .
+rg "createSession" src/
+find . -name '*.ts'
+cd web && grep -rn useAuth src | head -20
+git grep -n TODO
+git -C api grep handler
+LC_ALL=C /usr/bin/grep -R x .
+git ls-files | xargs grep -l foo
+files=$(find src -type f)
+if grep -q x package.json; then echo y; fi
+ls; rg foo 2>/dev/null
+CMDS
+assert_emits "Bash search fires: after a heredoc" \
+  "$(bash_payload "$BASHFIX" bash-hd $'cat > a <<EOF\nhi\nEOF\nrg foo')" "docs/state/graphs/GRAPH_REPORT.md"
+
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

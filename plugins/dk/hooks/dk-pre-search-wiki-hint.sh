@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# dk-pre-search-wiki-hint.sh — PreToolUse(Glob|Grep). The READ end of the wiki queue.
+# dk-pre-search-wiki-hint.sh — PreToolUse(Glob|Grep|Bash). The READ end of the wiki queue.
 #
 # The vault's write end is fully wired — dk-post-write-wiki-queue.sh queues the artifact,
 # dk-stop-wiki-drain.sh captures the reasoning behind it, dk-session-start-orient.sh backstops
@@ -10,7 +10,8 @@
 #
 # WHY a search hook rather than a command step, exactly as dk-pre-search-graph-hint.sh argues:
 # dk-session-start-orient.sh already names the note types the NEXT step could use, but that
-# sentence dies with the turn it lands in. Glob and Grep then run constantly through steps 8-10
+# sentence dies with the turn it lands in. Searches (Glob, Grep, or grep/rg/find through Bash)
+# then run constantly through steps 8-10
 # — build waves, debug, the review loop — hours later, on the far side of a /clear. By then
 # nothing in context says a vault exists, so the agent re-derives from source what somebody
 # already wrote down. That is the gap a command step cannot cover and a tool-triggered hook can.
@@ -23,8 +24,9 @@
 
 . "$(dirname "$0")/lib/dk-common.sh"
 
-dk_read_stdin
+dk_read_search_stdin
 dk_guard
+dk_is_search || exit 0
 dk_flag_off wiki && exit 0
 
 # No vault, or a vault with no notes in it yet, means nothing to point at. Silence, not a "you

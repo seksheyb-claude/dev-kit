@@ -1,7 +1,7 @@
 # dev-kit
 
 A Claude Code marketplace of **`dev-kit-core`, 7 stack-lane plugins, and `dk`, the
-orchestration layer**: 144 skills, 41 agents, and 57 pipeline commands that walk a project
+orchestration layer**: 143 skills, 39 agents, and 57 pipeline commands that walk a project
 from idea to shipped milestone through a 16-stage pipeline with blocking gates, parallel
 agent waves, and deterministic model routing. It merges six upstream libraries
 (superpowers, spec-kit, gstack, get-shit-done, claude-skills,
@@ -14,7 +14,7 @@ awesome-claude-code-subagents) into one de-duplicated architecture; see
 Vanilla Claude Code gives you one session, one model for everything in it, ad-hoc
 prompting, and no memory of process across a `/clear`. Nothing checks the plan before you
 build against it, and every subagent you dispatch inherits whatever model you happen to be
-sitting on. dev-kit adds six things on top, each of which you can verify in this repo:
+sitting on. dev-kit adds seven things on top, each of which you can verify in this repo:
 
 - **A staged pipeline with blocking gates, grounded in real research.**
   `/dk:requirements:scope-gate`, `/dk:arch:gate`, `/dk:plan:gate` and `/dk:final:gate` are
@@ -34,25 +34,26 @@ sitting on. dev-kit adds six things on top, each of which you can verify in this
   definition's frontmatter, no entry in `plugins/dk/scripts/complexity.config.json`, and no
   workflow script carries a hardcoded model for any agent. `code-review-gate`,
   `security-auditor`, `advisor-researcher` and every other agent get their model from the
-  same signal score. The 15 gate/review agents do keep an effort floor: `high` for
+  same signal score. The 13 gate/review agents do keep an effort floor: `high` for
   `security-auditor` and `penetration-tester`, `medium` for the rest. Scoring never goes
   above `high`; `xhigh` and `max` are used only when you name them.
 - **Parallel execution instead of one serial context.** `/dk:build:waves` runs a phase's
-  tracks as waves of subagents in their own git worktrees; `/dk:discover:map` fans out six
-  agents in a single wave. Independent work happens side by side, not sequentially in one
+  tracks as waves of subagents in their own git worktrees; `/dk:discover:map` fans out up to
+  six agents in a single wave. Independent work happens side by side, not sequentially in one
   context window.
 - **Lane-scoped context.** Install `dev-kit-core` everywhere and add lanes per project, so
-  a Spring + React project loads 89 skills, not all 144. The skill listing stays small
+  a Spring + React project loads 88 skills, not all 143. The skill listing stays small
   enough that the model still picks the right one.
-- **Resumable orchestration, adversarial review, and testing that closes the loop.**
-  `/dk:run --sleep` runs unattended through session boundaries, resuming from `.dk-state`, a
-  ≤15-line marker file whose `next:` line points at the next action. `/dk:review:cycle` runs
-  an adversarial find → triage → sweep loop — finders surface issues, skeptics try to refute
-  them — of at most 6 rounds, closes only on a full-roster round that comes back clean, and
-  never opens a 7th. Coverage doesn't stop at "looks done": `nyquist-auditor` generates real
-  tests to close validation gaps, `gate-automation` writes and runs Playwright/Maestro e2e
-  coverage for changed flows, and `eval-planner`/`eval-auditor` score AI-phase evaluation
-  coverage against the AI-SPEC.
+- **Effort that follows risk.** The roadmap gives each phase a level: `small`, `normal` or `high`. A
+  small phase skips discovery and the plan gate; a high-risk one gets the full set. The scope,
+  architecture and final security gates block at every level.
+- **Resumable orchestration, and one home for each check.** `/dk:run --sleep` runs unattended through
+  session boundaries, resuming from `.dk-state`, a ≤15-line marker file whose `next:` line points at
+  the next action. `/dk:review:cycle` reviews the diff, fixes, and re-checks, in 3 rounds at most, and
+  stops for you if a serious finding is still open. `/dk:verify:phase` then checks in one pass that
+  the goal is met, the parts connect, requirements have tests and the running app works.
+  `gate-automation` writes and runs Playwright/Maestro e2e coverage for changed flows, and
+  `eval-planner`/`eval-auditor` score AI-phase evaluation coverage against the AI-SPEC.
 
 ## 60-second start
 
@@ -83,7 +84,7 @@ and stops on anything needing a decision.
 
 | Plugin | Skills | Agents | Install when |
 |---|---|---|---|
-| **dev-kit-core** | 52 | 37 | Always — the pipeline spine, quality gates, and process skills every project needs regardless of stack |
+| **dev-kit-core** | 51 | 35 | Always — the pipeline spine, quality gates, and process skills every project needs regardless of stack |
 | **dev-kit-backend** | 26 | — | Server-side work (Java, Python, Node, Go, Rust, PHP, Ruby, .NET, SQL) |
 | **dev-kit-specialized** | 19 | — | Niche domains (embedded, games, Salesforce, blockchain, fintech, healthcare, legal, SEO) |
 | **dev-kit-infra** | 14 | — | Infra-heavy work (K8s, Terraform, Docker, cloud, SRE, PowerShell) |
@@ -108,9 +109,9 @@ milestone.
 | 0 Bootstrap | A project with governance, doc tiers, a repo graph and a security baseline — or an existing repo adopted, with the spec and ADRs it never wrote down recovered |
 | 1–2 Requirements, architecture | An approved spec with its assumptions mapped, then a technical design, each past its own blocking gate |
 | 3–4 Roadmap, design system | The milestone split into phases off four-axis research; a design system, established once ever |
-| 5–7 Discover, plan | The phase's codebase map and research, then a wave/track plan that has passed the plan gate |
+| 5–7 Discover, plan | Codebase map, research and plan checks sized to the phase's risk, then a wave/track plan |
 | 8–9 Build, debug | The phase built by parallel tracks in worktrees, with failures root-caused and covered by regression tests |
-| 10–11 Review, verify | Findings found, triaged and swept over ≤6 adversarial rounds; the phase goal verified and remaining gaps remediated |
+| 10–11 Review, verify | One review, one fix pass and a re-check, 3 rounds at most; the phase goal verified in one pass and remaining gaps remediated |
 | 12–13 Final review, ship | Security, UI, devex and compliance lanes cleared; a PR open and deliberately unmerged |
 | 14–15 Document, operate | Docs, changelog and release notes written against the real diff, then merge, health, SLO review, retro, and the milestone closed |
 

@@ -43,7 +43,7 @@ else
   # in a different single culprit.
   mismatch_line="$(grep -n "mismatch means" "$SHIP_FILE" || true)"
   if [ -z "$mismatch_line" ]; then
-    echo "FAIL: no 'mismatch means ...' line found in $SHIP_FILE — has Step 7 been reworded away entirely?"
+    echo "FAIL: no 'mismatch means ...' line found in $SHIP_FILE — has the version-bump step been reworded away entirely?"
     ship_fail=1
   else
     causes_named=0

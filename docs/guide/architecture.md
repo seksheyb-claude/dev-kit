@@ -51,8 +51,8 @@ dispatch descriptor's real signals.** `plugins/dk/scripts/complexity.config.json
 block carries no `model` entry for any agent, and no agent-definition frontmatter does
 either. What a fixed **never-downgrade list** — `code-review-gate`, `security-auditor`,
 `penetration-tester`, `compliance-auditor`, `gate-automation`, `gate-plan-review`,
-`gate-reverse-engineer`, `ui-checker`, `verifier`, `integration-checker`,
-`nyquist-auditor`, `design-reviewer`, `ui-auditor`, `eval-auditor`, and `plan-reviewer` —
+`gate-reverse-engineer`, `ui-checker`, `verifier`, `design-reviewer`, `ui-auditor`,
+`eval-auditor`, and `plan-reviewer` —
 does keep is an effort floor: `high` for `security-auditor` and `penetration-tester`,
 `medium` for the rest, because each feeds a gate that can block a phase, milestone, or ship. See `references/agent-model-tiers.md` for why
 the model-axis pin these agents once carried was removed.
@@ -79,10 +79,10 @@ fan-out can't run through `Workflow`, it doesn't run degraded, it doesn't run.
 **Worktree isolation is opt-in, not default.** `isolation: 'worktree'` costs real time and
 disk per agent, and is reserved for the one case that actually needs it: fanned-out
 members that commit **concurrently** to git and would otherwise race on the same ref or
-files. Of the 25 workflow scripts in the corpus, only `sprint-execution` and `bugfix-wave`
+files. Of the 24 workflow scripts in the corpus, only `sprint-execution` and `bugfix-wave`
 set it — both because their tracks commit to their own branches, and in `bugfix-wave`'s
 case, merge themselves back into the source branch. Every read-only or single-writer
-script (`plan-review`, `discovery-map`, `review-finders`, `doc-verify`, and 19 others)
+script (`plan-review`, `discovery-map`, `review-finders`, `doc-verify`, and 18 others)
 runs in the shared tree.
 
 **The 2+/exactly-1 routing convention** is the same rule model routing's Surface A/B split
@@ -120,7 +120,7 @@ overwritten every step and never appended to. Its `next:` line is a pointer, not
 payload: one imperative sentence for the next action, naming a journal file when history
 is actually needed rather than inlining it. On resume, the orchestrator acts on `next:`
 directly instead of re-deriving position by walking `RUNBOOK.md` from scratch. Re-deriving
-a mid-loop position like "round 3 of 6" from a linear spine is exactly where a resume goes
+a mid-loop position like "round 2 of 3" from a linear spine is exactly where a resume goes
 wrong. Full schema in
 [`plugins/dk/references/state-contract.md`](../../plugins/dk/references/state-contract.md).
 Driving the pipeline by hand writes none of these three files; `/dk:status` reports their
@@ -128,17 +128,22 @@ absence as normal, not as an error, and points back to `/dk:runbook`.
 
 ## 6. Quality machinery
 
-- **The adversarial review loop** (`/dk:review:cycle`) runs at most 6 rounds, never a
-  7th: freeze the head, fan out that round's finder lenses, triage into one deduped set,
-  one fix sweep. Finders are read-only and the sweep is the only writer, which is what
-  lets several lenses share a round safely. A lens that comes back clean sits the next
-  round out, but the loop only closes on a full-roster round that comes back completely
-  clean, so a narrowed clean round buys one more full round rather than an automatic exit.
+- **Risk scaling.** Each phase in `ROADMAP.md` carries a `**Risk:**` line. `/dk:discover:map`,
+  `/dk:plan:review` and `/dk:plan:gate` read it through a shell `precondition:`, which skips only on a
+  level it can read. A missing file or line runs the command, which then judges the level itself.
+  A skipped step is recorded in the journal as a finished step.
+- **One home per check.** The builder runs the tests, `/dk:review:cycle` finds bugs and security
+  problems in the diff, `/dk:verify:phase` checks the goal, and `/dk:final:gate` checks security across
+  the milestone. The build and ship steps have no review of their own.
+- **The review loop** runs at most 3 rounds, counting the first: freeze the head, fan out the
+  read-only reviewers, merge their findings, one fix pass, then a re-check by the reviewers that had
+  findings. Only an open P0 or P1 starts another round. A reviewer that failed to run never counts as
+  clean.
 - **The deterministic complexity scorer** (`complexity-score.mjs`) is the plan-gate
   adapter over the same routing engine described in §2: it verifies a plan's *declared*
   `Model`/`Effort` signals against what the scorer would compute fresh, rather than trusting
   the plan's self-report, before `gate-plan-review` will pass the plan gate.
-- **Guard scripts** under `scripts/checks/` (21 scripts) enforce the structural rules this
+- **Guard scripts** under `scripts/checks/` (22 scripts) enforce the structural rules this
   corpus depends on but can't rely on any individual asset to remember: which commands may
   read pipeline state (`pipeline-command-guards.sh`), that a review round's frozen SHA is
   respected (`review-track-guards.sh`), that a worktree merge can't race another

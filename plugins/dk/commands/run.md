@@ -14,13 +14,18 @@ closed key set, ≤15 lines, overwritten never appended. Follow it exactly; do n
 **Resolve the next step's gate from its command frontmatter, never from RUNBOOK prose:**
 
 - `gate: always` — run it.
-- `gate: auto` — evaluate `precondition:` as a shell test in the repo root. True runs, false skips.
-  If the command has no `precondition:`, or it cannot be evaluated, treat it as `gate: operator` and
-  use its `asks:` — never guess a predicate you could not check.
+- `gate: auto` — evaluate `precondition:` as a shell test in the repo root, with `<M>` and `<NN>`
+  replaced by the current milestone and phase. True runs, false skips. If the command has no `precondition:`, or it cannot be evaluated, treat it as `gate: operator` and
+  use its `asks:`; never guess a predicate you could not check.
 - `gate: verdict` — run only if `on:` matches the last recorded verdict in `.dk-state`.
 - `gate: operator` — see mode table below.
-- `blocking: true` — a REVISE/BLOCKER/UNSOUND/`gate_passed: false`/`human_needed` verdict halts the
-  walk in every mode, including sleep. Report and stop.
+- A skip is a decided result, not a missing one. When a false precondition, or the command's own
+  risk judgment, skips a step, note `skipped` and the reason in the journal and go on, blocking gate
+  or not: a `small` phase builds without a plan gate, so do not look for `gate_passed`. Leave
+  `verdict:` as the last command that ran, because later `on:` conditions read it. A blocking gate
+  that ran and returned no verdict has not been skipped and has not passed.
+- `blocking: true` — a REVISE/BLOCKER/UNSOUND/`gate_passed: false`/`human_needed` verdict, or a P0/P1
+  still open after review round 3, halts the walk in every mode, including sleep. Report and stop.
 - `exclusive-with:` — the two are mutually exclusive; once one has run, skip the other for this
   milestone.
 
@@ -37,14 +42,12 @@ closed key set, ≤15 lines, overwritten never appended. Follow it exactly; do n
 step you just decided on. Keep `next:` a pointer: when acting on it needs history, name the journal
 file rather than inlining the history.
 
-**At a session boundary**, always write `docs/state/STATE.md` and run `context-save` first — in
-every mode, so a crash or a manual stop resumes identically. Then:
+**At a session boundary** — only where RUNBOOK.md marks one — write `docs/state/STATE.md` and run
+`context-save` first, in every mode. Then:
 
-- `--manual` and `--auto`: **stop.** Tell the operator to `/clear` and re-run `/dk:run`. Never
-  advance past a boundary on your own.
-- `--sleep`: **do not stop.** Continue through the boundary and rely on automatic compaction —
-  parking here would end the unattended run at every boundary, and a milestone has several.
-  Sleep stops only at `gate: operator` with no policy answer, or on a `blocking:` verdict.
+- `--manual` and `--auto`: **stop.** Tell the operator to `/clear` and re-run `/dk:run`.
+- `--sleep`: continue on automatic compaction. Sleep stops only at `gate: operator` with no policy
+  answer, or on a blocking verdict.
 
 Position lives on disk either way, so the walk resumes exactly where it stopped.
 

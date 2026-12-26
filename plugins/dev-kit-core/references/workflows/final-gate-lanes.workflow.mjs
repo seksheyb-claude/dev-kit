@@ -132,7 +132,7 @@
  *   passed, and running cso then dependency-manager afterwards are all the caller's.
  *
  * The two things this script DOES decide are mechanical, not judgment: the URL-consumer
- * lanes are held behind the wave (design-reviewer commits source fixes mid-run and its own
+ * lanes are held behind the wave (design-reviewer may commit source fixes mid-run and its own
  * contract says read-only and active lenses over the same URL wait for it), and they are
  * SKIPPED when no URL came back (see below). Neither involves reading anything.
  *
@@ -140,7 +140,7 @@
  * THE URL BARRIER — and why a missing URL is a skip, not a guess
  * -----------------------------------------------------------------------------
  * `agents/design-reviewer.md` full mode: it owns the target URL until it returns, so nothing else
- * may drive it, because it commits source fixes mid-run — anything
+ * may drive it, because it may commit source fixes mid-run — anything
  * auditing or attacking that instance concurrently is reading a moving target. So
  * `accessibility-tester` (read-only over the same URL) and `penetration-tester` (active
  * against it) run in a SECOND phase, after the wave's barrier.
@@ -188,7 +188,7 @@
  * NO WORKTREE
  * -----------------------------------------------------------------------------
  * `isolation: 'worktree'` is deliberately not used. Only ONE lane in this wave writes source
- * at all — `design-reviewer`'s fix loop, which commits one atomic commit per fix — and it is
+ * at all — `design-reviewer`, one commit per fix of a blocked task — and it is
  * the wave's single writer: devex-review is explicitly read-only and commits nothing,
  * compliance-auditor and accessibility-tester are read-only reporters, penetration-tester
  * does not patch, and the security child's auditors each write only their own phase's
@@ -362,7 +362,7 @@ const DESIGN_REVIEW_SCHEMA = {
       type: "object",
       required: ["verified", "bestEffort", "reverted", "deferred"],
       description:
-        "The fix summary, using the verified / best-effort / reverted marks verbatim. `deferred` is what cannot be fixed from source plus anything not fixed or reverted.",
+        "The fix summary, using the verified / best-effort / reverted marks verbatim. Only a blocked main task gets a fix. `deferred` is every other open finding, plus fixes that were reverted.",
       properties: {
         verified: { type: "integer", minimum: 0 },
         bestEffort: { type: "integer", minimum: 0, description: "Fixed, but could not be fully verified." },
@@ -850,6 +850,7 @@ function designPrompt() {
     // detected.
     "Return the exact URL you audited as `targetUrl`. The accessibility and penetration lanes are held at a barrier behind you and will be dispatched against that URL and no other; if it comes back empty they are skipped entirely and this milestone gate loses both.",
     "You own that URL for the duration of your run — nothing else in this wave drives or attacks it.",
+    "Fix only what stops a main user task from being completed on screen. Report every other finding and count it as deferred: this code is already reviewed.",
     "Run your full mode at full depth. You are non-interactive: never wait for a user.",
   );
   return lines.join("\n");
@@ -866,7 +867,7 @@ function devexPrompt() {
     `- milestone: ${milestone}`,
     "",
     // Mechanical, from the URL ownership rule in agents/design-reviewer.md — not a judgment call made here.
-    "Run your Step 0 target discovery over the DEVELOPER-FACING surface (README, CLAUDE.md, package manifest, CLI, docs site). A design review is running concurrently against the app URL and is committing source fixes as it goes, so do not drive that instance — anything reading it right now is reading a moving target.",
+    "Run your Step 0 target discovery over the DEVELOPER-FACING surface (README, CLAUDE.md, package manifest, CLI, docs site). A design review is running concurrently against the app URL and may commit source fixes, so do not drive that instance — anything reading it right now is reading a moving target.",
     "STRICTLY READ-ONLY, as your own skill requires: change no source, config, docs or dependencies, and commit nothing.",
     "You are non-interactive: never wait for a user. Where Step 0 would ask for a missing URL, mark the affected dimensions COULD NOT DETERMINE with `N/A` scores instead of asking or guessing.",
     "Return only the JSON matching the required schema.",
@@ -990,7 +991,7 @@ log(
 );
 if (lanes.ui) {
   log(
-    `URL-consumer lanes are held behind this wave: design-reviewer owns the app URL while it runs (it commits source fixes mid-run), so accessibility-tester${pentestRostered ? " and penetration-tester" : ""} dispatch only after it returns, against the targetUrl it reports.`,
+    `URL-consumer lanes are held behind this wave: design-reviewer owns the app URL while it runs (it may commit source fixes mid-run), so accessibility-tester${pentestRostered ? " and penetration-tester" : ""} dispatch only after it returns, against the targetUrl it reports.`,
   );
 }
 
@@ -1057,7 +1058,7 @@ if (!security) {
 if (lanes.ui && !design) {
   deadLanes.push({ lane: "design-reviewer", reason: whyNotRun(laneLabel("design-reviewer")) });
   log(
-    "COVERAGE GAP: design-reviewer returned nothing. NOT covered for this milestone: the cross-page consistency pass, AI-slop detection, interaction feel, the design and AI-slop scores, the fix loop, and every carried-forward `## Needs Human Review` item the phase reviews deferred to this pass. It also released no app URL, so the URL-consumer lanes below are skipped. Re-dispatch this lane.",
+    "COVERAGE GAP: design-reviewer returned nothing. NOT covered for this milestone: the cross-page consistency pass, AI-slop detection, interaction feel, the design and AI-slop scores, whether every main task can be completed on screen, and every carried-forward `## Needs Human Review` item the phase reviews deferred to this pass. It also released no app URL, so the URL-consumer lanes below are skipped. Re-dispatch this lane.",
   );
 } else if (design) {
   const cf = design.carriedForward || {};

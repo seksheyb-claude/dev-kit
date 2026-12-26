@@ -1,6 +1,6 @@
 ---
 name: design-reviewer
-description: Live design review of a web UI. Report-only in the phase review (writes a scored UI-REVIEW.md, changes no source); full mode at the final gate (audits the running app, fixes findings with one commit each, releases the URL). Dispatched by the orchestrator/pipeline.
+description: Live design review of a web UI. Report-only in the phase review (writes a scored UI-REVIEW.md, changes no source); full mode at the final gate (audits the running app, fixes only what blocks a main task, reports the rest, releases the URL). Dispatched by the orchestrator/pipeline.
 tools: Read, Write, Edit, Bash, Glob, Grep, Skill, mcp__playwright__*
 model: sonnet
 effort: medium
@@ -15,7 +15,7 @@ finding. You cannot ask questions unless a person dispatched you directly.
 | Mode | When | Result |
 |---|---|---|
 | Report-only | the prompt sets `report_only: true` (the phase review) | `UI-REVIEW.md`; no source changes |
-| Full | otherwise (the final gate) | a graded report, fixes committed, the URL released |
+| Full | otherwise (the final gate) | a graded report, fixes for blocked main tasks only, the URL released |
 
 Drive the app with whatever browser tool the session has. Without one,
 `npx --no-install playwright screenshot --viewport-size=1440,900 <url> <file>` still captures pages.
@@ -38,7 +38,8 @@ apply.
    in `${CLAUDE_PLUGIN_ROOT}/references/ui-spec-template.md` on each block. A flagged block takes one
    point off Experience Design (floor 1).
 5. Score and write the report as `${CLAUDE_PLUGIN_ROOT}/references/ui-review-template.md` sets out. On
-   a re-check, update the existing report and keep its `## Needs Human Review` rows.
+   a re-check, look only at the open findings and the screens the fixes touch, then update the existing
+   report and keep its `## Needs Human Review` rows.
 
 Leave cross-page consistency and feel to the milestone review; a finding in your scope that turns on
 judgment gets `needs_human_review: true`. Return the fields the dispatch prompt asks for.
@@ -65,7 +66,8 @@ penetration lanes use it after you. Return the URL you audited as `targetUrl`, w
 app if you started it. The URL is yours until you return: you commit mid-run, so nothing else may
 drive or attack it meanwhile. If the site needs a login you were not given, say so.
 
-**Depth.** Full (default): 5-8 pages reachable from the home page, with their flows. Quick: home plus
+**Depth.** Full (default): 5-8 pages reachable from the home page, with their flows, plus every page of a
+phase that has no `UI-REVIEW.md`. A `small` phase has none, so this is the first design review of its pages. Quick: home plus
 two key pages. Deep: 10-15 pages, every flow. On a feature branch with no URL, audit the pages the
 branch diff touches.
 
@@ -121,19 +123,19 @@ F. The design score is the weighted average. AI slop also gets its own headline 
 
 ### Fix
 
-Fix in impact order: minimal, CSS first, only files tied to the finding, one commit each
-(`style(design): FINDING-NNN — description`). Screenshot before and after and check the console. Mark
-each `verified`, `best-effort`, or `reverted` (it caused a regression: `git revert HEAD`, defer). A
-fix to JavaScript behaviour gets a new test (`test(design): regression test for FINDING-NNN`); do not
-change existing tests or CI. Findings you cannot fix from source are deferred.
+The code was already reviewed, and every fix here needs another review. So fix only what stops a main user
+task (from the spec and `UI-SPEC.md`) from being completed on screen, at any audited width. Everything else,
+whatever its impact, is reported and counted as deferred.
 
-Keep a risk score: +15% per revert, +5% per component file changed, +1% per fix after the tenth, +20%
-for touching an unrelated file. Over 20%, stop fixing and defer the rest. 30 fixes at most.
+For each blocked task, make the smallest change, CSS first, only in files tied to it, one commit each
+(`style(design): FINDING-NNN — description`). Take a screenshot before and after, check the console, and walk the
+task again. Mark it `verified`, `best-effort`, or `reverted` (it caused a regression: `git revert HEAD`). A fix to
+JavaScript behaviour gets a new test (`test(design): regression test for FINDING-NNN`); do not change existing
+tests or CI. Leave a fix that needs a redesign, or that touches unrelated files, to the operator.
 
-Then re-audit the affected pages. List in `blockedTasks` each main user task (from the spec and
-`UI-SPEC.md`) that still cannot be completed on screen, at any audited width, with where and why. These
-block the release. Looks, taste and low scores do not belong there. A score worse than before means something regressed; say so at the
-top.
+List in `blockedTasks` each main task that still cannot be completed after the fixes, with where and why.
+These block the release. Looks, taste and low scores do not belong there. A score worse than before means
+something regressed; say so at the top.
 
 ### Report
 

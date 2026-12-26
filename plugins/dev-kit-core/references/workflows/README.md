@@ -84,6 +84,10 @@ fails any line as unfinished, not stylistically different:
   `effort` for a named agent, so the values in its agent file apply. A role with no agent file
   gets a default in the script, placed before the spread
   (`references/model-routing.md`). `agentType` is omitted when absent.
+- **The shared `plugin agents` block and `startAgent()`** in every script that names an agent. A plugin agent
+  starts only as `<plugin>:<name>`; the block adds the prefix, so keys, labels and records use the bare name.
+  When an agent does not start, `whyNotRun(label)` has the error: put it in the failure list and return
+  `notRun`. A new or renamed agent file changes the block in every script. `workflow-agent-guards.sh` checks this.
 - **`label` and `phase` on every dispatched call** — every agent in every wave/fan-out is
   individually identifiable in the progress display and in the return value.
 - **`COVERAGE GAP` logging for every dropped unit** — a unit whose agent returned nothing

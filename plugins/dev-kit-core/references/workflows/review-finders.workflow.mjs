@@ -106,11 +106,10 @@ const LENSES = ["code-review-gate", "design-reviewer", "qa", "security-auditor"]
 const SEVERITY_MAPPING = {
   "code-review-gate": [
     "`severity` is your `counts`, unchanged.",
-    "`indeterminate` = changed files or areas you could not review; at least 1 when `complete` is false.",
+    "`indeterminate` = changed files or areas you could not read and judge; at least 1 when `complete` is false.",
   ],
   qa: [
     "Critical -> P0, High -> P1, Medium -> P2, Low -> P3.",
-    "`humanChecks` = checks that need a real device, a real network or a person, as your agent file defines them. Never count these in `indeterminate`.",
     "`indeterminate` = other flows you could not exercise; at least 1 when you could not run the app or had no browser.",
   ],
   "design-reviewer": [
@@ -141,12 +140,21 @@ const COUNTS = {
 function lensSchema(native) {
   return {
     type: "object",
-    required: ["reportPath", "severity", "indeterminate", "preExisting", ...Object.keys(native)],
+    required: ["reportPath", "severity", "indeterminate", "preExisting", "humanChecks", ...Object.keys(native)],
     properties: {
       reportPath: { type: "string", description: "Path to the report this lens wrote." },
       severity: { ...COUNTS, description: "Open problems this change added, on the shared ladder." },
       indeterminate: { type: "integer", description: "Checks this lens could not finish." },
       preExisting: { type: "integer", description: "Problems that were there before the change. Listed, never blocking." },
+      humanChecks: {
+        type: "array",
+        description: "Checks only a person can do, on a real device or a real network. Empty when there are none.",
+        items: {
+          type: "object",
+          required: ["test", "expected", "why_human"],
+          properties: { test: { type: "string" }, expected: { type: "string" }, why_human: { type: "string" } },
+        },
+      },
       ...native,
     },
   };
@@ -161,15 +169,6 @@ const LENS_SCHEMAS = {
   qa: lensSchema({
     issuesFound: { type: "integer" },
     healthScore: { type: "string", description: "The weighted health score as the agent reports it." },
-    humanChecks: {
-      type: "array",
-      description: "Checks only a person can do, on a real device or a real network. Empty when there are none.",
-      items: {
-        type: "object",
-        required: ["test", "expected", "why_human"],
-        properties: { test: { type: "string" }, expected: { type: "string" }, why_human: { type: "string" } },
-      },
-    },
   }),
   "security-auditor": lensSchema({
     openThreats: { type: "integer" },
@@ -264,7 +263,8 @@ function buildPrompt(entry) {
     "Return these on top of your own fields:",
     "- `severity`: { P0, P1, P2, P3, P4 } — integer counts of open problems that this phase's change added. If you cannot tell whether a problem is older than the change, count it here.",
     "- `preExisting`: integer — problems that were there before the change. List them briefly in your report, apart from the rest.",
-    "- `indeterminate`: integer — checks you could not finish. Never report an unfinished check as a zero.",
+    "- `humanChecks`: array of { test, expected, why_human } — checks that need a real device, a real network or a person, so that nobody could do them here. Empty when there are none. They do not hold the review: verification asks a person. Never count them in `indeterminate`.",
+    "- `indeterminate`: integer — other checks you could not finish. Never report an unfinished check as a zero.",
     "Your mapping:",
     ...SEVERITY_MAPPING[entry.lens].map((rule) => `- ${rule}`),
     "",

@@ -34,6 +34,13 @@ Shorter prompts, fewer repeated checks, and a pipeline sized to risk. Versions a
 - Each verified phase records time, tokens, agents, findings and gaps.
 - New: `/dk:close:routines` for scheduled maintenance, the `verify-app` skill, and a project `SECURITY.md` threat model.
 - Plugins now keep scripts in `scripts/`, so claude.ai can install them.
+- Fixes from the first live run:
+  - Workflow scripts start agents under their full name, and say why one did not start.
+  - DevKit no longer warns about context. The warnings guessed the window size and stopped runs early.
+  - A check that needs a real phone, a real network or a person goes to verification and no longer holds the review.
+  - The final gate's design review fixes only what blocks a main task. On a `small` phase with UI only `qa` joins the code review.
+  - `graph: compare` alternates over phases that are not `small`.
+  - The ship, merge and docs steps work in cloud sessions, through GitHub's REST API.
 - The seven language and framework packs are over 90% shorter. Each skill now holds current version facts, traps and house rules. The version facts were checked on 26 December 2026, most of them against vendor documentation. Tutorials are gone.
 
 ### Breaking changes

@@ -62,6 +62,16 @@ Workflow({ scriptPath: "$(dev-kit-core-root)/references/workflows/plan-review.wo
 Run the helper and substitute the value; do not pass the literal `$(…)` string through to a tool
 that does not run a shell.
 
+`Workflow` loads only a script that the session may read. The scaffolded rule `Read(~/.claude/plugins/**)` covers
+an installed plugin in a trusted project. If the tool refuses the path (a plugin from `--plugin-dir`, an untrusted
+folder), copy the script unchanged to `docs/state/tmp/`, which git ignores, and run the copy.
+
+## Agents: `<plugin>:<name>`
+
+A plugin's agent starts only under its full name, such as `dev-kit-core:verifier`, in an `Agent` call and in a
+workflow script. Prose in this corpus may use the short name; the call may not. The scripts in
+`references/workflows/` add the prefix themselves, so their arguments and `routing` keys take short names.
+
 ## Form 3 — same-plugin files: `${CLAUDE_PLUGIN_ROOT}/…`
 
 Claude Code replaces `${CLAUDE_PLUGIN_ROOT}` with the real path in agent, skill and command text. A bare

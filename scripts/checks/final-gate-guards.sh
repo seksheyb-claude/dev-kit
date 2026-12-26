@@ -40,6 +40,9 @@ await blocks('devex gatePassed false', { devex: { gatePassed: false, verdict: 'R
 await blocks('a critical compliance finding', { 'compliance-auditor': { criticalFindings: 2 } }, 'failed_lanes', /compliance.*2 critical/);
 await blocks('a critical accessibility violation', { 'accessibility-tester': { violations: [{ severity: 'critical' }] } }, 'failed_lanes', /accessibility.*1 critical/);
 await blocks('a main task that cannot be completed on screen', { 'design-reviewer': { blockedTasks: [{ task: 'pay', where: '/cart', why: 'no button at 375px' }] } }, 'failed_lanes', /design-reviewer: cannot pay/);
+let designPrompt = '';
+await gate({ 'design-reviewer': (p) => { designPrompt = p; return {}; } });
+check('the design lane is told to fix only what blocks a main task', /Fix only what stops a main user task/.test(designPrompt), designPrompt);
 const taste = await gate({ 'design-reviewer': { designScore: 'F', findings: [{ id: 'F1', impact: 'high' }] } });
 check('a low design score or a taste finding does not block', !taste.failed_lanes.length, taste);
 const pt = (o) => ({ 'penetration-tester': o });

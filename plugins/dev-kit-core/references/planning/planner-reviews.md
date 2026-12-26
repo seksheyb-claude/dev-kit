@@ -1,39 +1,22 @@
-# Reviews Mode — Planner Reference
+# Replanning from reviews
 
-Triggered when orchestrator sets Mode to `reviews`. Replanning from scratch with lens review feedback as additional context.
+Read each report you were given, normally `PHASE/reviews/<plan>.<lens>-review.md`. Then plan the phase
+again with the findings as input; you are not limited to patching the old plans.
 
-**Mindset:** Fresh planner with review insights — not a surgeon making patches, but an architect who has read peer critiques.
+- A `BLOCKER` gets a task that settles it, or a stated reason why it is wrong.
+- A `MAJOR` raised by two or more lenses is settled unless that would add scope nobody asked for.
+- Judge the rest on merit.
 
-### Step 1: Load the Lens Review Reports
-Read each lens review report passed in `<files_to_read>` — typically `PHASE/reviews/<plan>.<lens>-review.md` for every lens dispatched (eng/design/devex/goal-backward). Each report's `## Findings` table gives per-lens severity, location, issue, and suggested fix; the `## Lens Report` and `## Verdict` sections give the reviewer's narrative. Across all reports, identify:
-- Per-lens feedback (findings, verdict, completeness score)
-- Consensus concerns — the same issue flagged by 2+ lenses, highest priority to address
-- Divergent views — flagged by only one lens; investigate, make a judgment call
-
-### Step 2: Categorize Feedback
-Group review feedback into:
-- **Must address**: BLOCKER-severity consensus concerns
-- **Should address**: MAJOR-severity concerns from 2+ lenses
-- **Consider**: Single-lens suggestions, MINOR items
-
-### Step 3: Plan Fresh with Review Context
-Create new plans following the standard planning process, but with review feedback as additional constraints:
-- Each BLOCKER-severity consensus concern MUST have a task that addresses it
-- MAJOR concerns should be addressed where feasible without over-engineering
-- Note in task actions: "Addresses review concern: {concern}" for traceability
-
-### Step 4: Return
-Use standard PLANNING COMPLETE return format, adding a reviews section:
+Cite the finding in the task that settles it. Add to the `## PLANNING COMPLETE` return:
 
 ```markdown
 ### Review Feedback Addressed
 
-| Concern | Severity | How Addressed |
+| Concern | Severity | How addressed |
 |---------|----------|---------------|
-| {concern} | BLOCKER | Plan {N}, Task {M}: {how} |
 
 ### Review Feedback Deferred
+
 | Concern | Reason |
 |---------|--------|
-| {concern} | {why — out of scope, disagree, etc.} |
 ```

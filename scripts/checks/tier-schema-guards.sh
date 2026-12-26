@@ -604,21 +604,23 @@ else
 fi
 
 echo
-echo "== Check 16: ship's Pre-Landing Review always states adversarial-pass status, and reused checklist items are tagged =="
+echo "== Check 16: ship states where its review came from, never reads a missing or failed review as clean, and tags reused verdicts =="
 SHIP_FILE="plugins/dev-kit-core/skills/ship/SKILL.md"
 if [ ! -f "$SHIP_FILE" ]; then
   echo "FAIL: $SHIP_FILE not found"
   fail=1
 else
   ship_fail=0
-  grep -q 'Adversarial pass: not attempted | attempted, survived | attempted, refuted' "$SHIP_FILE" || {
-    echo "FAIL: PR-body Pre-Landing Review section no longer has the explicit Adversarial pass line"; ship_fail=1; }
-  grep -qi "not attempted.*the diff wasn.t large/risky enough to trigger the pass — say so by name" "$SHIP_FILE" || {
-    echo "FAIL: 'not attempted' is no longer paired with a stated reason"; ship_fail=1; }
+  grep -q 'Review: covered by <record> at <commit> | run by ship over <range> | stopped' "$SHIP_FILE" || {
+    echo "FAIL: PR-body Review section no longer states which review covers the diff"; ship_fail=1; }
+  grep -q 'No record, or its commit cannot be established.*run it once' "$SHIP_FILE" || {
+    echo "FAIL: ship no longer runs code-review-gate once when no review record covers the range"; ship_fail=1; }
+  grep -q 'a reviewer that failed or did not finish; never count that as clean' "$SHIP_FILE" || {
+    echo "FAIL: ship no longer refuses to count a failed reviewer as clean"; ship_fail=1; }
   grep -q '(reused from VERIFICATION.md)' "$SHIP_FILE" || {
-    echo "FAIL: no literal '(reused from VERIFICATION.md)' tag for Step 5 sub-step-0 reused verdicts"; ship_fail=1; }
+    echo "FAIL: no literal '(reused from VERIFICATION.md)' tag on the PR body's verification verdicts"; ship_fail=1; }
   if [ "$ship_fail" -eq 0 ]; then
-    echo "PASS: Adversarial pass is always stated with a reason for 'not attempted', and reused verdicts are tagged"
+    echo "PASS: the review's source is always stated, a missing or failed review is never clean, and reused verdicts are tagged"
   else
     fail=1
   fi

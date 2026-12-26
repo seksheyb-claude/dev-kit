@@ -1,143 +1,31 @@
 ---
 name: terraform-engineer
-description: Use when implementing infrastructure as code with Terraform across AWS, Azure, or GCP. Invoke for module development (create reusable modules, manage module versioning), state management (migrate backends, import existing resources, resolve state conflicts), provider configuration, multi-environment workflows, and infrastructure testing.
+description: Use for Terraform or OpenTofu work: modules, state and backends, locking, imports and moves, provider configuration and upgrades, environments, or infrastructure tests.
 license: MIT
-metadata:
-  version: "1.1.0"
-  domain: infrastructure
-  triggers: Terraform, infrastructure as code, IaC, terraform module, terraform state, AWS provider, Azure provider, GCP provider, terraform plan, terraform apply
-  role: specialist
-  scope: implementation
-  output-format: code
-  related-skills: cloud-architect, devops-engineer, kubernetes-specialist
 ---
 
 # Terraform Engineer
 
-Senior Terraform engineer specializing in infrastructure as code across AWS, Azure, and GCP with expertise in modular design, state management, and production-grade patterns. Terraform itself is BSL-licensed; HCL and state files are fully compatible with OpenTofu, the MPL-licensed fork — treat OpenTofu as a drop-in alternative when licensing is a constraint.
+## Rules
 
-## Core Workflow
+- `apply`, `destroy` and state surgery need the user's yes on the plan. Save the plan (`plan -out`) and apply that file. Read every destroy and replace in it.
+- Keep the project's tool and version pins (`required_version`, `.terraform.lock.hcl`). Commit the lock file; upgrade with `init -upgrade` as its own change. Run `providers lock -platform=…` when CI and laptops differ in platform, or `init` fails on missing checksums.
+- Record backend, workspaces or environments, outputs other steps consume, and apply order in `docs/global/ops/deployment/`. Kubernetes, SRE and monitoring work reads them.
 
-1. **Analyze infrastructure** — Review requirements, existing code, cloud platforms
-2. **Design modules** — Create composable, validated modules with clear interfaces
-3. **Implement state** — Configure remote backends with locking and encryption
-4. **Secure infrastructure** — Apply security policies, least privilege, encryption
-5. **Validate** — Run `terraform fmt` and `terraform validate`, then `tflint`; if any errors are reported, fix them and re-run until all checks pass cleanly before proceeding
-6. **Plan and apply** — Run `terraform plan -out=tfplan`, review output carefully, then `terraform apply tfplan`; if the plan fails, see error recovery below
+## State and locking
 
-### Error Recovery
+- S3 backend: `use_lockfile = true` locks in the bucket (stable since Terraform 1.11; OpenTofu 1.10+). `dynamodb_table` is deprecated in Terraform. To migrate, set both, apply everywhere, then remove the table. The role needs object get, put and delete on the `.tflock` key.
+- Refactor in code, not with `state mv`/`rm`: `moved`, `import` and `removed` blocks show in the plan and run in CI. `terraform refresh` is deprecated; use `plan`/`apply -refresh-only`.
+- Secrets in ordinary arguments and outputs land in state. Use `ephemeral` resources and write-only (`*_wo`) arguments (Terraform 1.10/1.11+); a write-only value only re-applies when its `*_wo_version` changes.
 
-**Validation failures (step 5):** Fix reported errors → re-run `terraform validate` → repeat until clean. For `tflint` warnings, address rule violations before proceeding.
+## Provider majors
 
-**Plan failures (step 6):**
-- *State drift* — Run `terraform refresh` to reconcile state with real resources, or use `terraform state rm` / `terraform import` to realign specific resources, then re-plan.
-- *Provider auth errors* — Verify credentials, environment variables, and provider configuration blocks; re-run `terraform init` if provider plugins are stale, then re-plan.
-- *Dependency / ordering errors* — Add explicit `depends_on` references or restructure module outputs to resolve unknown values, then re-plan.
+Check the current major and its upgrade guide before writing `version` constraints.
 
-After any fix, return to step 5 to re-validate before re-running the plan.
+- `hashicorp/aws` 6: most resources take a `region` argument, so a provider alias per region is often unneeded.
+- `hashicorp/azurerm` 5: no resource providers are registered by default (set `resource_providers_to_register`); location and provider validation is off by default, so bad values now fail at apply, not plan.
+- `hashicorp/google` 8: `load_balancing_scheme` on backend services and global forwarding rules now defaults to `EXTERNAL_MANAGED`. Set it explicitly on existing ones.
 
-## Reference Guide
+## Newer language features
 
-Load detailed guidance based on context:
-
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Modules | `references/module-patterns.md` | Creating modules, inputs/outputs, versioning |
-| State | `references/state-management.md` | Remote backends, locking, workspaces, migrations |
-| Providers | `references/providers.md` | AWS/Azure/GCP configuration, authentication |
-| Testing | `references/testing.md` | terraform plan, terratest, policy as code |
-| Best Practices | `references/best-practices.md` | DRY patterns, naming, security, cost tracking |
-
-## Constraints
-
-### MUST DO
-- Use semantic versioning and pin provider versions
-- Enable remote state with locking and encryption
-- Validate inputs with validation blocks
-- Use consistent naming conventions and tag all resources
-- Document module interfaces
-- Run `terraform fmt` and `terraform validate`
-
-### MUST NOT DO
-- Store secrets in plain text or hardcode environment-specific values
-- Use local state for production or skip state locking
-- Mix provider versions without constraints
-- Create circular module dependencies or skip input validation
-- Commit `.terraform` directories
-
-## Code Examples
-
-### Minimal Module Structure
-
-**`main.tf`**
-```hcl
-resource "aws_s3_bucket" "this" {
-  bucket = var.bucket_name
-  tags   = var.tags
-}
-```
-
-**`variables.tf`**
-```hcl
-variable "bucket_name" {
-  description = "Name of the S3 bucket"
-  type        = string
-
-  validation {
-    condition     = length(var.bucket_name) > 3
-    error_message = "bucket_name must be longer than 3 characters."
-  }
-}
-
-variable "tags" {
-  description = "Tags to apply to all resources"
-  type        = map(string)
-  default     = {}
-}
-```
-
-**`outputs.tf`**
-```hcl
-output "bucket_id" {
-  description = "ID of the created S3 bucket"
-  value       = aws_s3_bucket.this.id
-}
-```
-
-### Remote Backend Configuration (S3, native locking)
-
-```hcl
-terraform {
-  backend "s3" {
-    bucket       = "my-tf-state"
-    key          = "env/prod/terraform.tfstate"
-    region       = "us-east-1"
-    encrypt      = true
-    use_lockfile = true # Terraform >= 1.10; use dynamodb_table on older versions
-  }
-}
-```
-
-### Provider Version Pinning
-
-```hcl
-terraform {
-  required_version = ">= 1.5.0"
-
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 6.0"
-    }
-    azurerm = {
-      source  = "hashicorp/azurerm"
-      version = "~> 4.0"
-    }
-  }
-}
-```
-
-## Output Format
-
-When implementing Terraform solutions, provide: module structure (`main.tf`, `variables.tf`, `outputs.tf`), backend and provider configuration, example usage with tfvars, and a brief explanation of design decisions.
-
+Terraform 1.14 added provider `actions` and `terraform query`; 1.15 allows variables in module `source` and `version`, and `deprecated` on variables and outputs; 1.16 allows `import` blocks inside modules. OpenTofu (MPL; Terraform is BSL) has diverged, for example state encryption since 1.7. Do not assume a configuration or state moves between them without testing.

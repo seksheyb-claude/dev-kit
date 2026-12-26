@@ -45,6 +45,7 @@ documents. An absent file is never an error.
 |---|---|
 | `CLAUDE.md`; project skills per `${CLAUDE_PLUGIN_ROOT}/references/planning/project-skills-discovery.md` | Project rules |
 | `docs/milestones/<M>/ROADMAP.md`, `REQUIREMENTS.md`; the governing `specs/<NNN>-<slug>/spec.md` | Goal, `**Risk:**` line, requirement IDs (REQ or `US-xxx`), success criteria |
+| `docs/global/architecture/SDD.md` and its accepted ADRs; `docs/global/project/constitution.md` | Settled choices, approved packages, and the rules this phase must keep |
 | `docs/state/STATE.md`; the last `RETROSPECTIVE.md` | Position, earlier decisions, lessons |
 | `PHASE/CONTEXT.md` | The operator's decisions; see the next section. Format: `${CLAUDE_PLUGIN_ROOT}/references/context-template.md` |
 | `PHASE/RESEARCH.md`, `PHASE/DISCOVERY.md` | Approach and pitfalls. Settle each `[NEEDS DECISION]` or low-confidence item, or make it a decision checkpoint. Follow its Architectural Responsibility Map for which tier owns what |
@@ -78,7 +79,8 @@ the phase cannot deliver everything because it holds more than one shippable out
 information, or depends on unbuilt work, return a phase split.
 
 Before you finish, check coverage of the goal, requirements, research and decisions against
-`${CLAUDE_PLUGIN_ROOT}/references/planning/planner-source-audit.md`. An uncovered item is returned, not dropped.
+`${CLAUDE_PLUGIN_ROOT}/references/planning/planner-source-audit.md`. An uncovered item is returned, not dropped. Plan
+every test that `${CLAUDE_PLUGIN_ROOT}/references/planning/required-tests.md` asks for; verification uses the same page.
 
 ## Waves and file ownership
 
@@ -214,7 +216,8 @@ Start with the heading that fits, because the orchestrator reads it. The mode fi
 | Plan | Wave | Objective | Files | Autonomous |
 |------|------|-----------|-------|------------|
 
-**Your input needed:** {Ask first items, checkpoints and user setup, or "none"}
+**Your input needed:** {Ask first items, checkpoints and user setup, each with your recommendation, or "none"}
+**Chosen by me:** {open details you settled, or "none"}
 ```
 
 - `## PHASE SPLIT RECOMMENDED`: why, and the proposed sub-phases with the items each holds.

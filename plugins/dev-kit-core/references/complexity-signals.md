@@ -11,15 +11,16 @@ Every task/track that declares complexity emits these fields:
 | Signal | Type | Meaning |
 |---|---|---|
 | `files` | list of paths | **Complete** file list the task/track touches — including files it will **CREATE**, not just files it edits. An incomplete list (omitting created files) is a Signal Honesty violation. |
-| `novelty` | `none` \| `low` \| `high` | How much of this work is unprecedented in the codebase. `none` = copying an established pattern; `high` = greenfield design with no local precedent. |
-| `logic` | `low` \| `medium` \| `high` | Depth of conditional/algorithmic reasoning required. `low` = straight-line code; `high` = multi-branch logic, state machines, concurrency. |
+| `novelty` | `none` \| `low` \| `high` | How well known the solution is. `none` = copying a pattern in this codebase. `low` = a standard way of doing it that is new here, including the first code of a new app on a settled design. `high` = nobody has settled how to do it, and the builder has to work that out. |
+| `logic` | `low` \| `medium` \| `high` | Depth of reasoning. `low` = straight-line code. `medium` = ordinary rules: validation, branches, transactions, date ranges, sessions. `high` = an algorithm, a state machine or concurrency that is easy to get wrong in a way its tests would not show. |
 | `ambiguity` | `low` \| `medium` \| `high` | How much judgment is required to resolve underspecified requirements. `low` = the task spec is fully literal; `high` = the implementer must make real design calls. |
 | `tests` | `none` \| `existing` \| `new` | Test surface this task affects. `new` = the task must author new test cases, not just satisfy existing ones. |
 
 A track/plan is honest about its signals when the `files` list matches what its task
 descriptions actually create or touch, and the enum values are plausible for the
-described work — e.g. greenfield architecture work declaring `novelty: none` is
-implausible and should be flagged (see `gate-plan-review.md`'s Signal Honesty check).
+described work (see `gate-plan-review.md`'s Signal Honesty check). Over-declaring is as wrong as under-declaring: everyday
+code is `sonnet` / `medium`, and work that matters is not harder because it matters. A `high` that the SDD, an ADR
+or the plan has already worked out is not `high` for the builder.
 
 ## Model Axis
 
@@ -28,12 +29,10 @@ Derived from the signals above — pick by task nature:
 | Model | When to use |
 |-------|-------------|
 | `haiku` | Pure mechanical: config edits, copy changes, string replacements, type stubs. Low on every signal. |
-| `sonnet` | Standard feature work: wiring existing patterns, API/UI implementation, predictable scope. The default when signals are middling. |
-| `opus` | Moderate-to-high complexity: multi-file refactors, non-trivial logic, real ambiguity to resolve, or high novelty. |
+| `sonnet` | Everyday code: features, API and UI work, a new app's first pages, however many files. The default. |
+| `opus` | Any signal at `high`, or a score that reaches it. |
 
-Use `opus` for anything with cross-cutting concerns or genuinely ambiguous requirements,
-regardless of file count. Use `haiku` only when every signal is at its floor. Default to
-`sonnet` when unsure.
+Use `haiku` only when every signal is at its floor, and `sonnet` when unsure.
 
 ## Effort Axis
 

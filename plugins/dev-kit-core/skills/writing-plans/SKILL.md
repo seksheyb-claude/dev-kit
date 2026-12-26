@@ -79,8 +79,8 @@ Agents read these tags, so keep all of them.
   Write `Ask first: nothing` when that is so. Add `Steps:` only where the order matters or an action
   is hard to undo, such as a migration, a deploy or a deletion.
 - **`<verify>`**: a command that ends by itself, and what it should show. If the test does not exist
-  yet, the task creates it. Where only a person can judge, add `<human-check>` with what to look at;
-  verification collects these.
+  yet, the task creates it. `${CLAUDE_PLUGIN_ROOT}/references/planning/required-tests.md` says what needs a test and
+  what is a `<human-check>`, which verification collects.
 - **`<done>`**: the results that make the goal true, including the edge cases that matter here.
 - **`<interfaces>`** (optional): exact names and types this task takes from, or gives to, another
   task. Builders see only their own brief, so state anything two plans must agree on.

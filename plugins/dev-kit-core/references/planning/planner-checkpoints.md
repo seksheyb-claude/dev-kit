@@ -34,11 +34,16 @@ An authentication error during the build becomes a checkpoint at that moment. Do
 
 ## Installing packages (npm, pip, cargo)
 
-`PHASE/RESEARCH.md` holds a `## Package Legitimacy Audit` table. If it is missing, treat each new
-package as `[ASSUMED]` and say so in your return.
+A package is approved when an accepted ADR, the SDD that passed its gate or a locked decision names it, or the
+lockfile already has it. Plan its install without a checkpoint and do not ask about it again. The task's `<verify>` still proves that it is the
+genuine package: the exact name, with a registry entry that points to the project's official repository. If it does
+not, the builder installs nothing and returns `NEEDS_CONTEXT`.
+
+Any other new package takes its level from the `## Package Legitimacy Audit` table in `PHASE/RESEARCH.md`, or is
+`[ASSUMED]` when there is none. An audit result of `[SUS]` or `[SLOP]` also overrides an approval.
 
 - `[ASSUMED]` or `[SUS]`: put a `checkpoint:human-verify` task with `gate="blocking-human"` before the
   install, linking the package's registry page. `workflow.auto_advance` never approves it.
 - `[SLOP]`: do not install it.
 - Add this row to the threat register:
-  `| T-<NN>-SC | Tampering | package installs | mitigate | legitimacy audit, and a person approves [ASSUMED] and [SUS] packages |`
+  `| T-<NN>-SC | Tampering | package installs | mitigate | genuine-package check on each install; a person approves [ASSUMED] and [SUS] packages |`

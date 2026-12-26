@@ -3,7 +3,7 @@
  * then merged mechanically into one `gate_passed`.
  * =============================================================================
  * Two surface-pinned `gate-automation` dispatches — Playwright (which invokes
- * `playwright-expert` itself) and Maestro (which invokes `test-master` itself) — run in
+ * `playwright-expert` itself) and Maestro (which invokes `testing` itself) — run in
  * parallel, each authoring and running flows on ONE surface only and writing its own
  * surface-suffixed `authoring-report.<surface>.json`. This script then ANDs the two
  * results together.
@@ -92,7 +92,7 @@
  * ── AGENT RESOLUTION — UNVERIFIED ────────────────────────────────────────────────────
  * Dispatch goes through `opts.agentType` so that `agents/gate-automation.md` stays the
  * single source of truth for the gate's procedure — including invoking `playwright-expert`
- * / `test-master` itself. The prompts built below carry ONLY that agent's documented
+ * / `testing` itself. The prompts built below carry ONLY that agent's documented
  * INPUTS plus the surface pin and the report paths; they duplicate none of its procedure
  * or output contract. What is not verified from this repo is how a plugin-namespaced agent
  * resolves by type. If the bare "gate-automation" type does not resolve in a given
@@ -105,7 +105,7 @@
 export const meta = {
   name: "e2e-split",
   description:
-    "Two surface-pinned gate-automation runs — Playwright (via playwright-expert) and Maestro (via test-master) — with a mechanical merge of the two authoring reports into one gate_passed. Only for projects spanning both surfaces.",
+    "Two surface-pinned gate-automation runs — Playwright (via playwright-expert) and Maestro (via testing) — with a mechanical merge of the two authoring reports into one gate_passed. Only for projects spanning both surfaces.",
   whenToUse:
     "THE ROUTING CONDITION IS SURFACES, NOT TRACKS. A project spanning BOTH automation surfaces (web UI and mobile) routes here — one gate-automation dispatch per surface, each pinned to its own surface and its own report file. A single-surface project does NOT: it dispatches gate-automation inline and UNSCOPED, letting the agent detect its one surface itself. This is the one place this repo's 2+-units rule reads differently — the count is surfaces, not units of work.",
   phases: [
@@ -127,7 +127,7 @@ const SURFACES = ["playwright", "maestro"];
 const SURFACE_LABEL = { playwright: "Playwright", maestro: "Maestro" };
 // The skill each surface's member invokes ITSELF (agents/gate-automation.md step 5). Named
 // here for the log line and the prompt's surface pin only — this script never invokes them.
-const SURFACE_SKILL = { playwright: "playwright-expert", maestro: "test-master" };
+const SURFACE_SKILL = { playwright: "playwright-expert", maestro: "testing" };
 // What each member is forbidden to touch, so the pin can be stated as an exclusion too.
 const OTHER_SURFACE = { playwright: "maestro", maestro: "playwright" };
 
@@ -244,7 +244,7 @@ const reportJsonPath = (surface) =>
 const reportMdPath = (surface) => `${phaseDir}/reports/automation/authoring-report.${surface}.md`;
 
 // Inputs only — `agents/gate-automation.md` owns the procedure and the output contract,
-// including invoking `playwright-expert` / `test-master` itself. What is added here and
+// including invoking `playwright-expert` / `testing` itself. What is added here and
 // nowhere else: the surface pin (this dispatch is HALF the gate) and the surface-suffixed
 // report paths that keep the two halves off each other's files.
 function dispatchPrompt(surface) {

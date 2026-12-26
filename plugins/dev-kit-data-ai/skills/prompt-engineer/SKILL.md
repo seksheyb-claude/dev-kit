@@ -9,7 +9,7 @@ metadata:
   role: expert
   scope: design
   output-format: document
-  related-skills: test-master, rag-architect, systematic-debugging
+  related-skills: testing, rag-architect, systematic-debugging
 ---
 
 # Prompt Engineer

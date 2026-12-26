@@ -245,7 +245,7 @@ Instead, dispatch one investigator per hypothesis, **all in a single message so 
    - Automated test if possible; one-off test script if no framework
    - MUST have before fixing
    - The regression test must **fail without the fix** (proves the test is meaningful) and **pass with the fix** (proves the fix works)
-   - Use the test-driven-development skill if available for writing proper failing tests
+   - Use the `dev-kit-core:testing` skill for writing proper failing tests
 
 2. **Implement Single Fix**
    - Address the root cause identified
@@ -404,7 +404,7 @@ These techniques are part of systematic debugging and available in this director
 - **`condition-based-waiting.md`** - Replace arbitrary timeouts with condition polling (see `condition-based-waiting-example.ts`)
 
 **Related skills:**
-- **test-driven-development** - For creating failing test case (Phase 4, Step 1)
+- **testing** - For creating failing test case (Phase 4, Step 1)
 - **verification-before-completion** - Verify fix worked before claiming success
 
 ## Real-World Impact

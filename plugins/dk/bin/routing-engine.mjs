@@ -25,12 +25,14 @@
  *    for non-coding work, where "files" is not a meaningful breadth or sensitivity source.
  * 2. Per-agent pins (`config.agents`): a model pin short-circuits the capability axis; an effort
  *    floor raises the computed effort.
- * 3. Expressibility resolution: the *decision* (model + effort) is separate from how the effort can
- *    actually be TRANSMITTED at the dispatch surface. The Agent tool has no effort parameter at all;
- *    a given model may not accept every effort level. `effortParam` is what the caller may pass as a
- *    real parameter, and `null` means "this effort has to travel as prompt text instead". Effort is
- *    never lowered to fit a model — that would let a transport limitation quietly change a routing
- *    decision, which is the failure this whole axis-independence design exists to avoid.
+ * 3. The effort ceiling: scoring (bands, floors, pins) never returns above `high`. `xhigh` and
+ *    `max` come only from the operator naming the level (`descriptor.operatorEffort`).
+ * 4. Expressibility resolution: the *decision* (model + effort) is separate from how the effort can
+ *    actually be TRANSMITTED at the dispatch surface. A surface or a model may not accept every
+ *    effort level. `effortParam` is what the caller may pass as a real parameter, and `null` means
+ *    "this effort has to travel as prompt text instead". Effort is never lowered to fit a model —
+ *    that would let a transport limitation quietly change a routing decision, which is the failure
+ *    this whole axis-independence design exists to avoid.
  */
 
 // ---------------------------------------------------------------------------
@@ -57,6 +59,32 @@ export const VERIFIABILITY = { checked: 0, skim: 1, unverified: 2 };
 export const PROFILES = ['coding', 'research', 'review', 'writing', 'ops'];
 export const SURFACES = ['agent', 'workflow'];
 export const INEXPRESSIBLE_MODES = ['prompt-text', 'bump-model'];
+
+/** Every effort level the dispatch surfaces know, lowest first. */
+export const EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+/**
+ * The highest effort scoring can return. Deliberately not a config key: a project config copy
+ * (including one that still declares xhigh/max bands or floors) must not be able to lift it.
+ */
+export const SCORED_EFFORT_CEILING = 'high';
+
+/**
+ * Caps a scored effort at the ceiling, then applies the operator's explicitly named effort, which
+ * wins outright in either direction. Appends to `reasons` whenever it changes the effort.
+ */
+export function resolveCeiling(scored, operatorEffort, reasons) {
+  let effort = scored;
+  if (rank(effort, EFFORT_LEVELS) > rank(SCORED_EFFORT_CEILING, EFFORT_LEVELS)) {
+    reasons.push(`ceiling: scoring reached ${effort}, capped at ${SCORED_EFFORT_CEILING} — only the operator can name a higher effort`);
+    effort = SCORED_EFFORT_CEILING;
+  }
+  if (operatorEffort) {
+    reasons.push(`operator: named effort ${operatorEffort} (scored ${effort})`);
+    effort = operatorEffort;
+  }
+  return effort;
+}
 
 // ---------------------------------------------------------------------------
 // Tiny glob matcher — `**` crosses separators, `*` does not. Case-insensitive.
@@ -122,6 +150,9 @@ export function validateConfig(cfg) {
   if (!efforts.length) bad('effortBands is empty or missing');
   if (models.some((m) => typeof m !== 'string' || !m)) bad('every modelBands entry needs a "model" name');
   if (efforts.some((e) => typeof e !== 'string' || !e)) bad('every effortBands entry needs an "effort" name');
+  for (const e of efforts) {
+    if (!EFFORT_LEVELS.includes(e)) bad(`effortBands names unknown effort "${e}" (levels: ${EFFORT_LEVELS.join('|')})`);
+  }
 
   for (const f of cfg.capabilityFloors ?? []) {
     if (!models.includes(f.model)) bad(`capabilityFloors names model "${f.model}", absent from modelBands`);
@@ -129,24 +160,24 @@ export function validateConfig(cfg) {
     if (!scaleValues(f.signal).includes(f.atLeast)) bad(`capabilityFloors "${f.signal}" atLeast "${f.atLeast}" is not a value of that scale`);
   }
   for (const f of cfg.effortFloors ?? []) {
-    if (!efforts.includes(f.effort)) bad(`effortFloors names effort "${f.effort}", absent from effortBands`);
+    if (!EFFORT_LEVELS.includes(f.effort)) bad(`effortFloors names unknown effort "${f.effort}"`);
     if (!SCALES[f.signal]) bad(`effortFloors names unknown signal "${f.signal}"`);
     if (!scaleValues(f.signal).includes(f.atLeast)) bad(`effortFloors "${f.signal}" atLeast "${f.atLeast}" is not a value of that scale`);
   }
-  if (cfg.criticalEffortFloor && !efforts.includes(cfg.criticalEffortFloor))
-    bad(`criticalEffortFloor "${cfg.criticalEffortFloor}" is absent from effortBands`);
+  if (cfg.criticalEffortFloor && !EFFORT_LEVELS.includes(cfg.criticalEffortFloor))
+    bad(`criticalEffortFloor "${cfg.criticalEffortFloor}" is not an effort level`);
   if (!Number.isInteger(cfg.haikuFileBumpThreshold) || cfg.haikuFileBumpThreshold < 1)
     bad('haikuFileBumpThreshold must be a positive integer');
 
   // --- router-only keys -----------------------------------------------------
   const eps = cfg.effortParamSupport;
   if (!eps || typeof eps !== 'object' || Array.isArray(eps))
-    bad('effortParamSupport is missing or not an object (model name -> array of effort levels it accepts as a parameter)');
+    bad('effortParamSupport is missing or not an object (model or surface name -> array of effort levels it accepts as a parameter)');
   for (const [m, list] of Object.entries(eps)) {
-    if (!models.includes(m)) bad(`effortParamSupport names model "${m}", absent from modelBands`);
+    if (!models.includes(m) && !SURFACES.includes(m)) bad(`effortParamSupport names model "${m}", absent from modelBands`);
     if (!Array.isArray(list)) bad(`effortParamSupport["${m}"] must be an array of effort names (use [] for "expresses none")`);
     for (const e of list) {
-      if (!efforts.includes(e)) bad(`effortParamSupport["${m}"] lists effort "${e}", absent from effortBands`);
+      if (!EFFORT_LEVELS.includes(e)) bad(`effortParamSupport["${m}"] lists unknown effort "${e}"`);
     }
   }
   for (const m of models) {
@@ -166,13 +197,13 @@ export function validateConfig(cfg) {
         bad(`agents["${name}"] must be an object with an optional "model" and/or "effortFloor"`);
       if (entry.model !== undefined && entry.model !== 'inherit' && !models.includes(entry.model))
         bad(`agents["${name}"].model "${entry.model}" is neither a modelBands model nor "inherit"`);
-      if (entry.effortFloor !== undefined && !efforts.includes(entry.effortFloor))
-        bad(`agents["${name}"].effortFloor "${entry.effortFloor}" is absent from effortBands`);
+      if (entry.effortFloor !== undefined && !EFFORT_LEVELS.includes(entry.effortFloor))
+        bad(`agents["${name}"].effortFloor "${entry.effortFloor}" is not an effort level`);
     }
   }
 
   cfg._models = models;
-  cfg._efforts = efforts;
+  cfg._efforts = EFFORT_LEVELS;
   return cfg;
 }
 
@@ -189,8 +220,8 @@ export function validateConfig(cfg) {
  * Pipeline
  *   1. pin lookup           config.agents[descriptor.agent]
  *   2. signal scoring       capability / risk, both 0-12
- *   3. bands -> floors -> critical-path floor -> haiku context guard   (order matters; it mirrors
- *                           complexity-score.mjs exactly)
+ *   3. bands -> floors -> critical-path floor -> ceiling / operator effort -> haiku context guard
+ *                           (order matters; it mirrors complexity-score.mjs exactly)
  *   4. expressibility       how, and whether, the effort can be passed as a real parameter
  *
  * Returns { model, effort, effortParam, capability, risk, reasons }.
@@ -201,8 +232,8 @@ export function score(descriptor, config) {
   if (!cfg || typeof cfg !== 'object') throw new Error('config: missing — call validateConfig first');
 
   const models = cfg._models ?? (cfg.modelBands ?? []).map((b) => b.model);
-  const efforts = cfg._efforts ?? (cfg.effortBands ?? []).map((b) => b.effort);
-  if (!models.length || !efforts.length) throw new Error('config: modelBands/effortBands missing — call validateConfig first');
+  const efforts = EFFORT_LEVELS;
+  if (!models.length || !(cfg.effortBands ?? []).length) throw new Error('config: modelBands/effortBands missing — call validateConfig first');
 
   // --- 0. descriptor shape --------------------------------------------------
   if (!descriptor || typeof descriptor !== 'object' || Array.isArray(descriptor)) bad('must be a JSON object');
@@ -257,6 +288,11 @@ export function score(descriptor, config) {
     if (ctx[k] !== undefined && (!Number.isInteger(ctx[k]) || ctx[k] < 0))
       bad(`context.${k} must be a non-negative integer`);
   }
+
+  // Set only from the operator's own words for this dispatch, never from the dispatcher's judgment.
+  const operatorEffort = descriptor.operatorEffort ?? null;
+  if (operatorEffort !== null && !EFFORT_LEVELS.includes(operatorEffort))
+    bad(`"operatorEffort" must be one of ${EFFORT_LEVELS.join('|')} when present (got ${JSON.stringify(operatorEffort)})`);
 
   // --- 1. pin lookup --------------------------------------------------------
   const pin = (cfg.agents && Object.prototype.hasOwnProperty.call(cfg.agents, descriptor.agent))
@@ -322,8 +358,9 @@ export function score(descriptor, config) {
     }
   }
 
-  // critical-path effort floor
-  if (cfg.criticalEffortFloor && sensitivity === 3 && rank(cfg.criticalEffortFloor, efforts) > rank(effort, efforts)) {
+  // critical-path effort floor. Paths only: a gateFeeding flag already counts 3 toward risk, and
+  // letting it force this floor would put every gate agent at `high` regardless of its signals.
+  if (cfg.criticalEffortFloor && globSensitivity === 3 && rank(cfg.criticalEffortFloor, efforts) > rank(effort, efforts)) {
     effort = cfg.criticalEffortFloor;
     reasons.push(`critical-path floor: touches a critical path, forces ${cfg.criticalEffortFloor} effort`);
   }
@@ -333,6 +370,8 @@ export function score(descriptor, config) {
     reasons.push(`pin: agents.${descriptor.agent}.effortFloor = ${pin.effortFloor} raises effort from ${effort}`);
     effort = pin.effortFloor;
   }
+
+  effort = resolveCeiling(effort, operatorEffort, reasons);
 
   // haiku context guard. Skipped under a model pin for the same reason the capability floors are.
   if (pinnedModel === null && model === models[0] && hasFiles && files.length > cfg.haikuFileBumpThreshold) {
@@ -359,20 +398,22 @@ export function score(descriptor, config) {
  * transport problem, and silently downgrading effort to fit it would make the routing decision a
  * function of the plumbing.
  *
- * The "agent" surface is hardcoded rather than config-driven because it is a property of the Agent
- * tool's own signature — there is no effort parameter to pass, for any model. That is not a project
- * tunable, so it does not belong in a project config file.
+ * `effortParamSupport` is keyed by model and, optionally, by surface. A surface list that omits the
+ * effort sends it as prompt text and leaves the model alone, since no model change can fix a surface
+ * gap. `"agent": []` is the setting for Claude Code older than 2.1.292, whose Agent tool has no
+ * effort parameter.
  */
 function resolveExpressibility(surface, model, effort, cfg, models, reasons) {
-  if (surface === 'agent') {
-    reasons.push(`expressibility: surface "agent" has no effort parameter for any model — effort "${effort}" travels as prompt text`);
+  const surfaceList = cfg.effortParamSupport?.[surface];
+  if (surfaceList && !surfaceList.includes(effort)) {
+    reasons.push(`expressibility: surface "${surface}" does not accept effort "${effort}" as a parameter — travels as prompt text`);
     return { model, effortParam: null };
   }
 
-  // "inherit" means the orchestrator's own model runs the work. Workflow's effort opt is applied at
+  // "inherit" means the orchestrator's own model runs the work. The effort parameter is applied at
   // dispatch without naming a model, so it is expressible regardless of which model is inherited.
   if (model === 'inherit') {
-    reasons.push(`expressibility: model "inherit" — effort "${effort}" passes through as the Workflow effort opt (model-agnostic at dispatch)`);
+    reasons.push(`expressibility: model "inherit" — effort "${effort}" passes through as the effort parameter (model-agnostic at dispatch)`);
     return { model, effortParam: effort };
   }
 

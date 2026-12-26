@@ -35,14 +35,20 @@
  *   capability = novelty + logic + ambiguity + breadth + fanout      -> band -> model
  *   risk       = sensitivity + blast + reversibility + tests + ambiguity -> band -> effort
  *
+ * EFFORT CEILING
+ * --------------
+ * Scoring never computes above `high`. A declared `xhigh`/`max` fails the gate unless the track's
+ * signal bullet carries `operator-effort: <level>`, which the planner writes only when the operator
+ * named that level. The Effort column alone is model-written and is not an operator request.
+ *
  * The scales, glob matcher, bucketing, band lookup and rank machinery are NOT owned here — they
  * live in `routing-engine.mjs` (dev-kit's model router core) and are imported below. This file is
  * the plan-map front-end onto that engine: parsing the table and signal bullets, the dependency
- * graph and blast radius, calibration, CLI flags and rendering. Effort now has five bands
- * (low/medium/high/xhigh/max) instead of three; see complexity.config.json's `_effortBands_comment`.
+ * graph and blast radius, calibration, CLI flags and rendering.
  *
- * then, in order: capability floors (raw enums only) -> critical-path effort floor -> haiku context
- * guard. There is deliberately NO effort-driven model floor; see `_onInexpressibleEffort_note` in
+ * then, in order: capability floors (raw enums only) -> effort floors -> critical-path effort floor
+ * -> ceiling / operator-effort -> haiku context guard. There is deliberately NO effort-driven model
+ * floor; see `_onInexpressibleEffort_note` in
  * complexity.config.json.
  *
  * USAGE
@@ -63,7 +69,10 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, resolve, join } from 'node:path';
-import { matchAnyFile, bucket, bandFor, rank, scaleValues, scaleScore, validateConfig } from './routing-engine.mjs';
+import {
+  matchAnyFile, bucket, bandFor, rank, scaleValues, scaleScore, validateConfig,
+  EFFORT_LEVELS, SCORED_EFFORT_CEILING, resolveCeiling,
+} from './routing-engine.mjs';
 
 const SELF_DIR = dirname(new URL(import.meta.url).pathname);
 
@@ -76,18 +85,11 @@ const die = (msg) => { process.stderr.write(`complexity-score: ${msg}\n`); proce
 const LEGACY_ON_INEXPRESSIBLE_EFFORT = 'prompt-text';
 
 /**
- * The plugin default for `effortParamSupport`: every model expresses every effort level as a real
- * parameter — matching the 2026-07-30 15-cell empirical probe recorded in complexity.config.json's
- * `_effortParamSupport_note` (haiku's formerly-empty list was an ADD-SDD carryover that probe
- * falsified). "Every effort" means every effort this config's own effortBands actually declares,
- * not a hardcoded five. A config that predates the router may also predate the 5-level ladder
- * (still on the 3-level low/medium/high one); hardcoding xhigh/max into the default would make
- * validateConfig reject a support list naming effort levels the config's own effortBands doesn't
- * have, which is a second migration hazard stacked on the one this is fixing.
+ * The plugin default for `effortParamSupport`, injected for a config that predates the router: every
+ * model expresses every effort level as a real parameter.
  */
-function defaultEffortParamSupport(cfg) {
-  const efforts = Array.isArray(cfg.effortBands) ? cfg.effortBands.map((b) => b?.effort).filter(Boolean) : [];
-  return { haiku: [...efforts], sonnet: [...efforts], opus: [...efforts] };
+function defaultEffortParamSupport() {
+  return { haiku: [...EFFORT_LEVELS], sonnet: [...EFFORT_LEVELS], opus: [...EFFORT_LEVELS] };
 }
 
 function loadConfig(planPath) {
@@ -110,7 +112,7 @@ function loadConfig(planPath) {
   // so the scorer keeps running rather than breaking every project's gate the moment this ships.
   let usedDefaults = false;
   if (cfg.effortParamSupport === undefined) {
-    cfg.effortParamSupport = defaultEffortParamSupport(cfg);
+    cfg.effortParamSupport = defaultEffortParamSupport();
     usedDefaults = true;
   }
   if (cfg.onInexpressibleEffort === undefined) {
@@ -286,6 +288,17 @@ function scoreTrack(row, sig, graph, cfg, calibration) {
     reasons.push(`critical-path floor: touches a critical path, forces ${cfg.criticalEffortFloor} effort`);
   }
 
+  // 3c. ceiling, and the operator's named effort
+  const operatorEffort = sig['operator-effort'] || null;
+  if (operatorEffort && !EFFORT_LEVELS.includes(operatorEffort))
+    errors.push(`operator-effort must be one of ${EFFORT_LEVELS.join('|')}, got "${operatorEffort}"`);
+  const namedEffort = EFFORT_LEVELS.includes(operatorEffort) ? operatorEffort : null;
+  effort = resolveCeiling(effort, namedEffort, reasons);
+
+  const aboveCeiling = (e) => rank(e, EFFORT_LEVELS) > rank(SCORED_EFFORT_CEILING, EFFORT_LEVELS);
+  if (aboveCeiling(row.declaredEffort) && row.declaredEffort !== namedEffort)
+    errors.push(`declared effort "${row.declaredEffort}" is above the ${SCORED_EFFORT_CEILING} ceiling and the signal block does not name it in operator-effort — declare ${SCORED_EFFORT_CEILING} or lower unless the operator named this level`);
+
   // 4. haiku context guard
   if (model === cfg._models[0] && files.length > cfg.haikuFileBumpThreshold) {
     model = cfg._models[1] ?? model;
@@ -296,6 +309,7 @@ function scoreTrack(row, sig, graph, cfg, calibration) {
     errors,
     factors: { novelty: raw.novelty, logic: raw.logic, ambiguity: raw.ambiguity, tests: raw.tests, breadth, fanout, blast, sensitivity, reversibility },
     capability, risk, model, effort, reasons,
+    operatorEffort: namedEffort,
     appliedAdjustments: applied,
     fileCount: files.length,
   };
@@ -348,6 +362,8 @@ const tracks = rows.map((row) => {
 
 const failing = tracks.filter((t) => t.direction === 'under' || t.direction === 'error');
 const warning = tracks.filter((t) => t.direction === 'over');
+// An effort above the ceiling passes on the bullet's say-so, so it is always surfaced.
+const named = tracks.filter((t) => t.direction !== 'error' && rank(t.operatorEffort, EFFORT_LEVELS) > rank(SCORED_EFFORT_CEILING, EFFORT_LEVELS));
 const ok = failing.length === 0;
 
 if (asJson) {
@@ -361,7 +377,10 @@ if (asJson) {
       t.errors?.length
         ? `track ${t.track}: ${t.errors.join('; ')}`
         : `track ${t.track}: declared ${t.declared.model}/${t.declared.effort} but computed ${t.computed.model}/${t.computed.effort}`),
-    warnings: warning.map((t) => `track ${t.track}: declared ${t.declared.model}/${t.declared.effort} above computed ${t.computed.model}/${t.computed.effort} — safe, but costs tokens`),
+    warnings: [
+      ...warning.map((t) => `track ${t.track}: declared ${t.declared.model}/${t.declared.effort} above computed ${t.computed.model}/${t.computed.effort} — safe, but costs tokens`),
+      ...named.map((t) => `track ${t.track}: effort ${t.operatorEffort} rests on operator-effort in its signal block — confirm the operator named it`),
+    ],
   }, null, 2) + '\n');
 } else {
   const pad = (s, n) => String(s ?? '').padEnd(n);
@@ -376,7 +395,8 @@ if (asJson) {
     for (const e of t.errors ?? []) process.stdout.write(`${' '.repeat(24)}!! ${e}\n`);
   }
   process.stdout.write('\n');
-  if (failing.length) process.stdout.write(`${failing.length} track(s) under-declared or missing signals — the plan cannot pass the gate.\n`);
+  for (const t of named) process.stdout.write(`${t.track}: effort ${t.operatorEffort} rests on operator-effort — confirm the operator named it.\n`);
+  if (failing.length) process.stdout.write(`${failing.length} track(s) under-declared, above the effort ceiling, or missing signals — the plan cannot pass the gate.\n`);
   else if (warning.length) process.stdout.write(`${warning.length} track(s) over-declared. Safe; costs tokens. Gate passes.\n`);
   else process.stdout.write('All tracks match their computed tier.\n');
 }

@@ -1,53 +1,52 @@
-# Planner — MVP Mode (Vertical Slice Strategy)
+# MVP mode
 
-> Loaded by the `planner` agent only when `MVP_MODE=true`. Standard horizontal-layer planning rules continue to apply for all other phases.
+Each task adds something a user can do. The whole phase works this way or none of it does.
 
-## Core Rule
+The roadmap goal must be a user story: `As a [role], I want to [capability], so that [outcome].` If it
+is not, return that to the orchestrator; do not invent one. Put it in the lowest-numbered plan, after
+the Parallel Execution Map:
 
-**Decompose by feature slice, not by technical layer.** Every task must move the user-facing capability forward. After each task, a real user can click through more of the feature than they could before.
+```markdown
+## Phase Goal
 
-**Forbidden** in MVP mode:
-- "Create the database schema" as a standalone task
-- "Build the API layer" as a standalone task
-- "Wire up the UI" as a final integration task
+**As a** [role], **I want to** [capability], **so that** [outcome].
+```
 
-**Required** in MVP mode:
-- The first non-test task produces a working end-to-end path. Stubs are allowed for non-critical branches; the happy path must be real.
-- Each subsequent task either adds a new slice OR refines an existing slice (validation, error states, edge cases).
-- The phase goal is framed as a user story: "**As a** [user], **I want to** [do X], **so that** [Y]."
+Order the work like this:
 
-## Task Order Pattern
+1. A failing end-to-end test of the main path.
+2. The thinnest path from UI to data that passes it. Side branches may be stubs; the main path is real.
+3. Real behaviour in place of every stub, then validation, error states and empty states, as far as the
+   acceptance criteria ask.
 
-For a feature `F`:
+Every stub is replaced within this phase.
 
-1. **Failing end-to-end test** for the happy path of `F`.
-2. **Thinnest viable slice** — UI form → API endpoint → DB read/write — that makes the test pass. Hard-coded values, missing validation, no error states are fine here.
-3. **Real data layer** — replace any stubs from Task 2 with real queries.
-4. **Validation + error states** — invalid input, network failure, empty states.
-5. **Production polish** — loading indicators, edge cases, accessibility checks.
+## Walking skeleton
 
-Tasks 3-5 are not always all needed; gate by the phase's acceptance criteria.
+`WALKING_SKELETON=true` applies to phase 1 of a new project. Build the smallest capability that proves
+the whole stack: scaffold, one real route, one real database read and write, one UI action wired to the
+API, and a dev deployment or one command that runs it all locally.
 
-## Walking Skeleton Mode (`WALKING_SKELETON=true`)
+Also write `PHASE/<NN>-<MM>-SKELETON.md`. Later phases build on its choices without reopening them:
 
-When the orchestrator sets `WALKING_SKELETON=true` (Phase 1 of a new project under `--mvp`), the plan changes shape:
+```markdown
+# Walking Skeleton — [Project]
 
-- The "feature" is the application itself. Pick the smallest meaningful capability that proves the full stack works (e.g., "user can sign up and see their name on a dashboard").
-- The plan **must include**:
-  - Project scaffold (framework init, routing, build, lint)
-  - One real DB read/write
-  - One real UI interaction wired to the API
-  - Deployment to a dev environment (or a documented local-run command that exercises the full stack)
-- The plan **must produce** `<NN>-<MM>-SKELETON.md` in the phase directory alongside `<NN>-<MM>-PLAN.md`. Use the template at `@references/planning/skeleton-template.md`. `<NN>-<MM>-SKELETON.md` records the architectural decisions that subsequent phases will build on (chosen framework, DB, deployment target, auth approach, directory layout).
+**Phase:** <NN>
 
-`<NN>-<MM>-SKELETON.md` is the architectural backbone for every later vertical slice; treat it as a contract, not a scratchpad.
+## Capability Proven End-to-End
+[One sentence]
 
-## Anti-Patterns to Reject
+## Architectural Decisions
 
-- **Layer cake disguised as slices.** Three "vertical" tasks where Task 1 is "all the schemas", Task 2 is "all the endpoints", Task 3 is "all the UI" — that is horizontal planning with new labels. Reject.
-- **Skeleton bloat.** Walking Skeleton is the *thinnest* working stack, not "Phase 1 of a normal app." If Skeleton has more than ~5 tasks, you are not skeletonizing.
-- **Premature SPIDR splitting.** SPIDR splitting is the `mvp-phase` command's job, not the planner's. If the phase scope feels too large, surface it via the verification loop, do not split silently.
+| Decision | Choice | Rationale |
+|---|---|---|
+| Framework | | |
+| Data layer | | |
+| Auth | | |
+| Deployment target | | |
+| Directory layout | | |
 
-## Acceptance Test for Your Plan
-
-Before emitting the plan, ask: **after Task N completes, can a real user *do* something they could not do after Task N-1?** If the answer is "no, but the foundation is laid", you have a horizontal task disguised as a slice. Restructure.
+## Out of Scope
+[What later phases add]
+```

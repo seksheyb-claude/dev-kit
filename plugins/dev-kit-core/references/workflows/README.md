@@ -123,6 +123,9 @@ cannot safely serve.
 
 ## 5. Script index
 
+The record of which inline fan-outs were converted into these scripts is in
+[`CONVERSIONS.md`](CONVERSIONS.md).
+
 All 25 `Workflow` scripts in the corpus, their owning asset (the file carrying the
 routing table that decides whether a run reaches this script), and what each fans out
 over.

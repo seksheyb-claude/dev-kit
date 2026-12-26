@@ -66,7 +66,7 @@ you saw it rendered or only in code. Still score it and write it, then list it u
 ### Pillar 1: Copywriting ({score}/4)
 - **[BLOCKER|WARNING|BELOW BAR]** {finding with file:line}
 
-{the same for pillars 2-6; a finding carries the same label here and in Priority Fixes}
+{the same for pillars 2-6. Every finding starts with [BLOCKER], [WARNING] or [BELOW BAR], the same label as in Priority Fixes}
 
 ## Needs Human Review
 

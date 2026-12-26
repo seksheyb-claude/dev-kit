@@ -66,9 +66,9 @@ drive or attack it meanwhile. If the site needs a login you were not given, say 
 
 **Depth.** Full (default): 5-8 pages reachable from the home page, with their flows. Quick: home plus
 two key pages. Deep: 10-15 pages, every flow. On a feature branch with no URL, audit the pages the
-branch diff touches. Regression: a full run, compared with `docs/state/baselines/design-baseline.json`
-(grade deltas, new and resolved findings). If that file does not exist yet, this run establishes it;
-say so and give no deltas.
+branch diff touches.
+
+- **Regression:** a full run, compared with `docs/state/baselines/design-baseline.json` (grade deltas, new and resolved findings). If that file does not exist yet, this run establishes it; say so and give no deltas.
 
 ### Read the phase reports
 

@@ -22,4 +22,4 @@ Model and effort: agent defaults, adjusted for this phase's risk per references/
 
 Then eval-planner last and alone. Step 11's eval-auditor audits these rubrics against what actually got built.
 
-**UI chain.** The ui-researcher agent first, then the ui-checker agent against the UI-SPEC.md it produced — riding the AI pair's Workflow when that pair has not been dispatched yet, otherwise a plain inline `Agent` call after it. Either way ui-checker runs exactly once, and never before ui-researcher returns.
+**UI chain.** The ui-researcher agent first, then the ui-checker agent against the UI-SPEC.md it produced — riding the AI pair's Workflow when that pair has not been dispatched yet, otherwise a plain inline `Agent` call after it. Either way ui-checker runs exactly once, and never before ui-researcher returns. Commit the finished specs.

@@ -12,3 +12,5 @@ Then decide which of these the spec needs, and say in one line what you skipped 
   running them is mine.
 - the backlog-grooming skill, when items were left for later or the backlog already has entries.
   Only assumptions that came back validated go into it.
+
+Commit what this step wrote.

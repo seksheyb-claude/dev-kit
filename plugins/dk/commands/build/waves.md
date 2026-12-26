@@ -1,10 +1,11 @@
 ---
-description: Build the phase in waves of parallel tracks, UI included, in a worktree; end at finishing-a-development-branch with "keep".
-argument-hint: "[NN] [MM]"
+description: Build the phase in waves of parallel tracks, UI included, on the milestone branch; end at finishing-a-development-branch with "keep".
+argument-hint: "[NN]"
 gate: always
 ---
-Use using-git-worktrees for the workspace, then the sprint-execution skill for phase <NN>, plan <MM>.
-Builders test their own work and you test after each merge; review is step 10, verification step 11.
+Use the sprint-execution skill for phase <NN>, over all of its plans, with `milestone/<M>` as integration
+branch, checked out in the main working tree. Only the tracks get worktrees. Builders test their own work
+and you test after each merge; review is step 10, verification step 11.
 
 Name in each track's brief the skill that owns its surface, from the lanes enabled at step 2, and show
 me that mapping before you dispatch. Add where they apply: secure-code-guardian (auth, input, crypto),

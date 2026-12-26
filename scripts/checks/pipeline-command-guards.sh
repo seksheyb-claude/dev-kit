@@ -172,6 +172,31 @@ for key in requirements/market requirements/premortem close/product-loop close/f
 done
 [ $g7 -eq 0 ] && note "ok"
 
+# ---------------------------------------------------------------------------
+# Guard 8 — hand-offs between steps. A step that writes documents commits them, because build
+# worktrees and later sessions see only what is committed. A verdict reaches the command that handles
+# it whichever command returned it, and every operator gate has a line in the sleep-policy example.
+# ---------------------------------------------------------------------------
+echo "Guard 8: hand-offs"
+g8=0
+need() { grep -qiE "$2" "$CMDS/$1.md" || { bad "commands/$1.md: $3"; g8=1; }; }
+for c in bootstrap/{constitution,intake} requirements/{specify,market,premortem,scope-gate} arch/{design,gate} \
+         roadmap/build design/system discover/phase spec/phase plan/write review/cycle \
+         verify/{phase,human,remediate,e2e} ship/infra close/{operate,product-loop,followups,milestone}; do
+  need "$c" 'commit' "writes documents but does not say to commit them"
+done
+for c in requirements/scope-gate arch/gate plan/gate review/cycle verify/{human,remediate} final/gate; do
+  need "$c" '^blocking: true' "is no longer blocking"
+done
+need verify/human '^on:.*human_needed.*verify:remediate' "does not catch human_needed from verify:remediate"
+need verify/remediate '^on:.*gaps_found.*verify:human' "does not catch an item failed in verify:human"
+for c in verify/{phase,human,remediate}; do need "$c" 'dk-measure.mjs phase' "a passed phase is not measured"; done
+for f in $(grep -rl '^gate: operator' "$CMDS"); do
+  key="${f#$CMDS/}"; key="${key%.md}"; key="${key/\//:}"
+  grep -qE "^  $key:" "$CONTRACT" || { bad "state-contract.md's policy example has no key $key"; g8=1; }
+done
+[ $g8 -eq 0 ] && note "ok"
+
 echo
 if [ $fail -eq 0 ]; then echo "pipeline-command-guards: PASS ($(step_commands | wc -l) step commands)"; else echo "pipeline-command-guards: FAIL"; fi
 exit $fail

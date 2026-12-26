@@ -1,5 +1,9 @@
-# Pipeline scratch — everything else under docs/state/ is durable and committed
+# Pipeline scratch — .dk-state and everything else under docs/state/ is durable and committed
 docs/state/tmp/
+
+# Worktrees of build and fix tracks
+.claude/worktrees/
+.worktrees/
 
 # Local, machine-specific Claude Code settings
 .claude/settings.local.json

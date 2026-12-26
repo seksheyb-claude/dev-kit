@@ -9,7 +9,7 @@ edit freeze.
 Then use the land-and-deploy skill on this milestone's PR. Before merging it confirms that CI passed on
 the current head and that nothing was pushed since the docs were checked, then shows me the readiness
 report and waits for my yes. A yes to starting this step is not a yes to the merge. In an unattended run,
-only a policy answer for this step can stand in for it, under the limits the skill sets.
+only the policy answer `approve-merge` can stand in for it, under the limits the skill sets.
 
-If the docs check no longer covers the head, stop: that step runs again first. Keep this milestone's
-worktree. Tell me the verdict, and what is live now.
+If the docs check no longer covers the head, stop: that step runs again first. After the merge,
+the work and the report go on `milestone/<M>-close`. Tell me the verdict, and what is live now.

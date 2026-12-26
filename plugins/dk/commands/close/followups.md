@@ -13,3 +13,5 @@ short outline instead.
 
 **An unrehearsed failure mode.** Use the chaos-engineer skill in its game-day mode to rehearse it, and
 verify that the alerting and recovery you just tuned fire under it.
+
+Commit the result on `milestone/<M>-close`.

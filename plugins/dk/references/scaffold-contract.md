@@ -10,7 +10,9 @@ State which rule you applied for every file you touch, so a re-run is auditable.
 **1. Scaffolded templates — write once, never overwrite.** `CLAUDE.md`, `.gitignore`,
 `.claude/settings.json`, `docs/SITEMAP.md` and the three doc tiers. These become project content the
 moment they land: the operator edits them, and a re-run that clobbered them would destroy real work.
-If one already exists, leave it and report it as skipped. Re-running `init` never refreshes them.
+If one already exists, leave it and report it as skipped. Re-running `init` never refreshes them. Two
+exceptions only add: the template's missing lines go at the end of an existing `.gitignore`, and missing
+`enabledPlugins` and `extraKnownMarketplaces` entries go into an existing `.claude/settings.json`.
 `docs/milestones/<M>/OPTIONS.md` is not scaffolded: `/dk:bootstrap:constitution` writes it from the
 operator's answers, because a template with default values would skip steps nobody declined.
 

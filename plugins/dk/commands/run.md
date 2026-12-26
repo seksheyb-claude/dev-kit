@@ -24,10 +24,17 @@ closed key set, ≤15 lines, overwritten never appended. Follow it exactly; do n
 - A skip is a decided result, not a missing one. When a false precondition, or the command's own
   judgment, skips a step, note `skipped` and the reason in the journal and go on, blocking gate
   or not: a `small` phase builds without a plan gate, so do not look for `gate_passed`. Leave
-  `verdict:` as the last command that ran, because later `on:` conditions read it. A blocking gate
-  that ran and returned no verdict has not been skipped and has not passed.
-- `blocking: true` — a REVISE/BLOCKER/UNSOUND/`gate_passed: false`/`human_needed` verdict, or a P0/P1
-  still open after review round 3, halts the walk in every mode, including sleep. Report and stop.
+  `verdict:` as the last command that ran, because later `on:` conditions read it.
+
+**These verdicts halt the walk in every mode, sleep included.** Record the step as below, report, and stop:
+
+- `REVISE`, `BLOCKER` (the final gate's too), `UNSOUND` or `gate_passed: false`, from a `blocking: true`
+  command;
+- a review that ended in `ask_operator` or did not finish;
+- a verification gap or eval BLOCKER still open after two remediation cycles;
+- `human_needed` from any command, flagged or not. Run `/dk:verify:human` first, so that the list is
+  shown; only the operator's own answers clear it;
+- no verdict at all from a `blocking: true` command that ran.
 
 **Mode governs stop-frequency, nothing else:**
 
@@ -35,19 +42,31 @@ closed key set, ≤15 lines, overwritten never appended. Follow it exactly; do n
 |---|---|
 | `--manual` | **every step** — show the command, its body, and its gate; wait for run / skip / edit / stop |
 | `--auto` | `gate: operator` steps only |
-| `--sleep` | nothing — read the answer for each `gate: operator` from `.claude/dk-policy.yml`; if a gate has no entry there, **stop**, do not assume |
+| `--sleep` | nothing — take the answer for each `gate: operator` from `.claude/dk-policy.yml` (form and values: the state contract). A missing file, key or phase answer, or a value the contract does not list, is a **stop**; do not assume |
 
-**After each step**, append the command, its verdict and the timestamp to
-`docs/state/journal/<NN>-<slug>.md`, and rewrite `.dk-state` — including a fresh `next:` naming the
-step you just decided on. Keep `next:` a pointer: when acting on it needs history, name the journal
-file rather than inlining the history.
+**Branch.** All work of milestone `<M>` happens on `milestone/<M>` in the main working tree, and after its
+PR has merged on `milestone/<M>-close`. Before each step, check that you are on that branch, and pass its
+name to every command that takes a `[branch]`.
 
-**At a session boundary** — only where RUNBOOK.md marks one — write `docs/state/STATE.md` and run
-`context-save` first, in every mode. Then:
+**After each step:**
+
+1. Commit any document the step wrote and left uncommitted. Source changes it left mean that the step did
+   not finish; look before you commit those.
+2. Append the command, its verdict and the timestamp to `docs/state/journal/<NN>-<slug>.md`, and rewrite
+   `.dk-state`, including a fresh `next:` naming the step you just decided on. Keep `next:` a pointer:
+   when acting on it needs history, name the journal file.
+3. Commit the state files on their own: `chore(dk): <command>, <verdict>`.
+
+Commit nothing on the default branch; until `bootstrap:constitution` creates the milestone branch, leave
+the state files uncommitted. In `close:milestone`, write and commit the state, already pointing at the
+next milestone, when it moves the pointer: nothing may be written after its PR merges.
+
+**At a session boundary** — only where RUNBOOK.md marks one — write and commit
+`docs/state/STATE.md` and run `context-save` first, in every mode. Then:
 
 - `--manual` and `--auto`: **stop.** Tell the operator to `/clear` and re-run `/dk:run`.
-- `--sleep`: continue on automatic compaction. Sleep stops only at `gate: operator` with no policy
-  answer, or on a blocking verdict.
+- `--sleep`: continue on automatic compaction. Sleep stops only at `gate: operator` with no valid
+  policy answer, or on a halting verdict.
 
 Position lives on disk either way, so the walk resumes exactly where it stopped.
 

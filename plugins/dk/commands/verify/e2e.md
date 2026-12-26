@@ -6,11 +6,11 @@ asks: "Did this phase add or change primary user flows — flows an end user act
 ---
 | Automation surfaces | Dispatch |
 | --- | --- |
-| Exactly 1 | One inline `Agent` call to `gate-automation` for phase <NN> on <branch> |
+| Exactly 1 | One inline `Agent` call to `gate-automation` for phase <NN> on <branch> (default `milestone/<M>`) |
 | **2 (Playwright and Maestro)** | **Workflow script — mandatory.** `@references/workflows/e2e-split.workflow.mjs` |
 
 Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.
 
-`Workflow({ scriptPath: "<dev-kit-core>/references/workflows/e2e-split.workflow.mjs", args: { phaseDir, branch, surfaces: ["playwright", "maestro"] } })`; replace `<dev-kit-core>` with the output of the bare command `dev-kit-core-root`. A dead run resumes with `resumeFromRunId`.
+`Workflow({ scriptPath: "<dev-kit-core>/references/workflows/e2e-split.workflow.mjs", args: { phaseDir, branch, surfaces: ["playwright", "maestro"] } })`; replace `<dev-kit-core>` with the output of the bare command `dev-kit-core-root`. A dead run resumes with `resumeFromRunId`. Commit the flows and the reports.
 
-**Session boundary** — record anything worth keeping with the `learn` skill. Then **back to step 5**; when every phase is done, continue to Part C.
+**Session boundary** — record anything worth keeping with the `learn` skill, and commit it. Then **back to step 5**; when every phase is done, continue to Part C.

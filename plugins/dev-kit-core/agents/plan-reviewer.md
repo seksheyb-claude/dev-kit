@@ -29,10 +29,10 @@ Each check has one owner. Leave out what belongs to another.
 
 | Check | Owner |
 |---|---|
-| Model, effort, waves, dependencies, file ownership, vertical slices, fit with the SDD and ADRs | the plan gate (`gate-plan-review`) |
+| Model, effort, waves, dependencies, file ownership, vertical slices, fit with the SDD and ADRs, the operator's decisions, open questions | the plan gate (`gate-plan-review`) |
 | Requirement IDs without a task, constitution, contradictions with the spec | the plan gate (`analyze`) |
 | Failure handling, reuse, tests, performance | `eng` |
-| The goal's outcomes, wiring, the operator's decisions, `CLAUDE.md` rules, whether a builder can act on a task | `goal-backward` |
+| The goal's outcomes, wiring, `CLAUDE.md` rules, whether a builder can act on a task | `goal-backward` |
 | Screens and interaction | `design` |
 | Developers who will use the product | `devex` |
 

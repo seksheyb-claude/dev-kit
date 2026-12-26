@@ -26,7 +26,7 @@ which runs beside you. Do not repeat them.
 
 `PHASE` is the plans' own folder. When they exist, also use `PHASE/CONTEXT.md` (the operator's locked
 decisions; a plan that follows one is not a finding) and `PHASE/PATTERNS.md` (the files the phase
-touches, to check the tracks' file lists against).
+touches, to check the tracks' file lists against), and `PHASE/RESEARCH.md` (its open questions).
 
 ## Outputs
 
@@ -79,6 +79,10 @@ that path.
 - **SDD alignment:** the plan follows the decisions in the SDD and ADRs.
 - **ADR gaps:** the plan makes no new architectural decision without an ADR.
 - **Structural soundness:** no wrong dependency, no work in the wrong wave, no hidden coupling between tracks.
+- **Operator decisions:** every locked decision in `PHASE/CONTEXT.md` is carried out in full. One that is
+  missing, contradicted or watered down ("static for now", "simplified") is HIGH.
+- **Open questions:** each entry under `## Open Questions` in `PHASE/RESEARCH.md` that the plan depends on
+  has a recorded answer. If not, HIGH. An absent file is not a finding.
 - **Vertical slices:** no track is a horizontal layer (all models, all APIs, all UI) by the test in
   `${CLAUDE_PLUGIN_ROOT}/references/vertical-slice.md`. An undeclared layer is HIGH. The exception is a
   shared foundation that is declared as one and names the slices it unblocks.

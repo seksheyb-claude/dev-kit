@@ -46,8 +46,10 @@
 
 | Track | Work | Files owned | Model / effort |
 |---|---|---|---|
-| 3A plan and build | Add goal-style briefs. Remove the context-percentage tables and the 2–3 task limit. Add the `/batch` pattern for large mechanical changes. | `agents/planner.md`, `skills/writing-plans/**`, `skills/sprint-execution/**`, `references/planning/**`, `sprint-execution.workflow.mjs`, `commands/plan/write.md`, `commands/build/**` | Opus / medium |
-| 3B review and verify | One review, one fix pass, one re-check. More rounds only while P0–P1 bugs remain; hard stop at 3 instead of 6. Join verifier, converge, integration check and Nyquist audit into one verification pass. Scale steps by phase risk. | `RUNBOOK.md`, `commands/run.md`, `commands/{discover,plan/review,plan/gate,review,verify,final}/**`, `skills/{code-review-protocol,converge}/**`, `agents/{code-review-gate,verifier,integration-checker,nyquist-auditor}.md`, their workflows | Opus / medium |
+| 3A plan and build | Goal-style plans; no reviews inside the build; the `/batch` pattern for large mechanical changes | `agents/planner.md`, `skills/{writing-plans,sprint-execution}`, `references/planning/**`, `sprint-execution.workflow.mjs`, `commands/plan/write.md`, `commands/build/**` | Opus / medium |
+| 3B review | The review rules in the contract | `skills/code-review-protocol/**`, `agents/code-review-gate.md`, `review-finders.workflow.mjs`, `commands/review/**` | Opus / medium |
+| 3C verify | One verification pass; remove three assets | `agents/verifier.md`, the removed assets, `verify-phase.workflow.mjs`, `commands/verify/**`, `skills/analyze` references | Opus / medium |
+| 3D scaling | Risk levels through the pipeline | `RUNBOOK.md`, `commands/run.md`, `commands/{discover,final,ship}/**`, `commands/plan/{review,gate}.md`, `agents/roadmapper.md`, their workflows, `docs/guide/**` | Opus / medium |
 
 **Risk scaling**
 
@@ -63,9 +65,52 @@ The scope, architecture and final security gates stay blocking at every level.
 
 | Track | Work | Model / effort |
 |---|---|---|
-| 3C sample trim | Trim three files as the pattern: `brainstorming`, `test-driven-development`, `phase-researcher`. | Opus / medium |
+| 3E sample trim | Trim three files as the pattern: `brainstorming`, `test-driven-development`, `phase-researcher`. | Opus / medium |
 
 **Checkpoint: you review the sample before run 3.**
+
+---
+
+## Run 2 contract
+
+Every run 2 track builds to these rules, so that the parts fit without waiting for each other.
+
+**Phase risk**
+- Values: `small`, `normal`, `high`. The roadmapper writes one line in each phase entry of `ROADMAP.md`: `**Risk:** normal — <reason>`. The operator can change it.
+- `high`: authentication, payments, data migration, secrets, new architecture, or anything hard to undo. `small`: a few files, no sensitive path, easy to undo. Everything else is `normal`.
+- A command that needs the level reads that line. If it is missing, the command judges it, says so in one line and carries on.
+- A diff that touches a path in `sensitivePaths.critical` is reviewed as `high`, whatever the line says. No step lowers the level.
+
+**Who checks what.** Each check has one home.
+
+| Check | Home |
+|---|---|
+| Tests pass on the task and after each merge | the builder, then the build orchestrator (step 8) |
+| Bugs and security in the diff | the review (step 10) |
+| The goal is met, parts connect, requirements have tests, the running app works | the verification pass (step 11) |
+| Security across the milestone | the final gate (step 12) |
+
+The build step has no review agents of its own, and the ship step does not review again.
+
+**Review (step 10)**
+- Round 1 reviewers: `code-review-gate` always; `ui-auditor` and `qa` in report-only mode when the phase shipped UI; `security-auditor` when risk is `high`. `verifier` is not a reviewer.
+- Then one fix pass over the merged findings, then one re-check of the fixes and the code they touch, by the reviewers that had findings.
+- P0 and P1 still open after the re-check start another fix and re-check. P2 is fixed in the pass but does not start a round. P3, P4 and bugs that were there before the change are listed, not fixed.
+- The limit is 3 rounds, counting the first review as round 1. Open P0 or P1 after round 3 stops the pipeline and asks the operator.
+- A reviewer that failed to run, or a check it could not finish, is never counted as clean.
+- A root `REVIEW.md` holds project review rules, when the project has one.
+
+**Verification (step 11)**
+- One agent, `verifier`, does the whole pass. It takes over the useful checks of `converge`, `integration-checker` and `nyquist-auditor`, which are removed.
+- It is read-only on source and tests. It uses `verify-app` when the phase changed behaviour a user or caller can see.
+- Verdicts stay `passed`, `gaps_found`, `human_needed`. Each gap is written so that a builder can act on it: what is missing, where, which requirement, and how to tell it is done. Missing tests are gaps.
+- `eval-auditor` runs beside it only when the phase has an AI eval contract.
+- `gaps_found` goes to `verify:remediate`, which builds the gaps and verifies again. The same gap surviving two cycles goes to the operator.
+
+**Plans**
+- A plan states, for each piece of work: goal, scope and what not to touch, evidence, done when, and ask first. Exact steps only where the order matters or the action is hard to undo.
+- Plan size follows the work. No context percentages and no fixed task count. Waves and file ownership stay.
+- `<task>` blocks, the Parallel Execution Map, the signal block columns and file names keep their current form, because scripts read them.
 
 ---
 

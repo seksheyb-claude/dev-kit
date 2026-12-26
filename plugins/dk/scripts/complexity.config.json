@@ -1,5 +1,5 @@
 {
-  "_comment": "Tunables for complexity-score.mjs and model-route.mjs. Copied to .claude/bin/ by /dk:bootstrap:init. Edit per project; re-run the scorer after any change. Every model name here must appear in modelBands, and every effort level in effortBands — both tools validate this on startup and exit 2 if it does not hold.",
+  "_comment": "Tunables for complexity-score.mjs, which scores build tracks. A project may keep its own copy in .claude/bin/ to tune sensitivePaths and reversibility; that copy replaces this file as a whole. Every model named in capabilityFloors must appear in modelBands; the scorer validates the file on startup and exits 2 if it is wrong.",
 
   "sensitivePaths": {
     "critical": ["**/auth/**", "**/payments/**", "**/billing/**", "**/security/**", "**/*secret*", "**/*credential*", "**/*token*"],
@@ -20,7 +20,7 @@
     { "min": 8, "max": 12, "model": "opus" }
   ],
 
-  "_effortBands_comment": "Scoring stops at 'high'. 'xhigh' and 'max' come only from the operator naming them (descriptor operatorEffort, or operator-effort in a plan's signal block), and the engine caps every scored effort at 'high' even if a project copy of this file declares higher bands or floors.",
+  "_effortBands_comment": "Scoring stops at 'high'. 'xhigh' and 'max' come only from the operator naming them (operator-effort in a plan's signal block), and the engine caps every scored effort at 'high' even if a project copy of this file declares higher bands or floors.",
 
   "effortBands": [
     { "min": 0, "max": 2, "effort": "low" },
@@ -36,7 +36,7 @@
     { "signal": "ambiguity", "atLeast": "high", "model": "opus" }
   ],
 
-  "_effortFloors_comment": "Bands are a sum, so one strong signal can be averaged away by low ones; floors stop that. Together with the bands: trivial work (novelty none, logic low, ambiguity low, little risk) is 'low', ordinary work is 'medium', and 'high' needs real risk or high ambiguity or logic. criticalEffortFloor applies to critical paths only, not to context.gateFeeding.",
+  "_effortFloors_comment": "Bands are a sum, so one strong signal can be averaged away by low ones; floors stop that. Together with the bands: trivial work (novelty none, logic low, ambiguity low, little risk) is 'low', ordinary work is 'medium', and 'high' needs real risk or high ambiguity or logic. criticalEffortFloor applies to critical paths only.",
 
   "effortFloors": [
     { "signal": "ambiguity", "atLeast": "high", "effort": "high" },
@@ -48,36 +48,5 @@
 
   "criticalEffortFloor": "high",
 
-  "haikuFileBumpThreshold": 5,
-
-  "_effortParamSupport_note": "Which efforts can be passed as a real parameter, keyed by model and by surface. An effort missing from either list is sent as prompt text. For Claude Code older than 2.1.292, whose Agent tool has no effort parameter, set \"agent\": []. Nothing here changes a routing decision, only how the effort is transmitted.",
-
-  "effortParamSupport": {
-    "haiku": ["low", "medium", "high", "xhigh", "max"],
-    "sonnet": ["low", "medium", "high", "xhigh", "max"],
-    "opus": ["low", "medium", "high", "xhigh", "max"],
-    "agent": ["low", "medium", "high", "xhigh", "max"]
-  },
-
-  "_onInexpressibleEffort_note": "What to do when the routed effort cannot be passed as a real parameter to the routed model. The default 'prompt-text' is where the axes-independence invariant survives: complexity-signals.md states the two axes are independent — 'a mechanical-but-risky task can be haiku/high' — so a transport gap must not become a model change. prompt-text keeps the decision intact and moves the effort into the prompt body instead. The alternative, 'bump-model', is the opt-in per-project deviation: it raises the model to the cheapest one whose effortParamSupport list contains the effort, and if no model supports it (the opus ceiling) it falls through to prompt-text with that reason recorded. Under neither setting is effort ever lowered to fit a model — that would let plumbing rewrite a routing decision, which is the exact failure this design exists to prevent, and it is why the old ADD-SDD-style minModelForEffort is still deliberately absent.",
-
-  "onInexpressibleEffort": "prompt-text",
-
-  "_agents_note": "Machine-readable mirror of the effort floors in plugins/dev-kit-core/references/agent-model-tiers.md. No agent has a model pin: the model is scored from the dispatch descriptor's signals. The security agents never run below 'high'; the other gate-feeding agents never run below 'medium' and score higher when their signals call for it. tests/agents-config-consistency.test.sh enforces this.",
-
-  "agents": {
-    "code-review-gate": { "effortFloor": "medium" },
-    "security-auditor": { "effortFloor": "high" },
-    "penetration-tester": { "effortFloor": "high" },
-    "compliance-auditor": { "effortFloor": "medium" },
-    "gate-automation": { "effortFloor": "medium" },
-    "gate-plan-review": { "effortFloor": "medium" },
-    "gate-reverse-engineer": { "effortFloor": "medium" },
-    "ui-checker": { "effortFloor": "medium" },
-    "verifier": { "effortFloor": "medium" },
-    "design-reviewer": { "effortFloor": "medium" },
-    "ui-auditor": { "effortFloor": "medium" },
-    "eval-auditor": { "effortFloor": "medium" },
-    "plan-reviewer": { "effortFloor": "medium" }
-  }
+  "haikuFileBumpThreshold": 5
 }

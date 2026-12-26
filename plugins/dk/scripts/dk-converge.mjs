@@ -7,7 +7,7 @@
  * `/dk:bootstrap:init` used to copy the complexity scorer and its config into every project's
  * `.claude/bin/`. Nothing ever told those copies they had gone stale. When the model router landed,
  * a scaffold-day `complexity.config.json` — which takes precedence over the plugin's own — started
- * failing `model-route.mjs`'s config validation outright, and since routing is mandatory before
+ * failing the router's config validation outright, and since routing was mandatory before
  * dispatch, that took down every `/dk:*` command in three real projects at once. Nobody found out
  * until the router hard-died mid-run: the scorer only warns, the router did not warn at all, and a
  * missing `routing-engine.mjs` warned least of all.

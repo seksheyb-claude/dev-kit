@@ -59,6 +59,13 @@ two scheduled points — nothing below changes based on who invoked it.
 
 Before hunting for bugs, detect the tech stack and build an explicit mental model of the codebase.
 
+**Project threat model:** read `docs/global/project/SECURITY.md` first, if it exists (it is not the
+per-phase `PHASE/reviews/SECURITY.md`). Judge severity against its users, deployment, assets and
+attackers, and do not report a risk it accepts as a finding. Check that each acceptance still
+matches the code; one that no longer does (it says "no public site" and a public route exists) is a
+finding. If the file is absent, audit as usual and offer to draft it from
+`references/security-model-template.md`, writing it only if the operator says yes.
+
 **Stack detection:** check for `package.json`/`tsconfig.json` (Node/TS), `Gemfile` (Ruby), `requirements.txt`/`pyproject.toml` (Python), `go.mod` (Go), `Cargo.toml` (Rust), `pom.xml`/`build.gradle` (JVM), `composer.json` (PHP), `*.csproj`/`*.sln` (.NET). Then detect the framework by grepping the manifest (next, express, fastify, django, fastapi, flask, rails, gin, spring-boot, laravel, etc.).
 
 **Soft gate, not hard gate:** Stack detection determines scan PRIORITY, not scan SCOPE. Prioritize detected languages/frameworks, but do NOT skip undetected languages entirely — after the targeted scan, run a brief catch-all pass with high-signal patterns (SQL injection, command injection, hardcoded secrets, SSRF) across ALL file types.

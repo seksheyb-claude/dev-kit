@@ -32,7 +32,8 @@ Tool state stays under `.claude/` (`learnings.jsonl`, `design/screens.json`).
 docs/
 ├── global/                              # whole-project lifetime
 │   ├── project/
-│   │   ├── PROJECT.md                   # project identity, goals, decisions
+│   │   ├── PROJECT.md                   # project identity, goals, product principles, decisions
+│   │   ├── SECURITY.md                  # project threat model; the per-phase audit is PHASE/reviews/
 │   │   ├── constitution.md              # versioned project principles
 │   │   └── quickstart.md
 │   ├── requirements/
@@ -90,7 +91,7 @@ docs/
 │       │   ├── round-<R>/findings.md · round-<R>/findings.json · round-<R>/fixes.json
 │       │   ├── UI-REVIEW.md · EVAL-REVIEW.md
 │       │   ├── screenshots/             # ui-auditor capture dir (git-safe, .gitignore'd)
-│       │   └── SECURITY.md
+│       │   └── SECURITY.md              # per-phase audit; project threat model: global/project/
 │       └── reports/
 │           ├── deploy/<date>-pr<number>.md
 │           └── automation/authoring-report.{md,json}

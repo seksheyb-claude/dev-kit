@@ -9,7 +9,7 @@ metadata:
   role: expert
   scope: implementation
   output-format: code
-  related-skills: mcp-developer, api-designer, security-reviewer
+  related-skills: mcp-developer, api-designer, cso
 ---
 
 # Atlassian MCP Expert

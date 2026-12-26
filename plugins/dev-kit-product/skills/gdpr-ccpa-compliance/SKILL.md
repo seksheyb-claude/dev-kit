@@ -9,7 +9,7 @@ metadata:
   role: specialist
   scope: audit
   output-format: report
-  related-skills: hipaa-compliance, security-reviewer, secure-code-guardian
+  related-skills: hipaa-compliance, cso
 ---
 
 # GDPR / CCPA Compliance

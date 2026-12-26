@@ -9,7 +9,7 @@ metadata:
   role: expert
   scope: implementation
   output-format: code
-  related-skills: php-pro, laravel-specialist, fullstack-guardian, security-reviewer
+  related-skills: php-pro, laravel-specialist, fullstack-guardian, cso
 ---
 
 # WordPress Pro

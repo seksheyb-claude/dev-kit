@@ -9,7 +9,7 @@ metadata:
   role: expert
   scope: implementation
   output-format: code
-  related-skills: specify, testing, devops-engineer, secure-code-guardian, architecture-designer, react-expert, typescript-pro
+  related-skills: specify, testing, devops-engineer, cso, architecture-designer, react-expert, typescript-pro
 ---
 
 # Fullstack Guardian

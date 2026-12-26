@@ -81,6 +81,7 @@ const SEVERITY_MAPPING = {
   ],
   "security-auditor": [
     "Each OPEN threat -> P0 with a demonstrated exploit path, else P1.",
+    "A finding that is not OPEN: Critical -> P0, High -> P1, Medium -> P2, Low -> P3, Info -> P4.",
     "COULD_NOT_VERIFY -> `indeterminate`, never a severity.",
   ],
 };

@@ -23,8 +23,8 @@
  *   finding.category   string  REQUIRED. Echoed back only, same as title.
  *   finding.severity   string  REQUIRED. Echoed back only, same as title.
  * fpRules        string  REQUIRED. The Phase 12 false-positive-rules text, already
- *                         extracted and rendered by the skill (hard exclusions +
- *                         precedents, verbatim). This script never writes, edits, or
+ *                         extracted and rendered by the skill (the skill's
+ *                         references/filter-rules.md, verbatim). This script never writes, edits, or
  *                         summarizes that text — see PROMPT STRATEGY below.
  * gateThreshold  number  REQUIRED. The mode's mechanical confidence gate — 8 for daily
  *                         mode, 2 for comprehensive mode (SKILL Phase 12). The mode ->
@@ -106,11 +106,11 @@
  * AGENT RESOLUTION — read this before passing `args.agentType`
  * -----------------------------------------------------------------------------
  * The roster dispatches with `agentType` OMITTED by default — not defaulted to a named
- * type like "security-reviewer" — so every verifier runs as the default workflow agent.
+ * type — so every verifier runs as the default workflow agent.
  * Scoring here feeds a security confidence gate, and swapping in a narrower agent type is the
  * caller's decision. If the caller passes `args.agentType`, it is used as-is; if the bare
  * name does not resolve in a given install, pass the plugin-qualified form instead, e.g.
- * `"dev-kit-core:security-reviewer"`.
+ * `"dev-kit-core:<agent>"`.
  *
  * -----------------------------------------------------------------------------
  * Returns: { gateThreshold, verified[], discarded[], unverified[] } — see the bottom of

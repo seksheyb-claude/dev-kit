@@ -81,13 +81,11 @@ else
     cd_fail=1
   fi
 
-  # MUST DO must state the resolution order; MUST NOT DO must forbid stalling on a human.
-  must_do="$(awk '/^### MUST DO/{f=1;next} f&&/^### /{exit} f' "$CD_FILE")"
-  must_not="$(awk '/^### MUST NOT DO/{f=1;next} f&&/^### /{exit} f' "$CD_FILE")"
-  echo "$must_do" | grep -qi "constitution" || {
-    echo "FAIL: MUST DO no longer names the constitution-first resolution order"; cd_fail=1; }
-  echo "$must_not" | grep -qi "stall" || {
-    echo "FAIL: MUST NOT DO no longer forbids stalling on a human format choice"; cd_fail=1; }
+  # The order must be stated as binding, and the skill must never stall on a human format choice.
+  grep -qi "in this order and stop at the first tier" "$CD_FILE" || {
+    echo "FAIL: the constitution-first resolution order is no longer stated as binding"; cd_fail=1; }
+  grep -qi "never stop to ask which format" "$CD_FILE" || {
+    echo "FAIL: nothing forbids stalling on a human format choice"; cd_fail=1; }
 
   if [ "$cd_fail" -eq 0 ]; then
     echo "PASS: code-documenter resolves format constitution -> convention -> default, with no ask"

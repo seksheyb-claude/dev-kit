@@ -23,21 +23,14 @@
  *                                  `plan-reviewer` use its documented default,
  *                                  `PHASE/reviews/<plan>.<lens>-review.md`; for a set, <plan>
  *                                  is the lowest-numbered file.
- *   agentType  string    optional  Subagent type to dispatch. Default "plan-reviewer".
- *                                  See AGENT RESOLUTION below.
+ *   agentType  string    optional  Subagent type to dispatch. Default "plan-reviewer";
+ *                                  the bare or the qualified form.
  *   routing    object    optional  { "plan-reviewer": {model?, effort?} }, only when it
  *                                  differs from the agent file's defaults
  *                                  (references/model-routing.md).
  *
- * AGENT RESOLUTION — UNVERIFIED, read this before running. Dispatch goes through
- * `opts.agentType` so that `agents/plan-reviewer.md` stays the single source of truth for
- * review methodology; the prompt built below carries ONLY that agent's documented
- * *inputs*, and deliberately does not duplicate its procedure or output contract. What I
- * could not verify from this repo is how a *plugin-namespaced* agent resolves by type —
- * dev-kit is a marketplace source, not an installed plugin here, and this is the first
- * Workflow script in the corpus, so there is no precedent to copy. If the bare
- * "plan-reviewer" type does not resolve in a given install, pass the plugin-qualified
- * form: `agentType: "dev-kit-core:plan-reviewer"`.
+ * AGENTS. `agents/plan-reviewer.md` owns the review method and the output contract; the prompts carry only
+ * its inputs. The shared block below starts it as `dev-kit-core:plan-reviewer`.
  *
  * NO WORKTREE. `isolation:'worktree'` is deliberately not used. Each reviewer reads the
  * plan and the codebase read-only and writes exactly one report file at a lens-unique
@@ -54,6 +47,41 @@ export const meta = {
     { title: "Consolidate", detail: "sum counts, worst verdict wins, sort findings by severity" },
   ],
 };
+
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
 
 // lens -> lens skill id. Read from disk, not guessed: each id below matches the `name:`
 // frontmatter of plugins/dev-kit-core/skills/<id>/SKILL.md. `plan-reviewer` resolves
@@ -174,7 +202,7 @@ const agentType = args.agentType || "plan-reviewer";
 const routing = args.routing ?? null;
 const raw = await parallel(
   lenses.map((lens) => () =>
-    agent(dispatchPrompt(lens), {
+    startAgent(dispatchPrompt(lens), {
       ...(routing?.["plan-reviewer"] ?? {}),
       label: `plan-review:${lens}`,
       phase: "Lens fan-out",
@@ -190,13 +218,13 @@ raw.forEach((result, i) => {
   if (result) reviews.push({ lens: lenses[i], ...result });
   else
     log(
-      `COVERAGE GAP: the "${lenses[i]}" lens returned nothing (agent failed or was ` +
-        "skipped). This plan has NOT been reviewed through that lens — re-run it before " +
+      `COVERAGE GAP: the "${lenses[i]}" lens returned nothing: ${whyNotRun(`plan-review:${lenses[i]}`)}. ` +
+        "This plan has NOT been reviewed through that lens — re-run it before " +
         "trusting the consolidated result.",
     );
 });
 if (reviews.length === 0) {
-  throw new Error("plan-review workflow: every lens failed; nothing to consolidate.");
+  throw new Error(`plan-review workflow: every lens failed; nothing to consolidate. ${allErrors()}`);
 }
 
 phase("Consolidate");
@@ -281,4 +309,6 @@ return {
     reportPath: r.reportPath,
   })),
   findings,
+  // { label, error } for every agent that did not start or returned nothing.
+  notRun,
 };

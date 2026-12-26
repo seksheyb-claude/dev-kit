@@ -11,6 +11,8 @@ Run without asking for confirmation. Include uncommitted changes (unless Step 3 
 
 A re-run repeats every check. Only actions are skipped when already done: the version bump and the push. An existing PR is updated, not duplicated.
 
+**GitHub.** Use `gh pr`. In a cloud session (`CLAUDE_CODE_REMOTE` is `true`), or where `gh pr` is refused, use the REST calls in `${CLAUDE_PLUGIN_ROOT}/references/github-rest.md` instead.
+
 ## Step 1: Base branch and merge
 
 Base branch: the open PR or MR's target (`gh pr view --json baseRefName`, `glab mr view -F json`), else the remote's default branch. On the base or default branch, stop: ship from a feature branch.
@@ -41,7 +43,7 @@ Run `review-coverage.mjs <base>` (a bare command; if missing, `<dev-kit-core>/sc
 **Review.** The records must cover every commit from the merge base to `HEAD`. Changes to `.dk-state`, `docs/`, `wiki/`, the version and the changelog need no review.
 
 - `uncovered` and `uncommitted` are empty → go on. The PR body names `records`.
-- Otherwise → run `code-review-gate` once, in single mode, with `diff_base` set to `reviewBase` and, on a milestone branch, `phase_dir` set to the last phase's folder so that the next run finds its record. Tell it which commits and files are not covered, and to review those and the code they touch. Outside the pipeline there are no records, so this reviews the whole branch.
+- Otherwise → run the `dev-kit-core:code-review-gate` agent once, in single mode, with `diff_base` set to `reviewBase` and, on a milestone branch, `phase_dir` set to the last phase's folder so that the next run finds its record. Tell it which commits and files are not covered, and to review those and the code they touch. Outside the pipeline there are no records, so this reviews the whole branch.
 
 Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md.
 
@@ -103,4 +105,4 @@ Title: `v<VERSION> <type>: <summary>` when a version is tracked, else `<type>: <
 - [x] <suite>: N passed, 0 failed
 ```
 
-With neither `gh` nor `glab`, give the branch and remote URL for opening the PR in the web UI. Next: `/docs-update` while the PR is open, then `/land-and-deploy`.
+Without working `gh` (including its REST calls) or `glab`, give the branch and remote URL for opening the PR in the web UI. Next: `/docs-update` while the PR is open, then `/land-and-deploy`.

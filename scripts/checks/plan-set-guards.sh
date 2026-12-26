@@ -37,7 +37,7 @@ const p1 = [`${T}/01-a/01-01-PLAN.md`], p2 = [`${T}/02-b/02-01-PLAN.md`, `${T}/0
 // ---- plan gate
 const seen = {};
 const gateAgent = async (prompt, opts) => {
-  if (opts.agentType === 'gate-plan-review') {
+  if (opts.agentType === 'dev-kit-core:gate-plan-review') {
     seen.gate = prompt;
     return { engine: 'x', complexity_ok: true, severity_counts: { HIGH: 0, MEDIUM: 0, LOW: 0 }, blockers: [], waived_highs: [], gate_passed: true, next_action: 'dispatch Wave 1' };
   }
@@ -63,7 +63,7 @@ check('the set gets one report per lens, named after the first plan', reviews[0]
 
 // ---- security gate and final gate
 const audit = async (prompt, opts) => {
-  if (opts.agentType !== 'security-auditor') return opts.agentType === 'compliance-auditor' ? { regimes: [], jurisdictions: [], gaps: [] } : null;
+  if (opts.agentType !== 'dev-kit-core:security-auditor') return opts.agentType === 'dev-kit-core:compliance-auditor' ? { regimes: [], jurisdictions: [], gaps: [] } : null;
   const open = [...named(prompt, PLAN).matchAll(/\| (T-\S+) \| mitigate \| open \|/g)].map((m) => ({ id: m[1], title: 't', file: 'f' }));
   return { phaseId: 'x', securityMdPath: 's', threats: { closed: 0, open: open.length, couldNotVerify: 0, accepted: 0 }, openThreats: open, couldNotVerifyThreats: [] };
 };

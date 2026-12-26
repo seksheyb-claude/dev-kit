@@ -20,11 +20,13 @@ Ask before: writing first-run deploy setup, the merge (Step 3), and any revert. 
 
 `<base>` is the branch the PR targets. **On GitLab or an unknown host,** follow [gitlab.md](references/gitlab.md) instead of the `gh` steps.
 
+**In a cloud session** (`CLAUDE_CODE_REMOTE` is `true`), or where `gh pr` is refused, use the REST call for the same thing from `${CLAUDE_PLUGIN_ROOT}/references/github-rest.md` in Steps 1, 2 and 4. Every rule here stays: the readiness report, the approval, the head match, and no merge in an unattended run without `approve-merge` and a clean report.
+
 If CLAUDE.md has no `## Deploy Configuration` section, run [setup.md](references/setup.md) first. If that section or the deploy workflows changed since the last successful run, confirm them again as it describes.
 
 ## Step 1: Find the PR
 
-`gh auth status` must pass. Without a PR number: `gh pr view --json number,state,title,url,mergeStateStatus,mergeable,baseRefName,headRefName`. No PR → stop (run `ship` first). Merged → nothing to merge. Closed → it must be reopened. Say which PR you found.
+`gh auth status` must pass (over REST: the access call). Without a PR number: `gh pr view --json number,state,title,url,mergeStateStatus,mergeable,baseRefName,headRefName`. No PR → stop (run `ship` first). Merged → nothing to merge. Closed → it must be reopened. Say which PR you found.
 
 ## Step 2: Checks on the head
 
@@ -55,7 +57,7 @@ Show the report with blockers and warnings counted, and ask: merge, hold and fix
 gh pr merge --auto --squash --delete-branch --match-head-commit <head>
 ```
 
-Use the configured merge method in place of `--squash`. For `milestone/<M>` prefer `--merge` when the repository allows it, because the review records and the vault point to its commits. If auto-merge is not enabled, run it without `--auto`. Always keep `--match-head-commit`. If the head moved, go back to Step 2; the old approval does not cover the new head. When the head is `milestone/<M>`, leave out `--delete-branch`: it would also delete the local branch, which may hold unpushed commits.
+Use the configured merge method in place of `--squash`. For `milestone/<M>` prefer `--merge` when the repository allows it, because the review records and the vault point to its commits. If auto-merge is not enabled, run it without `--auto`. Over REST there is no auto-merge: merge directly with `sha` set to `<head>` once every check has passed, and delete the branch afterwards under the same rule. Always keep `--match-head-commit`. If the head moved, go back to Step 2; the old approval does not cover the new head. When the head is `milestone/<M>`, leave out `--delete-branch`: it would also delete the local branch, which may hold unpushed commits.
 
 After a non-zero exit, do not retry the merge. Read `gh pr view --json state,mergeCommit,mergedAt,autoMergeRequest`:
 - `MERGED` → the merge happened; take the SHA and continue.

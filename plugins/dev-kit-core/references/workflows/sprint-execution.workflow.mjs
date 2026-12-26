@@ -43,7 +43,8 @@
  *   track.effort           string  optional. low|medium|high; xhigh|max only when
  *                                  the operator named it.
  *   track.skillId          string  optional. Domain skill the SUBAGENT loads itself.
- *   track.agentType        string  optional. Named agent type for this track.
+ *   track.agentType        string  optional. Named agent type for this track; the bare or the
+ *                                  plugin-qualified name.
  *   track.contextLine      string  optional. One line on where this track fits.
  *   track.priorInterfaces  string  optional. Interfaces/decisions from earlier waves
  *                                  that the brief cannot know.
@@ -110,6 +111,41 @@ export const meta = {
     { title: "Wave", detail: "this wave's tracks, each in its own worktree and branch" },
   ],
 };
+
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
 
 const PHASE_TITLE = "Wave";
 
@@ -313,20 +349,20 @@ if (stagger && tracks.length > 1) {
   // PARTIAL mitigation only (see header): the first track runs alone to completion,
   // then the rest still provision concurrently with each other.
   log(`Stagger on — ${tracks[0].name} runs alone first, then the remaining ${tracks.length - 1}.`);
-  const first = await agent(buildPrompt(tracks[0]), buildOpts(tracks[0]));
+  const first = await startAgent(buildPrompt(tracks[0]), buildOpts(tracks[0]));
   const rest = await parallel(
-    tracks.slice(1).map((t) => () => agent(buildPrompt(t), buildOpts(t))),
+    tracks.slice(1).map((t) => () => startAgent(buildPrompt(t), buildOpts(t))),
   );
   results = [first, ...rest];
 } else {
   // `parallel()` never rejects; a failed thunk yields null. It is also the return barrier.
-  results = await parallel(tracks.map((t) => () => agent(buildPrompt(t), buildOpts(t))));
+  results = await parallel(tracks.map((t) => () => startAgent(buildPrompt(t), buildOpts(t))));
 }
 
 tracks.forEach((t, i) => {
   if (!results[i]) {
     log(
-      `${t.name}: NO HANDOVER RETURNED (agent died or was skipped). This is NOT a completed track — re-dispatch it BEFORE merging the wave. Branch ${t.branch} and its worktree may still exist with real commits; the report at ${t.reportPath} may be absent or partial.`,
+      `${t.name}: NO HANDOVER RETURNED: ${whyNotRun(`w${wave}/${t.name}`)}. This is NOT a completed track — re-dispatch it BEFORE merging the wave. Branch ${t.branch} and its worktree may still exist with real commits; the report at ${t.reportPath} may be absent or partial.`,
     );
   }
 });
@@ -363,7 +399,7 @@ return {
   // clean. Each needs a re-dispatch (SKILL §5) before the wave counts as done.
   tracksNeedingRedispatch: tracks
     .filter((t, i) => !results[i])
-    .map((t) => ({ track: t.name, branch: t.branch, reason: "no handover returned" })),
+    .map((t) => ({ track: t.name, branch: t.branch, reason: `no handover returned: ${whyNotRun(`w${wave}/${t.name}`)}` })),
   // Statuses the orchestrator must act on before advancing (SKILL §5).
   tracksNeedingAction: returned
     .filter((r) => r.status !== "DONE")

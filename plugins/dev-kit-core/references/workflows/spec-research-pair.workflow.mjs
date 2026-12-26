@@ -96,6 +96,41 @@ export const meta = {
   ],
 };
 
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
+
 const PHASE_RESEARCH = "Research pair";
 const PHASE_AGGREGATE = "Aggregate";
 
@@ -320,11 +355,11 @@ function uiCheckOpts() {
 // semantics hold. The roster is static per run (2 units, or 3 when includeUiChecker), built
 // once here, never mutated mid-fan-out.
 const units = [
-  { name: "domain-researcher", thunk: () => agent(domainPrompt(), domainOpts()) },
-  { name: "ai-researcher", thunk: () => agent(aiResearchPrompt(), aiResearchOpts()) },
+  { name: "domain-researcher", thunk: () => startAgent(domainPrompt(), domainOpts()) },
+  { name: "ai-researcher", thunk: () => startAgent(aiResearchPrompt(), aiResearchOpts()) },
 ];
 if (includeUiChecker) {
-  units.push({ name: "ui-checker", thunk: () => agent(uiCheckPrompt(), uiCheckOpts()) });
+  units.push({ name: "ui-checker", thunk: () => startAgent(uiCheckPrompt(), uiCheckOpts()) });
 }
 
 phase(PHASE_RESEARCH);
@@ -346,7 +381,8 @@ const [domainResearch, aiResearch, uiCheck = null] = results;
 
 if (!domainResearch) {
   const reason =
-    "COVERAGE GAP: domain-researcher did not return — Sections 1 and 1b of AI-SPEC.md are NOT covered";
+    "COVERAGE GAP: domain-researcher did not return — Sections 1 and 1b of AI-SPEC.md are NOT covered" +
+    ` (${whyNotRun(`spec-research-pair:${phaseId}:domain-researcher`)})`;
   missingUnits.push({ unit: "domain-researcher", reason });
   log(
     `${reason} for phase ${phaseId}: no critical failure modes, no domain context, no rubric ` +
@@ -356,7 +392,8 @@ if (!domainResearch) {
 }
 if (!aiResearch) {
   const reason =
-    "COVERAGE GAP: ai-researcher did not return — Sections 3, 4, and 4b of AI-SPEC.md are NOT covered";
+    "COVERAGE GAP: ai-researcher did not return — Sections 3, 4, and 4b of AI-SPEC.md are NOT covered" +
+    ` (${whyNotRun(`spec-research-pair:${phaseId}:ai-researcher`)})`;
   missingUnits.push({ unit: "ai-researcher", reason });
   log(
     `${reason} for phase ${phaseId}: no framework quick reference, no implementation guidance, ` +
@@ -364,7 +401,8 @@ if (!aiResearch) {
   );
 }
 if (includeUiChecker && !uiCheck) {
-  const reason = "COVERAGE GAP: ui-checker did not return — UI-SPEC.md was NOT verified";
+  const reason = "COVERAGE GAP: ui-checker did not return — UI-SPEC.md was NOT verified" +
+    ` (${whyNotRun(`spec-research-pair:${phaseId}:ui-checker`)})`;
   missingUnits.push({ unit: "ui-checker", reason });
   log(
     `${reason} for phase ${phaseId}: none of the six dimensions were checked; ` +
@@ -377,7 +415,7 @@ if (!domainResearch && !aiResearch && (!includeUiChecker || !uiCheck)) {
   throw new Error(
     `spec-research-pair: every dispatched member failed for phase ${phaseId} — AI-SPEC.md has no new domain or framework research` +
       (includeUiChecker ? ", and UI-SPEC.md has no verdict" : "") +
-      ". Nothing to hand to eval-planner; re-run before proceeding.",
+      `. Nothing to hand to eval-planner; re-run before proceeding. ${allErrors()}`,
   );
 }
 
@@ -417,4 +455,6 @@ return {
   missingUnits,
   // True only when every dispatched unit (2 or 3) returned.
   allCovered,
+  // { label, error } for every agent that did not start or returned nothing.
+  notRun,
 };

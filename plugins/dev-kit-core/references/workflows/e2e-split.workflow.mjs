@@ -40,7 +40,7 @@
  *                         "maestro" (order irrelevant). Anything else throws with a
  *                         pointer to the inline route — see above.
  *   agentType: string     optional. Subagent type for BOTH members. Default
- *                         "gate-automation". See AGENT RESOLUTION below.
+ *                         "gate-automation"; the bare or the qualified form.
  *   routing: object       optional. { "gate-automation": {model?, effort?} }, shared by both
  *                         dispatches, only when they differ from the agent file's defaults
  *                         (references/model-routing.md).
@@ -89,14 +89,9 @@
  * shared path that both members would otherwise stomp. A worktree would also strand the
  * new flow files and the reports off the main tree for no gain.
  *
- * ── AGENT RESOLUTION — UNVERIFIED ────────────────────────────────────────────────────
- * Dispatch goes through `opts.agentType` so that `agents/gate-automation.md` stays the
- * single source of truth for the gate's procedure — including invoking `playwright-expert`
- * / `testing` itself. The prompts built below carry ONLY that agent's documented
- * INPUTS plus the surface pin and the report paths; they duplicate none of its procedure
- * or output contract. What is not verified from this repo is how a plugin-namespaced agent
- * resolves by type. If the bare "gate-automation" type does not resolve in a given
- * install, pass the plugin-qualified form: `agentType: "dev-kit-core:gate-automation"`.
+ * ── AGENTS ───────────────────────────────────────────────────────────────────────────
+ * `agents/gate-automation.md` owns the procedure and the output contract. The prompts carry its inputs,
+ * the surface pin and the report paths. The shared block below starts it as `dev-kit-core:<name>`.
  *
  * Returns: { gate_passed, perSurface, flows_added, missing_coverage, indeterminate,
  * missingSurfaces } — see the bottom of this file.
@@ -117,6 +112,41 @@ export const meta = {
     },
   ],
 };
+
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
 
 const PHASE_SPLIT = "Surface split";
 const PHASE_MERGE = "Merge";
@@ -288,7 +318,7 @@ log(
 
 // Thunks, never live promises. `parallel()` is the barrier and never rejects — a failed
 // thunk yields null, which the merge below treats as an unassessed surface, not a pass.
-const raw = await parallel(SURFACES.map((s) => () => agent(dispatchPrompt(s), buildOpts(s))));
+const raw = await parallel(SURFACES.map((s) => () => startAgent(dispatchPrompt(s), buildOpts(s))));
 
 phase(PHASE_MERGE);
 
@@ -306,14 +336,14 @@ raw.forEach((result, i) => {
   } else {
     missingSurfaces.push(surface);
     log(
-      `COVERAGE GAP: surface ${surface} has NO coverage report — the ${SURFACE_LABEL[surface]} member returned nothing (agent failed, was skipped, or its output failed schema validation). No ${SURFACE_LABEL[surface]} flow was assessed this phase, and the gate cannot pass with an unassessed surface. Merged gate_passed is forced to false. Re-run this surface (inline \`${agentType}\`, pinned to ${surface}, report at ${reportJsonPath(surface)}) before treating the gate as decided — and never report this run as a clean single-surface pass.`,
+      `COVERAGE GAP: surface ${surface} has NO coverage report — the ${SURFACE_LABEL[surface]} member returned nothing: ${whyNotRun(`e2e:${surface}`)}. No ${SURFACE_LABEL[surface]} flow was assessed this phase, and the gate cannot pass with an unassessed surface. Merged gate_passed is forced to false. Re-run this surface (inline \`${agentType}\`, pinned to ${surface}, report at ${reportJsonPath(surface)}) before treating the gate as decided — and never report this run as a clean single-surface pass.`,
     );
   }
 });
 
 if (results.length === 0) {
   throw new Error(
-    "e2e-split workflow: both surface members failed; there is no coverage report to merge. Nothing about this phase's E2E coverage is known — re-run the gate.",
+    `e2e-split workflow: both surface members failed; there is no coverage report to merge. Nothing about this phase's E2E coverage is known — re-run the gate. ${allErrors()}`,
   );
 }
 
@@ -413,4 +443,6 @@ return {
   // both-surfaces gate, whatever the other surface reported — re-run these before the gate
   // counts as decided.
   missingSurfaces,
+  // { label, error } for every agent that did not start or returned nothing.
+  notRun,
 };

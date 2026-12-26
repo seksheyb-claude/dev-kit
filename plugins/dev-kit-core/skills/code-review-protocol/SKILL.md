@@ -34,7 +34,8 @@ this one.
 | Reviewer | Round 1 |
 |---|---|
 | `code-review-gate`, round mode | always |
-| `design-reviewer` and `qa` | when the phase shipped UI |
+| `qa` | when the phase shipped UI |
+| `design-reviewer` | when the phase shipped UI and risk is `normal` or `high`. The milestone design review covers the pages of a `small` phase |
 | `security-auditor` | when risk is `high` |
 
 `qa` and `design-reviewer` run with `report_only`. Their full modes fix and commit, which would change
@@ -55,14 +56,15 @@ Workflow({
     risk: "normal", shippedUi: false,
     roster: [
       { lens: "code-review-gate", inputs: { branch: "<branch>", diffBase: "<full sha>", priorRoundsGlob: "PHASE/reviews/round-*/findings.json" } }
-      // { lens: "design-reviewer", inputs: { uiSpecPath } }, { lens: "qa", inputs: { appUrl } },
+      // { lens: "qa", inputs: { appUrl } }, { lens: "design-reviewer", inputs: { uiSpecPath } },
       // { lens: "security-auditor", inputs: { threatModelPath: ["PHASE/<NN>-*-PLAN.md", ...] } }   // every plan of the phase
     ]
   }
 })
 ```
 
-Resume a run that died with `Workflow({ scriptPath, resumeFromRunId })`.
+Lens names stay bare. `notRun` gives the error of a reviewer that did not start. Resume a run that died with
+`Workflow({ scriptPath, resumeFromRunId })`.
 
 ### 3. Triage
 
@@ -85,7 +87,9 @@ Write the merged P0–P2 set into `PHASE/reviews/round-<n>/findings.json`, creat
 `lead_file` and `files`, because the fix pass reads only `blockers`, and make `counts` match. The ship
 step adds up what the records cover, so each needs `reviewed_sha` (the frozen commit), `diff_base` (the
 workflow's `diffBase`) and `complete`. In a file you create, `complete` is `true` only if every reviewer
-in the round finished. Commit the record.
+in the round finished. Copy the workflow's `humanChecks` into `human_checks`, one entry per check when two reviewers name the same, each with `test`, `expected` and
+`why_human`. They need a real device, a real network or a person: do not ask for them here and do not count them
+as unfinished. Verification asks for each once. Commit the record.
 
 ### 4. Act on `nextStep`
 
@@ -107,8 +111,9 @@ findings share a file. It must finish merging before you freeze again.
 
 **Next round:** freeze the new commit and run the workflow with
 - `round` increased by one, and `previousSha` set to the last round's commit;
-- `activeLenses` from the last result as the roster. Each re-checks the fixes and the code they touch;
-- `scope: "full"` for any lens in `fullReviewLenses`, which has not finished a review yet.
+- `activeLenses` from the last result as the roster. Each re-checks its open findings and unfinished checks, the
+  fixes, and the code they touch. It does not repeat its full pass;
+- `scope: "full"` only for a lens in `fullReviewLenses`, which has no usable review yet.
 
 A reviewer that came back clean is not sent out again, and no extra round confirms a clean result.
 

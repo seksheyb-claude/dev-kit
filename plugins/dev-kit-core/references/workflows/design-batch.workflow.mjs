@@ -60,6 +60,41 @@ export const meta = {
   phases: [{ title: 'Batch build', detail: 'one page-builder per page, all in parallel' }],
 }
 
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
+
 // Mirrors design-html SKILL.md Step 3's "report back" contract field for field:
 // `project_id`, path(s) written, `open_url` (never `serve_url`), and `model used`.
 const PAGE_RESULT_SCHEMA = {
@@ -115,20 +150,20 @@ const opts = (page) => {
 }
 
 phase('Batch build')
-const raw = await parallel(pages.map((page) => () => agent(page.prompt, opts(page))))
+const raw = await parallel(pages.map((page) => () => startAgent(page.prompt, opts(page))))
 
 const results = raw
   .map((r, i) => (r ? { name: pages[i].name, ...r } : null))
   .filter(Boolean)
 
 const dropped = raw
-  .map((r, i) => (r ? null : { name: pages[i].name }))
+  .map((r, i) => (r ? null : { name: pages[i].name, error: whyNotRun(pages[i].name) }))
   .filter(Boolean)
 
 // A dropped page is NOT a built page. Silence here would read as full batch coverage.
 for (const d of dropped) {
   log(
-    `COVERAGE GAP: page "${d.name}" returned no usable result — it may have been built but failed to report, or it may not have been built at all. It will NOT be upserted into screens.json, and it is not safe to hand to the user as done. Verify with list_files before re-dispatching (inline or in a smaller batch).`,
+    `COVERAGE GAP: page "${d.name}" returned no usable result: ${d.error}. It may have been built but failed to report, or it may not have been built at all. It will NOT be upserted into screens.json, and it is not safe to hand to the user as done. Verify with list_files before re-dispatching (inline or in a smaller batch).`,
   )
 }
 

@@ -108,9 +108,8 @@
  * The roster dispatches with `agentType` OMITTED by default — not defaulted to a named
  * type — so every verifier runs as the default workflow agent.
  * Scoring here feeds a security confidence gate, and swapping in a narrower agent type is the
- * caller's decision. If the caller passes `args.agentType`, it is used as-is; if the bare
- * name does not resolve in a given install, pass the plugin-qualified form instead, e.g.
- * `"dev-kit-core:<agent>"`.
+ * caller's decision. If the caller passes `args.agentType`, the bare or the qualified
+ * form works: the shared block below adds the plugin prefix.
  *
  * -----------------------------------------------------------------------------
  * Returns: { gateThreshold, verified[], discarded[], unverified[] } — see the bottom of
@@ -134,6 +133,41 @@ export const meta = {
     { title: "Gate", detail: "mechanical filter: keep score >= gate, discard below" },
   ],
 };
+
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
 
 // Mirrors this script's own dispatch contract field for field — not a source agent .md,
 // since the verifier roster has no dedicated agent file (it runs as the session's default
@@ -251,7 +285,7 @@ log(
 );
 
 // Thunk layer — parallel() is a barrier and never rejects; a failed thunk yields null.
-const raw = await parallel(findings.map((finding) => () => agent(buildPrompt(finding), buildOpts(finding))));
+const raw = await parallel(findings.map((finding) => () => startAgent(buildPrompt(finding), buildOpts(finding))));
 
 phase("Gate");
 
@@ -281,7 +315,7 @@ findings.forEach((finding, i) => {
         "eye, per SKILL Phase 12) and mark its Status as SELF-VERIFIED, not VERIFIED, in " +
         "Phase 13/14 output.",
     );
-    unverified.push({ ...base, reason: "verifier subagent returned no result" });
+    unverified.push({ ...base, reason: `verifier subagent returned no result: ${whyNotRun(`verify:${finding.id}`)}` });
     return;
   }
 
@@ -293,7 +327,7 @@ findings.forEach((finding, i) => {
 
 if (unverified.length === findings.length) {
   throw new Error(
-    `cso-verify workflow: all ${findings.length} verifier(s) failed to return a result — nothing was independently verified. Re-run this dispatch, or fall back to the skill's SELF-VERIFIED same-context re-read for every finding.`,
+    `cso-verify workflow: all ${findings.length} verifier(s) failed to return a result — nothing was independently verified. Re-run this dispatch, or fall back to the skill's SELF-VERIFIED same-context re-read for every finding. ${allErrors()}`,
   );
 }
 
@@ -309,4 +343,6 @@ return {
   verified,
   discarded,
   unverified,
+  // { label, error } for every agent that did not start or returned nothing.
+  notRun,
 };

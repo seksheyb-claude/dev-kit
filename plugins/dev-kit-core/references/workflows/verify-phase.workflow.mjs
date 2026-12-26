@@ -20,10 +20,9 @@
  *                  only for a member that differs from its agent file's defaults
  *                  (references/model-routing.md).
  *
- * If a bare agent name does not resolve in an install, change `AGENT_TYPES` to the qualified
- * form (`dev-kit-core:verifier`, `dev-kit-data-ai:eval-auditor`).
+ * The shared block below starts them as `dev-kit-core:verifier` and `dev-kit-data-ai:eval-auditor`.
  *
- * RETURNS { phase, branch, verify, evalAudit, diedMembers[], blockedMembers[] }
+ * RETURNS { phase, branch, verify, evalAudit, diedMembers[], blockedMembers[], notRun[] }
  * `diedMembers` returned nothing (a coverage gap). `blockedMembers` ran and returned a verdict
  * that blocks. The two are never merged.
  */
@@ -35,6 +34,41 @@ export const meta = {
     "Called by /dk:verify:phase when the phase has an AI eval contract. Without one, the verifier is a plain inline call.",
   phases: [{ title: "Verify", detail: "verifier + eval-auditor, in parallel" }],
 };
+
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
 
 const PHASE_VERIFY = "Verify";
 
@@ -178,12 +212,12 @@ function agentOpts(agentType, schema) {
 const units = [
   {
     label: "verifier",
-    dispatch: () => agent(verifierPrompt(), agentOpts(AGENT_TYPES.verifier, VERIFIER_RESULT_SCHEMA)),
+    dispatch: () => startAgent(verifierPrompt(), agentOpts(AGENT_TYPES.verifier, VERIFIER_RESULT_SCHEMA)),
     gap: "COVERAGE GAP: the verifier returned nothing. The phase is not verified. Re-run it.",
   },
   {
     label: "eval-auditor",
-    dispatch: () => agent(evalAuditorPrompt(), agentOpts(AGENT_TYPES.evalAuditor, EVAL_AUDIT_SCHEMA)),
+    dispatch: () => startAgent(evalAuditorPrompt(), agentOpts(AGENT_TYPES.evalAuditor, EVAL_AUDIT_SCHEMA)),
     gap: "COVERAGE GAP: the eval-auditor returned nothing. Eval coverage is not audited. Re-run it.",
   },
 ];
@@ -197,11 +231,12 @@ const results = await parallel(units.map((u) => u.dispatch));
 const diedMembers = [];
 units.forEach((unit, i) => {
   if (results[i]) return;
-  diedMembers.push({ member: unit.label, reason: unit.gap });
-  log(unit.gap);
+  const reason = `${unit.gap} Cause: ${whyNotRun(`verify-phase:${phaseId}:${unit.label}`)}`;
+  diedMembers.push({ member: unit.label, reason });
+  log(reason);
 });
 if (diedMembers.length === units.length) {
-  throw new Error(`verify-phase: both members failed for phase ${phaseId}. Nothing was checked; re-run.`);
+  throw new Error(`verify-phase: both members failed for phase ${phaseId}. Nothing was checked; re-run. ${allErrors()}`);
 }
 
 const verify = results[0] || null;
@@ -220,4 +255,4 @@ if (evalAudit) {
   if (evalAudit.blockers.length > 0) blockedMembers.push({ member: "eval-auditor", signal: "BLOCKER" });
 }
 
-return { phase: phaseId, branch, verify, evalAudit, diedMembers, blockedMembers };
+return { phase: phaseId, branch, verify, evalAudit, diedMembers, blockedMembers, notRun };

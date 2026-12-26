@@ -82,14 +82,10 @@
  *     returns. This script writes nothing.
  *
  * -----------------------------------------------------------------------------
- * AGENT RESOLUTION — read before running
+ * AGENTS
  * -----------------------------------------------------------------------------
- * Both units dispatch by bare `agentType` ("advisor-researcher", "pattern-mapper") so that
- * `agents/advisor-researcher.md` and `agents/pattern-mapper.md` stay the single source of
- * truth for their own methodology. How a PLUGIN-NAMESPACED agent resolves by bare type is
- * install-dependent and unverified from this repo. If a bare name does not resolve in a
- * given install, use the plugin-qualified escape hatch — `"dev-kit-core:advisor-researcher"`
- * and `"dev-kit-core:pattern-mapper"` — in the two constants below.
+ * `agents/advisor-researcher.md` and `agents/pattern-mapper.md` own their methodology. The shared block
+ * below starts them as `dev-kit-core:<name>`.
  *
  * -----------------------------------------------------------------------------
  * NO WORKTREE
@@ -130,10 +126,43 @@ export const meta = {
   ],
 };
 
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
+
 const PHASE_TITLE = "Research fan-out";
 
-// Bare names by default. See AGENT RESOLUTION in the header for the plugin-qualified
-// escape hatch ("dev-kit-core:advisor-researcher" / "dev-kit-core:pattern-mapper").
 const ADVISOR_AGENT_TYPE = "advisor-researcher";
 const PATTERN_AGENT_TYPE = "pattern-mapper";
 
@@ -346,8 +375,8 @@ log(
 // loud, named gap. The pattern-mapper rides in the SAME call because it is independent of
 // every advisor: it reads wave 1's artifacts and the codebase, not their tables.
 const results = await parallel([
-  ...grayAreas.map((area) => () => agent(advisorPrompt(area), advisorOpts(area))),
-  ...(withPatternMapper ? [() => agent(patternPrompt(), patternOpts())] : []),
+  ...grayAreas.map((area) => () => startAgent(advisorPrompt(area), advisorOpts(area))),
+  ...(withPatternMapper ? [() => startAgent(patternPrompt(), patternOpts())] : []),
 ]);
 
 const advisorResults = results.slice(0, grayAreas.length);
@@ -370,7 +399,7 @@ advisorResults.forEach((result, i) => {
     unresolvedGrayAreas.push({
       name: area.name,
       description: area.description,
-      reason: "advisor-researcher returned nothing (agent failed, was skipped, or its output failed schema validation)",
+      reason: `advisor-researcher returned nothing: ${whyNotRun(`advisor:${area.name}`)}`,
     });
     log(
       `COVERAGE GAP: gray area "${area.name}" got no recommendation — its advisor-researcher returned nothing. That decision is STILL OPEN. Do not fold this wave in as if the area were researched: re-dispatch this one advisor, or record the decision as unresolved before planning depends on it.`,
@@ -399,7 +428,7 @@ if (!withPatternMapper) {
 // Everything failed: there is no wave to report on at all.
 if (advisorTables.length === 0 && !patternResult) {
   throw new Error(
-    `discovery-research: every unit failed — ${grayAreas.length} advisor-researcher(s)${withPatternMapper ? " and the pattern-mapper" : ""} returned nothing. No gray area was researched; nothing was produced for this wave.`,
+    `discovery-research: every unit failed — ${grayAreas.length} advisor-researcher(s)${withPatternMapper ? " and the pattern-mapper" : ""} returned nothing. No gray area was researched; nothing was produced for this wave. ${allErrors()}`,
   );
 }
 
@@ -426,4 +455,6 @@ return {
   // with an empty `patternsPath` is the different, non-fatal case: it ran and correctly
   // refused on empty upstream input. Both are "no PATTERNS.md", for opposite reasons.
   patterns: patternResult,
+  // { label, error } for every agent that did not start or returned nothing.
+  notRun,
 };

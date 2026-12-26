@@ -31,7 +31,7 @@ const phases = ['01-a', '02-b'].map((id) => ({ phaseId: id, phaseDir: id, threat
 const gate = async (over = {}) => (await run('final-gate-lanes', {
   milestone: 'v1', phases, lanes: { ui: true, devex: true, compliance: true, pentest: true }, pentestAuthorization: 'ticket',
   securityGateScriptPath: 'x', securityGateArgs: { milestone: 'v1', phases },
-}, async (p, o) => { const lane = o.agentType ?? 'devex'; const x = over[lane]; return { ...clean[lane], ...(typeof x === 'function' ? x(p) : x) }; })).blocking;
+}, async (p, o) => { const lane = o.agentType?.replace(/^dev-kit-core:/, '') ?? 'devex'; const x = over[lane]; if (x instanceof Error) throw x; return { ...clean[lane], ...(typeof x === 'function' ? x(p) : x) }; })).blocking;
 const blocks = async (name, over, list, re) => { const b = await gate(over); check(name, b[list].some((l) => re.test(l)), b); };
 
 const b = await gate();
@@ -40,6 +40,9 @@ await blocks('devex gatePassed false', { devex: { gatePassed: false, verdict: 'R
 await blocks('a critical compliance finding', { 'compliance-auditor': { criticalFindings: 2 } }, 'failed_lanes', /compliance.*2 critical/);
 await blocks('a critical accessibility violation', { 'accessibility-tester': { violations: [{ severity: 'critical' }] } }, 'failed_lanes', /accessibility.*1 critical/);
 await blocks('a main task that cannot be completed on screen', { 'design-reviewer': { blockedTasks: [{ task: 'pay', where: '/cart', why: 'no button at 375px' }] } }, 'failed_lanes', /design-reviewer: cannot pay/);
+let designPrompt = '';
+await gate({ 'design-reviewer': (p) => { designPrompt = p; return {}; } });
+check('the design lane is told to fix only what blocks a main task', /Fix only what stops a main user task/.test(designPrompt), designPrompt);
 const taste = await gate({ 'design-reviewer': { designScore: 'F', findings: [{ id: 'F1', impact: 'high' }] } });
 check('a low design score or a taste finding does not block', !taste.failed_lanes.length, taste);
 const pt = (o) => ({ 'penetration-tester': o });
@@ -48,6 +51,7 @@ await blocks('a severe finding nobody could confirm', pt({ findings: [{ id: 'P2'
 await blocks('a penetration test without confirmed scope', pt({ scopeConfirmed: false }), 'not_run', /scope/);
 await blocks('a penetration test that did not complete', pt({ testsNotCompleted: [{ area: 'api', reason: 'blocked' }] }), 'not_run', /api/);
 await blocks('an auditor that could audit nothing', { 'security-auditor': (p) => (p.includes('01-a') ? { result: 'ESCALATE' } : {}) }, 'not_run', /01-a: not audited/);
+await blocks('a lane that did not start, with the error', { 'design-reviewer': new Error('agent type not found') }, 'not_run', /design-reviewer: agent type not found/);
 process.exit(failed);
 JS
 node "$TMP/harness.mjs" "$C/references/workflows" || fail=1

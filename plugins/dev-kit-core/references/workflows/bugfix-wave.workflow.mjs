@@ -28,7 +28,7 @@
  *     prompt      string   REQUIRED. The findings, the files it owns and the files it must not touch
  *     model       "haiku" | "sonnet" | "opus"
  *     effort      "low" | "medium" | "high", or "xhigh" | "max" when the operator named it
- *     agentType   string   optional
+ *     agentType   string   optional; the bare or the plugin-qualified name.
  *                          Without a model or effort a track runs at sonnet / medium, or at its
  *                          `agentType`'s own values when it names one.
  *   context       string   optional label for the log, e.g. "round 3 findings"
@@ -51,6 +51,41 @@ export const meta = {
     { title: 'Wave 4+', detail: 'further waves, collapsed into one group' },
   ],
 }
+
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
 
 const PHASE_TITLES = ['Wave 1', 'Wave 2', 'Wave 3', 'Wave 4+']
 const phaseTitleFor = (waveNumber) =>
@@ -219,7 +254,7 @@ for (let i = 0; i < waves.length; i++) {
   // isolation: 'worktree' because every track commits to its own branch concurrently.
   // Costs ~200-500ms + disk per track; it is the whole point here, not an optimization.
   const raw = await parallel(
-    tracks.map((track) => () => agent(buildPrompt(track), buildOpts(track)))
+    tracks.map((track) => () => startAgent(buildPrompt(track), buildOpts(track)))
   )
 
   const kept = raw
@@ -230,14 +265,14 @@ for (let i = 0; i < waves.length; i++) {
 
   const dropped = raw
     .map((handover, j) =>
-      handover ? null : { track: tracks[j].name, branch: tracks[j].branch, wave: waveNumber }
+      handover ? null : { track: tracks[j].name, branch: tracks[j].branch, wave: waveNumber, error: whyNotRun(tracks[j].name) }
     )
     .filter(Boolean)
 
   // A dropped track is NOT a clean track. Silence here would read as full coverage.
   for (const d of dropped) {
     log(
-      `Wave ${waveNumber}: track ${d.track} returned no handover (agent failed, was skipped, or its output failed schema validation). Branch ${d.branch} and its worktree may still exist with real commits, merged or not — inspect and reconcile in SKILL section 5, and treat its bugs as UNFIXED.`
+      `Wave ${waveNumber}: track ${d.track} returned no handover: ${d.error}. Branch ${d.branch} and its worktree may still exist with real commits, merged or not — inspect and reconcile in SKILL section 5, and treat its bugs as UNFIXED.`
     )
   }
 

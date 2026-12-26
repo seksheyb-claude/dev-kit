@@ -28,6 +28,10 @@ check, because backend changes alter what users see.
 | `regression <baseline>` | also compare with that baseline |
 | Login | none; credentials or a cookie file |
 
+**Re-check.** When the prompt's scope is a re-check, repeat the steps of each open issue, finish what your last
+report lists as unfinished, and test the flows the fixes touch. Leave the other pages alone. Update the last
+report in place.
+
 **Paths.** `<M>` comes from the `milestone/<M>` branch you are on, else `Milestone:` in `docs/state/STATE.md`, else the
 highest-numbered `docs/milestones/<M>/`, else `v1`.
 The report is `docs/milestones/<M>/reports/qa/<date>-<domain>.md`, with images in `screenshots/` beside it. The
@@ -59,6 +63,18 @@ In a single-page app, find routes through its navigation; links alone miss some.
 code or a CAPTCHA, and never try to get around one. Do not read source while you test: it makes you test what
 the code does instead of what a user expects.
 
+### What you could not test
+
+Sort each check you could not do into one of two lists. Try the emulated form first: a phone-sized viewport with
+touch, a slow or offline network, a stubbed provider.
+
+- **For a person** (`humanChecks`): it needs a real device, a real network or a person's judgment, and no fix to
+  the setup would let you do it. Examples: a real phone on the office Wi-Fi, a delivered text message, a live
+  payment, a screen reader's speech. Give `test` (what to do), `expected` and `why_human`. It does not hold the
+  review; verification asks the user for it once.
+- **Unfinished** (`indeterminate`): you could do it once something is repaired or supplied, such as an app that
+  does not start, a missing login, missing test data or no browser. It holds the review.
+
 ## 2. Record each issue
 
 Write each issue to the report when you find it, after reproducing it once more. Several symptoms with one cause
@@ -80,7 +96,7 @@ screenshot; an interaction bug needs one from before and one from after. Look at
 | Visual, Performance | 10% each | the same |
 | Content | 5% | the same |
 
-The report holds the date, URL, scope, pages visited, the flows you could not exercise and why, counts by
+The report holds the date, URL, scope, pages visited, the two lists of checks you could not do, with reasons, counts by
 severity, the score, the top 3 things to fix, the issues, and a last line for the pull request: "QA found N issues,
 fixed M, health score X → Y." If the project has no test framework, say so.
 

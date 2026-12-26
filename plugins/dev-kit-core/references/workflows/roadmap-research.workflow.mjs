@@ -31,12 +31,10 @@
  *                                  Omit to let `project-researcher` / `research-synthesizer`
  *                                  use their own documented default,
  *                                  `docs/milestones/<M>/research/`.
- *   researcherAgentType    string   optional. Default "project-researcher". See AGENT
- *                                  RESOLUTION below.
- *   synthesizerAgentType   string   optional. Default "research-synthesizer". See AGENT
- *                                  RESOLUTION below.
- *   roadmapperAgentType    string   optional. Default "roadmapper". See AGENT RESOLUTION
- *                                  below.
+ *   researcherAgentType    string   optional. Default "project-researcher". The
+ *                                  overrides take the bare or the qualified form.
+ *   synthesizerAgentType   string   optional. Default "research-synthesizer".
+ *   roadmapperAgentType    string   optional. Default "roadmapper".
  *   routing                object   optional. `{ 'project-researcher': {model?, effort?},
  *                                  'research-synthesizer': {…}, roadmapper: {…} }`, only for a
  *                                  role that differs from its agent file's defaults
@@ -66,16 +64,9 @@
  * per dispatch would only add ~200-500ms and disk cost with no concurrent-mutation hazard to
  * isolate against.
  *
- * ── AGENT RESOLUTION — UNVERIFIED, read this before running ─────────────────────────
- * Dispatch goes through `opts.agentType` for all three roles so that `agents/
- * project-researcher.md`, `agents/research-synthesizer.md`, and `agents/roadmapper.md` stay
- * the single source of truth for research methodology, synthesis procedure, and roadmap
- * construction respectively — the prompts built below carry ONLY each agent's documented
- * *inputs*, never a restated procedure or output contract. How a *plugin-namespaced* agent
- * resolves by bare type name is unverified from this repo (same caveat as
- * `plan-review.workflow.mjs`). If a bare name ("project-researcher", "research-synthesizer",
- * "roadmapper") does not resolve in a given install, pass the plugin-qualified form via the
- * matching override arg, e.g. `researcherAgentType: "dev-kit-core:project-researcher"`.
+ * ── AGENTS ───────────────────────────────────────────────────────────────────────────
+ * Each agent's own `.md` file owns its procedure and output contract; the prompts carry only its inputs.
+ * The shared block below starts them as `dev-kit-core:<name>`.
  *
  * ── RETURN SHAPE ──────────────────────────────────────────────────────────────────────
  * { milestone, axes: { requested, returned }, missingAxes, researchFiles, summary, roadmap }
@@ -96,6 +87,41 @@ export const meta = {
     { title: "Roadmap", detail: "roadmapper splits the milestone into phases from SUMMARY.md" },
   ],
 };
+
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
 
 // The fixed 4-axis roster, read from `agents/project-researcher.md`'s own axis table
 // (assigned_axis -> output file). This script does not decide which axes matter — it only
@@ -219,7 +245,7 @@ log(`Researching ${axes.length} axes for milestone ${milestone}: ${axes.join(", 
 const researcherAgentType = args.researcherAgentType || "project-researcher";
 const rawResearch = await parallel(
   axes.map((axis) => () =>
-    agent(researcherPrompt(axis), {
+    startAgent(researcherPrompt(axis), {
       ...(args.routing?.["project-researcher"] ?? {}),
       label: `roadmap-research:${axis}`,
       phase: "Axis fan-out",
@@ -240,15 +266,15 @@ rawResearch.forEach((result, i) => {
   } else {
     missingAxes.push(axes[i]);
     log(
-      `COVERAGE GAP: axis "${axes[i]}" returned nothing (agent failed, was skipped, or its output failed schema ` +
-        `validation). ${AXIS_FILE[axes[i]]} is missing or stale. SUMMARY.md will synthesize from an incomplete ` +
+      `COVERAGE GAP: axis "${axes[i]}" returned nothing: ${whyNotRun(`roadmap-research:${axes[i]}`)}. ` +
+        `${AXIS_FILE[axes[i]]} is missing or stale. SUMMARY.md will synthesize from an incomplete ` +
         "axis set — re-run this one axis and re-synthesize before trusting the roadmap that follows.",
     );
   }
 });
 if (researchFiles.length === 0) {
   throw new Error(
-    `roadmap-research workflow: every axis failed (${axes.join(", ")}); nothing for the synthesizer to read. Re-run before dispatching further.`,
+    `roadmap-research workflow: every axis failed (${axes.join(", ")}); nothing for the synthesizer to read. ${allErrors()}`,
   );
 }
 
@@ -289,7 +315,7 @@ function synthesizerPrompt() {
 }
 
 const synthesizerAgentType = args.synthesizerAgentType || "research-synthesizer";
-const summary = await agent(synthesizerPrompt(), {
+const summary = await startAgent(synthesizerPrompt(), {
   ...(args.routing?.["research-synthesizer"] ?? {}),
   label: "roadmap-research:synthesize",
   phase: "Synthesize",
@@ -298,8 +324,8 @@ const summary = await agent(synthesizerPrompt(), {
 });
 if (!summary) {
   throw new Error(
-    "roadmap-research workflow: the research-synthesizer returned nothing (agent failed, was skipped, or its " +
-      `output failed schema validation). Partial state left on disk: ${researchFiles.length} research file(s) ` +
+    "roadmap-research workflow: the research-synthesizer returned nothing: " +
+      `${whyNotRun("roadmap-research:synthesize")}. Partial state left on disk: ${researchFiles.length} research file(s) ` +
       `written but NOT committed (${researchFiles.map((r) => r.filePath).join(", ")}), and SUMMARY.md is absent ` +
       "or unwritten. Re-run the synthesizer before dispatching the roadmapper — do not proceed with an unsynthesized research set.",
   );
@@ -331,7 +357,7 @@ function roadmapperPrompt() {
 }
 
 const roadmapperAgentType = args.roadmapperAgentType || "roadmapper";
-const roadmap = await agent(roadmapperPrompt(), {
+const roadmap = await startAgent(roadmapperPrompt(), {
   ...(args.routing?.roadmapper ?? {}),
   label: "roadmap-research:roadmap",
   phase: "Roadmap",
@@ -340,8 +366,8 @@ const roadmap = await agent(roadmapperPrompt(), {
 });
 if (!roadmap) {
   throw new Error(
-    "roadmap-research workflow: the roadmapper returned nothing (agent failed, was skipped, or its output " +
-      `failed schema validation). Partial state left on disk: ${researchFiles.length} research file(s) at ` +
+    "roadmap-research workflow: the roadmapper returned nothing: " +
+      `${whyNotRun("roadmap-research:roadmap")}. Partial state left on disk: ${researchFiles.length} research file(s) at ` +
       `${researchFiles.map((r) => r.filePath).join(", ")}, SUMMARY.md ` +
       `${summary.committed ? "committed" : "written but NOT committed"} at ${summary.summaryPath}, and no ` +
       `ROADMAP.md. Re-run the roadmapper before treating milestone ${milestone} as roadmapped.`,
@@ -371,4 +397,6 @@ return {
   summary,
   // { roadmapPath, phaseCount, requirementCoverage } from the roadmapper.
   roadmap,
+  // { label, error } for every agent that did not start or returned nothing.
+  notRun,
 };

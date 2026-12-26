@@ -132,7 +132,7 @@
  *   passed, and running cso then dependency-manager afterwards are all the caller's.
  *
  * The two things this script DOES decide are mechanical, not judgment: the URL-consumer
- * lanes are held behind the wave (design-reviewer commits source fixes mid-run and its own
+ * lanes are held behind the wave (design-reviewer may commit source fixes mid-run and its own
  * contract says read-only and active lenses over the same URL wait for it), and they are
  * SKIPPED when no URL came back (see below). Neither involves reading anything.
  *
@@ -140,7 +140,7 @@
  * THE URL BARRIER — and why a missing URL is a skip, not a guess
  * -----------------------------------------------------------------------------
  * `agents/design-reviewer.md` full mode: it owns the target URL until it returns, so nothing else
- * may drive it, because it commits source fixes mid-run — anything
+ * may drive it, because it may commit source fixes mid-run — anything
  * auditing or attacking that instance concurrently is reading a moving target. So
  * `accessibility-tester` (read-only over the same URL) and `penetration-tester` (active
  * against it) run in a SECOND phase, after the wave's barrier.
@@ -177,22 +177,18 @@
  * as a pass; this script keeps all three states apart end to end.
  *
  * -----------------------------------------------------------------------------
- * AGENT RESOLUTION — read this before running
+ * AGENTS
  * -----------------------------------------------------------------------------
- * The four agent lanes dispatch with `agentType` set to the bare agent name
- * (`"design-reviewer"`, `"compliance-auditor"`, `"accessibility-tester"`,
- * `"penetration-tester"`) so each `agents/<name>.md` stays the single source of truth for
- * that lane. The devex lane sets NO `agentType` at all — it is a general subagent that
- * invokes the `Skill` tool on itself. How a plugin-namespaced agent resolves by bare type is
- * install-dependent; a bare name that does not resolve shows up here as a `deadLanes` entry
- * with a COVERAGE GAP line, and the caller re-dispatches that one lane inline with the
- * plugin-qualified form (`dev-kit-core:<name>`).
+ * Each `agents/<name>.md` owns its lane's procedure. The shared block below starts them as
+ * `dev-kit-core:<name>`; lane names, labels and `routing` keys stay bare. The devex lane sets no
+ * `agentType`: it is a general subagent that loads its skill itself. A lane that does not start is a
+ * `deadLanes` entry with the error, and the caller re-dispatches it inline.
  *
  * -----------------------------------------------------------------------------
  * NO WORKTREE
  * -----------------------------------------------------------------------------
  * `isolation: 'worktree'` is deliberately not used. Only ONE lane in this wave writes source
- * at all — `design-reviewer`'s fix loop, which commits one atomic commit per fix — and it is
+ * at all — `design-reviewer`, one commit per fix of a blocked task — and it is
  * the wave's single writer: devex-review is explicitly read-only and commits nothing,
  * compliance-auditor and accessibility-tester are read-only reporters, penetration-tester
  * does not patch, and the security child's auditors each write only their own phase's
@@ -248,6 +244,41 @@ export const meta = {
     },
   ],
 };
+
+// --- plugin agents: this block is the same in every script that names one (workflow-agent-guards.sh) ---
+// A plugin agent starts only under `<plugin>:<name>`. Keys, labels and records keep the bare name; startAgent
+// adds the prefix. It also keeps the reason when an agent does not start, which parallel() turns into null.
+const PLUGIN_AGENTS = {
+  "dev-kit-core": `
+    accessibility-tester advisor-researcher assumptions-analyzer code-review-gate codebase-mapper
+    compliance-auditor debugger dependency-manager design-reviewer doc-classifier doc-synthesizer
+    doc-verifier domain-researcher gate-automation gate-plan-review gate-reverse-engineer health-reporter
+    incident-responder market-researcher pattern-mapper penetration-tester performance-engineer
+    phase-researcher plan-reviewer planner project-researcher qa research-synthesizer retro roadmapper
+    security-auditor ui-checker ui-researcher verifier`,
+  "dev-kit-data-ai": `
+    ai-researcher eval-auditor eval-planner framework-selector`,
+};
+function qualifiedAgent(name) {
+  const plugin = Object.keys(PLUGIN_AGENTS).find((p) => PLUGIN_AGENTS[p].split(/\s+/).includes(name));
+  return name && plugin ? `${plugin}:${name}` : name;
+}
+const notRun = [];
+async function startAgent(prompt, opts) {
+  let error = "no result returned (skipped, or it died after retries)";
+  try {
+    const result = await agent(prompt, opts.agentType ? { ...opts, agentType: qualifiedAgent(opts.agentType) } : opts);
+    if (result) return result;
+  } catch (e) {
+    error = String(e?.message ?? e).split(" Available agents:")[0];
+  }
+  notRun.push({ label: opts.label, error });
+  log(`NOT RUN: ${opts.label}: ${error}`);
+  return null;
+}
+const whyNotRun = (label) => notRun.findLast((n) => n.label === label)?.error ?? "no result returned";
+const allErrors = () => notRun.map((n) => `${n.label}: ${n.error}`).join("; ");
+// --- end of the shared block ---
 
 const PHASE_LANES = "Lanes";
 const PHASE_URL_CONSUMERS = "URL consumers";
@@ -331,7 +362,7 @@ const DESIGN_REVIEW_SCHEMA = {
       type: "object",
       required: ["verified", "bestEffort", "reverted", "deferred"],
       description:
-        "The fix summary, using the verified / best-effort / reverted marks verbatim. `deferred` is what cannot be fixed from source plus anything not fixed or reverted.",
+        "The fix summary, using the verified / best-effort / reverted marks verbatim. Only a blocked main task gets a fix. `deferred` is every other open finding, plus fixes that were reverted.",
       properties: {
         verified: { type: "integer", minimum: 0 },
         bestEffort: { type: "integer", minimum: 0, description: "Fixed, but could not be fully verified." },
@@ -819,6 +850,7 @@ function designPrompt() {
     // detected.
     "Return the exact URL you audited as `targetUrl`. The accessibility and penetration lanes are held at a barrier behind you and will be dispatched against that URL and no other; if it comes back empty they are skipped entirely and this milestone gate loses both.",
     "You own that URL for the duration of your run — nothing else in this wave drives or attacks it.",
+    "Fix only what stops a main user task from being completed on screen. Report every other finding and count it as deferred: this code is already reviewed.",
     "Run your full mode at full depth. You are non-interactive: never wait for a user.",
   );
   return lines.join("\n");
@@ -835,7 +867,7 @@ function devexPrompt() {
     `- milestone: ${milestone}`,
     "",
     // Mechanical, from the URL ownership rule in agents/design-reviewer.md — not a judgment call made here.
-    "Run your Step 0 target discovery over the DEVELOPER-FACING surface (README, CLAUDE.md, package manifest, CLI, docs site). A design review is running concurrently against the app URL and is committing source fixes as it goes, so do not drive that instance — anything reading it right now is reading a moving target.",
+    "Run your Step 0 target discovery over the DEVELOPER-FACING surface (README, CLAUDE.md, package manifest, CLI, docs site). A design review is running concurrently against the app URL and may commit source fixes, so do not drive that instance — anything reading it right now is reading a moving target.",
     "STRICTLY READ-ONLY, as your own skill requires: change no source, config, docs or dependencies, and commit nothing.",
     "You are non-interactive: never wait for a user. Where Step 0 would ask for a missing URL, mark the affected dimensions COULD NOT DETERMINE with `N/A` scores instead of asking or guessing.",
     "Return only the JSON matching the required schema.",
@@ -887,12 +919,14 @@ function pentestPrompt(appUrl) {
   ].join("\n");
 }
 
+const laneLabel = (laneName) => `final-gate:${milestone}:${laneName}`;
+
 // Opts builders. A lane with no `routing` entry gets no `model` or `effort`, so its agent file's values
 // apply. The devex lane is a general subagent that loads its own skill, so its default is here.
 function agentOpts(laneName, agentType, phaseTitle, schema) {
   return {
     ...(routing?.[laneName] ?? {}),
-    label: `final-gate:${milestone}:${laneName}`,
+    label: laneLabel(laneName),
     phase: phaseTitle,
     agentType,
     schema,
@@ -904,7 +938,7 @@ function devexOpts() {
     model: "opus",
     effort: "medium",
     ...(routing?.["devex-review"] ?? {}),
-    label: `final-gate:${milestone}:devex-review`,
+    label: laneLabel("devex-review"),
     phase: PHASE_LANES,
     schema: DEVEX_SCHEMA,
   };
@@ -923,7 +957,11 @@ waveLanes.push({
   name: "security-gate",
   // ONE thunk that runs the whole child fan-out. `securityGateArgs` goes through verbatim,
   // with one addition: this run's own `routing`, in which the child looks up `security-auditor`.
-  run: () => workflow({ scriptPath: securityGateScriptPath }, { ...securityGateArgs, routing: routing ?? {} }),
+  run: () =>
+    workflow({ scriptPath: securityGateScriptPath }, { ...securityGateArgs, routing: routing ?? {} }).catch((e) => {
+      notRun.push({ label: laneLabel("security-gate"), error: String(e?.message ?? e) });
+      return null;
+    }),
   // The child carries its own meta.phases, its own per-auditor labels and its own
   // coverage-gap logging; nothing about it is re-stated or re-derived here. No `label`/`phase`
   // is passed alongside `scriptPath` — see RUNTIME BOUNDS in the header for why.
@@ -931,17 +969,17 @@ waveLanes.push({
 if (lanes.ui) {
   waveLanes.push({
     name: "design-reviewer",
-    run: () => agent(designPrompt(), agentOpts("design-reviewer", "design-reviewer", PHASE_LANES, DESIGN_REVIEW_SCHEMA)),
+    run: () => startAgent(designPrompt(), agentOpts("design-reviewer", "design-reviewer", PHASE_LANES, DESIGN_REVIEW_SCHEMA)),
   });
 }
 if (lanes.devex) {
-  waveLanes.push({ name: "devex-review", run: () => agent(devexPrompt(), devexOpts()) });
+  waveLanes.push({ name: "devex-review", run: () => startAgent(devexPrompt(), devexOpts()) });
 }
 if (lanes.compliance) {
   waveLanes.push({
     name: "compliance-auditor",
     run: () =>
-      agent(compliancePrompt(), agentOpts("compliance-auditor", "compliance-auditor", PHASE_LANES, COMPLIANCE_SCHEMA)),
+      startAgent(compliancePrompt(), agentOpts("compliance-auditor", "compliance-auditor", PHASE_LANES, COMPLIANCE_SCHEMA)),
   });
 }
 
@@ -953,7 +991,7 @@ log(
 );
 if (lanes.ui) {
   log(
-    `URL-consumer lanes are held behind this wave: design-reviewer owns the app URL while it runs (it commits source fixes mid-run), so accessibility-tester${pentestRostered ? " and penetration-tester" : ""} dispatch only after it returns, against the targetUrl it reports.`,
+    `URL-consumer lanes are held behind this wave: design-reviewer owns the app URL while it runs (it may commit source fixes mid-run), so accessibility-tester${pentestRostered ? " and penetration-tester" : ""} dispatch only after it returns, against the targetUrl it reports.`,
   );
 }
 
@@ -980,7 +1018,7 @@ const compliance = byLane["compliance-auditor"] || null;
 if (!security) {
   deadLanes.push({
     lane: "security-gate",
-    reason: "the child workflow returned nothing (it threw, was skipped, or died mid-fan-out)",
+    reason: `the child workflow returned nothing: ${whyNotRun(laneLabel("security-gate"))}`,
   });
   log(
     `COVERAGE GAP: the security half did NOT run — the child workflow at ${securityGateScriptPath} returned nothing. ` +
@@ -1018,9 +1056,9 @@ if (!security) {
 }
 
 if (lanes.ui && !design) {
-  deadLanes.push({ lane: "design-reviewer", reason: "no result returned (agent failed, was skipped, or its output failed schema validation)" });
+  deadLanes.push({ lane: "design-reviewer", reason: whyNotRun(laneLabel("design-reviewer")) });
   log(
-    "COVERAGE GAP: design-reviewer returned nothing. NOT covered for this milestone: the cross-page consistency pass, AI-slop detection, interaction feel, the design and AI-slop scores, the fix loop, and every carried-forward `## Needs Human Review` item the phase reviews deferred to this pass. It also released no app URL, so the URL-consumer lanes below are skipped. Re-dispatch this lane (try the plugin-qualified type `dev-kit-core:design-reviewer` if the bare name failed to resolve).",
+    "COVERAGE GAP: design-reviewer returned nothing. NOT covered for this milestone: the cross-page consistency pass, AI-slop detection, interaction feel, the design and AI-slop scores, whether every main task can be completed on screen, and every carried-forward `## Needs Human Review` item the phase reviews deferred to this pass. It also released no app URL, so the URL-consumer lanes below are skipped. Re-dispatch this lane.",
   );
 } else if (design) {
   const cf = design.carriedForward || {};
@@ -1040,7 +1078,7 @@ if (lanes.ui && !design) {
 }
 
 if (lanes.devex && !devex) {
-  deadLanes.push({ lane: "devex-review", reason: "no result returned (agent failed, was skipped, or its output failed schema validation)" });
+  deadLanes.push({ lane: "devex-review", reason: whyNotRun(laneLabel("devex-review")) });
   log(
     "COVERAGE GAP: the devex-review lane returned nothing. NOT covered: Time-to-Hello-World, the getting-started walkthrough, API/CLI/SDK ergonomics, error-message quality, the docs and upgrade-path audits and the inner-loop pass — and there is no DX gate verdict, so the gate cannot claim the developer-facing surface passed. Re-dispatch this lane.",
   );
@@ -1060,7 +1098,7 @@ if (lanes.devex && !devex) {
 }
 
 if (lanes.compliance && !compliance) {
-  deadLanes.push({ lane: "compliance-auditor", reason: "no result returned (agent failed, was skipped, or its output failed schema validation)" });
+  deadLanes.push({ lane: "compliance-auditor", reason: whyNotRun(laneLabel("compliance-auditor")) });
   log(
     "COVERAGE GAP: compliance-auditor returned nothing. NOT covered: which regimes and jurisdictions actually apply, the data-lifecycle trace, control coverage, the gap scoring and risk assessment, and the remediation roadmap. No control-coverage percentage exists for this milestone, so no compliance claim can be made. Re-dispatch this lane.",
   );
@@ -1119,7 +1157,7 @@ if (!lanes.ui) {
     {
       name: "accessibility-tester",
       run: () =>
-        agent(
+        startAgent(
           accessibilityPrompt(appUrl),
           agentOpts("accessibility-tester", "accessibility-tester", PHASE_URL_CONSUMERS, ACCESSIBILITY_SCHEMA),
         ),
@@ -1129,7 +1167,7 @@ if (!lanes.ui) {
     consumers.push({
       name: "penetration-tester",
       run: () =>
-        agent(
+        startAgent(
           pentestPrompt(appUrl),
           agentOpts("penetration-tester", "penetration-tester", PHASE_URL_CONSUMERS, PENTEST_SCHEMA),
         ),
@@ -1150,11 +1188,11 @@ if (!lanes.ui) {
     if (!result) {
       deadLanes.push({
         lane: name,
-        reason: "no result returned (agent failed, was skipped, or its output failed schema validation)",
+        reason: whyNotRun(laneLabel(name)),
       });
       log(
         name === "accessibility-tester"
-          ? `COVERAGE GAP: accessibility-tester returned nothing for ${appUrl}. NOT covered: WCAG conformance, keyboard operability, screen-reader support, contrast, ARIA, forms and the cognitive/mobile checks. Re-dispatch it inline against ${appUrl} (try \`dev-kit-core:accessibility-tester\` if the bare agent type failed to resolve).`
+          ? `COVERAGE GAP: accessibility-tester returned nothing for ${appUrl}. NOT covered: WCAG conformance, keyboard operability, screen-reader support, contrast, ARIA, forms and the cognitive/mobile checks. Re-dispatch it inline against ${appUrl}.`
           : `COVERAGE GAP: penetration-tester returned nothing for ${appUrl}. NOT covered: recon, the OWASP Top 10 pass, API and infrastructure testing, and exploit validation — no vulnerability was confirmed AND none was ruled out. The written authorization at ${pentestAuthorization} is unaffected. Re-dispatch it inline against ${appUrl}.`,
       );
     }
@@ -1270,4 +1308,6 @@ return {
   indeterminateLanes,
   // Goes into docs/milestones/<M>/reports/final-gate.json. Any list non-empty means BLOCKER.
   blocking,
+  // { label, error } for every agent or child workflow that did not start or returned nothing.
+  notRun,
 };

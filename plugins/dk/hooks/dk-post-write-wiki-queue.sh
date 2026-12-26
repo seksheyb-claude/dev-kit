@@ -32,6 +32,15 @@ case "$FP" in
 esac
 [ -n "$REL" ] || exit 0
 
+# A note was just written: drop the queue entries it covers, if it passes the check. Doing it here
+# means the queue empties without anyone remembering to empty it.
+case "$REL" in
+  wiki/*.md)
+    [ -s "$(dk_queue)" ] &&
+      node "$(dirname "$0")/../bin/dk-vault.mjs" saved --root "$ROOT" "$ROOT/$REL" >/dev/null 2>&1
+    exit 0 ;;
+esac
+
 # Path → type, from CONTRACTS.md. Anchored regexes rather than shell globs because a glob's
 # `*` also crosses `/`: `docs/milestones/*/RETROSPECTIVE.md` would silently swallow a phase
 # directory's retro, and over-matching here is what turns a 17-note milestone into a 100-note

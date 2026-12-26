@@ -51,6 +51,10 @@ To inject context, print one JSON object to stdout and exit `0`:
 
 To stay silent, print nothing and exit `0`.
 
+On `Stop`, `additionalContext` continues the conversation, so a hook that emits it needs a way to stop
+asking. `PreCompact` has no `additionalContext`: its plain stdout becomes instructions for the
+compaction summary.
+
 ## Shared helpers — use these, do not reimplement
 
 `lib/dk-common.sh` (source it) and `lib/dk-common.js` (require it) implement the invariants
@@ -69,38 +73,68 @@ drift apart.
 | `dk_root` | `root(data)` | Project root — payload `cwd`, falling back to `PWD` |
 | `dk_emit <event> <text>` | `emit(event, text)` | Invariant 4 — emits nothing when text is empty |
 | `dk_once <tag>` | `safeSessionId(data)` | Once-per-session marker, keyed on a sanitized session id |
+| `dk_marker <tag>` | — | Path of that marker, for a hook that stores something in it |
 | `dk_queue` | — | Path to the wiki queue |
+| `dk_pending` | — | Queue entries still waiting, one per path |
+| `dk_describe_pending` | — | Those entries as a list with type and scope |
+| `dk_type_name`, `dk_scope_for_path` | — | Note type names, and a path's `scope` |
+| `dk_vault` | — | The vault directory, or nothing when it has no notes |
+
+## The vault
+
+`wiki/` at the project root holds one short Markdown note per artifact, with the reasoning the
+artifact leaves out. It is plain Markdown, committed to git, and opens in Obsidian. These rules are
+the same in every project. Vaults made with `claude-obsidian` still open; their other pages are left alone.
+
+| Piece | Does |
+|---|---|
+| `dev-kit-core:vault-save` | Writes or updates notes |
+| `dev-kit-core:vault-query` | Finds notes; `dev-kit-core`'s `references/vault-recall.md` says when to |
+| `dk-vault.mjs init` | Creates `wiki/index.md` when there is no vault |
+| `dk-vault.mjs check` | Checks every DevKit note, or the ones named |
+| `dk-vault.mjs saved <note...>` | Checks the named notes and clears the queue entries they cover |
+
+A DevKit note is a file in `wiki/` whose `type` is a number. `wiki/index.md` is not a note, so a vault
+holding only that file counts as empty.
 
 ## The wiki queue
 
-**Path:** `.claude/dk-wiki-pending` (project-local, gitignored — it is a work queue, not a record)
+**Path:** `.claude/dk-wiki-pending` (project-local, gitignored)
 
-**Format:** tab-separated, one entry per line, append-only.
+**Format:** tab-separated, one entry per line, appended by `dk-post-write-wiki-queue.sh`.
 
 ```
 <iso8601>\t<type>\t<path>
 2026-07-28T14:02:11Z	1	docs/global/architecture/adr/0004-session-store.md
 ```
 
-Producer (`dk-post-write-wiki-queue.sh`) appends without reading — it must stay trivial.
-Consumers (`dk-stop-wiki-drain.sh`, `dk-session-start-orient.sh`) dedupe by path keeping the
-newest entry, and truncate the file once a save is acknowledged.
+Readers use `dk_pending`, which keeps the newest entry per path. An entry goes through these steps:
+
+1. **Queued** when an artifact in the path table is written, whether or not `wiki/` exists.
+2. **Asked for** once per session by `dk-stop-wiki-drain.sh` at `Stop`. Asked entries are recorded in
+   the session marker `dk-wiki-asked-<session>`. A later edit has a new timestamp, so it is asked for
+   again.
+3. **Kept through compaction:** at `PreCompact` the drain asks the summary to keep the reasoning.
+4. **Asked for again** by `dk-session-start-orient.sh` in a new or compacted session, if still unsaved.
+5. **Cleared** when a note names the path in `source` and passes the check. This runs from
+   `dk-post-write-wiki-queue.sh` when the note is written with Write or Edit, and from
+   `dk-vault.mjs saved` in every case. Nothing else clears an entry.
+
+A cleared line is overwritten with spaces in place, because rewriting the file could lose an entry that
+another session is appending. Readers skip blank lines.
 
 ## The six note types
 
-The vault is **deliberately lossy**. It holds only what no other dev-kit surface holds, because
-`.dk-state`, `STATE.md`, `journal/`, `docs/` artifacts, graphify and `learnings.jsonl` already
-cover the rest — and almost all of them are archived at `close:milestone`, which is the gap the
-vault exists to fill.
+The vault holds only what no other surface keeps.
 
 | Type | Name | What the note captures |
 |---|---|---|
-| 1 | Decision + rejected alternatives | The chosen option **and the discarded branches with why they lost** — ADRs record only the winner, which is why rejected ideas get re-proposed |
-| 2 | Post-mortem | Root-cause diagnosis, not just the fix. The fix is in git; the diagnosis dies with the session |
-| 3 | Constraint + how it was learned | `CLAUDE.md` holds the one-line active constraint; the vault holds the incident that produced it, so its removal cost is on record |
-| 4 | Domain knowledge | Market, user, competitive, regulatory facts. graphify covers code; nothing else covers domain |
-| 5 | Milestone retrospect | What a milestone shipped and why, surviving the archive |
-| 6 | Dismissed finding | A review finding rejected as a false positive, with the reason — the loop re-flags these every round otherwise |
+| 1 | Decision + rejected alternatives | The chosen option, and the discarded ones with why they lost |
+| 2 | Post-mortem | The root-cause diagnosis; the fix itself is in git |
+| 3 | Constraint + how it was learned | The incident behind a one-line constraint in `CLAUDE.md` |
+| 4 | Domain knowledge | Market, user, competitive and regulatory facts |
+| 5 | Milestone retrospect | What a milestone shipped and why |
+| 6 | Dismissed finding | A review finding rejected as a false positive, with the reason |
 
 ### Path → type
 
@@ -115,22 +149,15 @@ Derived from `templates/SITEMAP.md`. A write whose path matches nothing here is 
 | 5 | `docs/milestones/*/RETROSPECTIVE.md` |
 | 6 | `docs/milestones/*/phases/*/reviews/round-*/findings.md` · `docs/milestones/*/phases/*/reviews/REVIEW.md` |
 
-**Deliberately excluded**, and why — these are the two that would blow the budget:
+Not queued: `*-PLAN.md`, whose decisions surface in the SDD and ADRs, and `specs/*/spec.md`, which
+`RETROSPECTIVE.md` covers.
 
-- `*-PLAN.md` — an execution decomposition, not a decision. Its real decisions surface in the SDD
-  and ADRs, which are queued.
-- `specs/*/spec.md` — a full artifact the vault must not mirror. What survives of it is captured
-  once, at `RETROSPECTIVE.md`.
-
-**Volume budget: 10–20 notes per milestone.** The table above lands ~17 on a four-phase
-milestone. At 100/milestone, type 1 has degenerated into a copy of the journal and retrieval
-quality is already gone — re-tighten the table rather than accepting the drift.
+**Volume budget: 10–20 notes per milestone.** If a milestone produces far more, tighten the table.
 
 ## Step → types needed
 
-Used by `dk-session-start-orient.sh` to scope its ingest nudge. Most steps need **nothing**; only
-steps that open a new line of reasoning benefit. Parse the command name out of `.dk-state`'s
-`next:` line and look it up here. No match → emit no ingest nudge.
+Used by `dk-session-start-orient.sh` to scope its query nudge. Parse the command name out of `.dk-state`'s
+`next:` line and look it up here. No match → emit no query nudge.
 
 | Command prefix | Types |
 |---|---|
@@ -145,15 +172,12 @@ steps that open a new line of reasoning benefit. Parse the command name out of `
 
 ## The read path
 
-The queue above is the vault's **write** end. This is the read end, and it is the half that makes
-the other half worth paying for: a vault that is only ever written to is a cost with no return.
+| Hook | Moment |
+|---|---|
+| `dk-session-start-orient.sh` §b | SessionStart, when the next step appears in the table above |
+| `dk-pre-search-wiki-hint.sh` | The first codebase search of a session |
 
-Two hooks read, and they cover different moments on purpose:
-
-| Hook | Moment | Why there |
-|---|---|---|
-| `dk-session-start-orient.sh` §b | SessionStart | The next step is known and the window is empty, so a scoped pointer is cheapest here |
-| `dk-pre-search-wiki-hint.sh` | first codebase search of a session | §b's sentence dies with its turn; searches run for hours afterward, on the far side of a `/clear` |
+Both name `dev-kit-core:vault-query`, and both are silent when the vault is missing or empty.
 
 ### What counts as a search
 
@@ -167,77 +191,29 @@ pipeline, or runs through `xargs`. A command that only filters another's output
 or a heredoc. A call that does not count prints nothing and leaves the once-per-session marker
 unused. The detection lives once, in `dk_is_search`.
 
-**§b reads, it does not ingest.** The "Step → types needed" table above is a *retrieval* spec — a
-step cannot be told which types to write, only which it would benefit from having read, and none
-of the steps in that table produce notes anyway (the drain does, at `Stop`). Dispatching
-`wiki-ingest` there — which §b did before this path existed — sent a writer to do a reader's job
-and left the vault write-only. Ingest belongs to §c, which acts on the queue and knows what is
-actually pending.
-
-**Both readers feature-detect; neither requires provisioning.** `dk_retrieve_ready` is true when
-`docs/state/wiki-tools/.vault-meta/bm25/index.json` is non-empty:
-
-| State | What the hooks name |
-|---|---|
-| Provisioned | `python3 docs/state/wiki-tools/scripts/retrieve.py "<question>" --top 5` — chunk-level |
-| Not provisioned | the `claude-obsidian:wiki-query` skill — page-level |
-
-Name **one**, never both: an agent pointed at `retrieve.py` without a chunk index gets exit `10`
-and a wasted turn, and an agent given both has to guess.
-
-**A stale index is named, not silently trusted.** `dk_retrieve_stale` is true when any note is
-newer than the index. Drift is the normal state — the drain writes notes every session, the index
-rebuilds on demand — and it matters because the failure is silent: a stale index answers
-confidently from the subset it knows and never mentions the rest, which is worse than an
-unprovisioned vault the reader knows to treat as page-level. Both readers carry the caveat rather
-than factoring it out; whichever fires first has to be the one that says it.
-
-**No vault, or a vault with no notes yet, is silence** — invariant 4. `dk_vault` folds "has at
-least one page" into its own test because every caller is on the read path and none can do
-anything with an empty vault. Both states are ordinary: a project that never ran
-`setup-vault.sh`, and a project in early milestone 1 whose drain has not yet produced a note.
-
-### Why retrieval is provisioned at `docs/state/wiki-tools/`
-
-`claude-obsidian`'s retrieval scripts derive their vault from their own location —
-`VAULT_ROOT = Path(__file__).resolve().parent.parent`, with no `--vault` flag — so they only
-work from inside the vault they serve. Two constraints follow, and both are load-bearing:
-
-1. **Not the repo root.** Vault root must contain `wiki/`, which for a dev-kit project means the
-   repo root — so the scripts would land in `<repo>/scripts/`, colliding with the project's own.
-2. **No dot-directory anywhere in the absolute path.** `contextual-prefix.py`'s `collect_pages`
-   filters out any page with a dotted path part, testing the *absolute* path. A sidecar under
-   `.claude/` therefore indexes **zero pages**, silently and with exit 0.
-
-`docs/state/wiki-tools/` satisfies both, and sits with `docs/state/graphs/` where the other
-derived, regenerable, gitignored index already lives. It holds `scripts/` (copied) and `wiki`
-(a symlink to the real `wiki/`), so the pages have exactly one home.
-
-## Note frontmatter the save nudge must request
+## Note frontmatter
 
 ```yaml
 type: 1              # 1-6, from the table above
 scope: v2/phase-03   # see the three shapes below
 status: active       # or `superseded-by [[note-name]]`
+source: docs/milestones/v2/phases/03-auth/reviews/REVIEW.md   # or a list of paths
 ```
 
-**`scope` is derived from the artifact's path, not from `.dk-state`.** SITEMAP already encodes
-lifetime in the path, and a note's scope is the lifetime of the thing it describes:
+**`scope` comes from the artifact's path, not from `.dk-state`**, whose `phase` is empty in the stages
+where types 1, 4 and 5 are written.
 
 | Artifact path | `scope` |
 |---|---|
-| `docs/global/**`, `CLAUDE.md` | `project` |
 | `docs/milestones/<M>/phases/<NN>-<slug>/**` | `<M>/phase-<NN>` |
 | `docs/milestones/<M>/**` (not under `phases/`) | `<M>` |
+| anything else | `project` |
 
-Deriving it from `.dk-state` instead looks equivalent and is not: `phase` is set on entering
-stage 5 and cleared at stage 12, so it is `-` throughout Part A and Part C — which is precisely
-when types 1, 4 and 5 are written. Reading scope from state would stamp `project` on every
-milestone retrospect, ADR and research note, erasing the milestone from the notes that exist to
-carry cross-milestone memory. The path always knows; the state file only sometimes does.
-
-`status` is not optional. A reversed decision still reading as `active` makes the vault a source
-of confidently wrong instructions — worse than an empty vault.
+**`source` is the artifact's path from the project root when the note was written.** It is not updated
+when the file is archived. The check accepts a missing source that git history knows, and a debug
+session that moved into `resolved/`; it rejects one git has never seen. In a shallow clone it
+reports such a source as unverified. Notes without `source` predate the field: the whole-vault check
+accepts them, and saving one requires it.
 
 ## The statusline is opt-in, and not shipped by this plugin
 

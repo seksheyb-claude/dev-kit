@@ -26,6 +26,11 @@
 # need special-casing — they are consumed by table lookup, not by being
 # directly inside the skill directory.
 #
+# Files under plugins/*/commands/ are excluded from that walk: a command is an
+# entry point the user types (/dk:<group>:<name>), so nothing needs to cite its
+# filename. For dk commands, Check 3 requires each one to be named in
+# plugins/dk/RUNBOOK.md instead.
+#
 # This repo has no CI and no test harness (it is a markdown prompt-asset
 # repo) — this script is NOT wired into any pipeline. Run it by hand after
 # adding, removing, or renaming skill companion files, before merging, to
@@ -63,7 +68,7 @@ fi
 echo
 echo "== Check 2: no other skill companion file has become newly orphaned =="
 orphans=""
-file_list="$(find plugins -mindepth 4 -maxdepth 4 -type f -name "*.md" ! -name "SKILL.md")"
+file_list="$(find plugins -mindepth 4 -maxdepth 4 -type f -name "*.md" ! -name "SKILL.md" ! -path "plugins/*/commands/*")"
 while IFS= read -r f; do
   [ -z "$f" ] && continue
   base="$(basename "$f")"
@@ -83,6 +88,33 @@ if [ -n "$orphans" ]; then
 else
   echo "PASS: every non-SKILL.md file directly inside a plugins/*/skills/*/ directory is"
   echo "      referenced by filename at least once elsewhere in plugins/"
+fi
+
+echo
+echo "== Check 3: every dk command is named in plugins/dk/RUNBOOK.md =="
+# Meta commands about the pipeline or the RUNBOOK itself, not stages in it.
+RUNBOOK_EXEMPT=" /dk:runbook /dk:status "
+unlisted=""
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  cmd="${f#plugins/dk/commands/}"
+  cmd="${cmd%.md}"
+  cmd="/dk:${cmd//\//:}"
+  case "$RUNBOOK_EXEMPT" in *" $cmd "*) continue ;; esac
+  if ! grep -qE "${cmd}([^a-z0-9:-]|$)" plugins/dk/RUNBOOK.md; then
+    unlisted="${unlisted}${cmd} (${f})
+"
+  fi
+done <<EOF
+$(find plugins/dk/commands -type f -name "*.md" | sort)
+EOF
+
+if [ -n "$unlisted" ]; then
+  echo "FAIL: dk command(s) not named in plugins/dk/RUNBOOK.md:"
+  echo "$unlisted"
+  fail=1
+else
+  echo "PASS: every dk command is named in plugins/dk/RUNBOOK.md (exempt:${RUNBOOK_EXEMPT% })"
 fi
 
 echo

@@ -1287,7 +1287,7 @@ else
 fi
 
 echo
-echo "== Check 42: project-researcher's Sources sections keep HIGH/MEDIUM/LOW confidence tags, and Step 4 still requires them in-file =="
+echo "== Check 42: project-researcher's Sources sections keep HIGH/MEDIUM/LOW confidence tags, and the text still requires them in-file =="
 PJR_FILE="plugins/dev-kit-core/agents/project-researcher.md"
 if [ ! -f "$PJR_FILE" ]; then
   echo "FAIL: $PJR_FILE not found"
@@ -1305,11 +1305,11 @@ else
     pjr_fail=1
   fi
   grep -qi 'tag every entry HIGH/MEDIUM/LOW' "$PJR_FILE" || {
-    echo "FAIL: Step 4 (Quality Check) no longer instructs tagging every Sources entry HIGH/MEDIUM/LOW"; pjr_fail=1; }
+    echo "FAIL: the agent no longer instructs tagging every Sources entry HIGH/MEDIUM/LOW"; pjr_fail=1; }
   grep -qi 'confidence must be visible in the file itself, not only in the structured return' "$PJR_FILE" || {
-    echo "FAIL: Step 4 no longer states confidence must be visible in the file itself, not only the structured-return rollup"; pjr_fail=1; }
+    echo "FAIL: the agent no longer states confidence must be visible in the file itself, not only the structured-return rollup"; pjr_fail=1; }
   if [ "$pjr_fail" -eq 0 ]; then
-    echo "PASS: all four Sources templates keep their HIGH/MEDIUM/LOW tagging instruction, and Step 4 still enforces it in-file"
+    echo "PASS: all four Sources templates keep their HIGH/MEDIUM/LOW tagging instruction, and the in-file rule stays"
   else
     fail=1
   fi

@@ -101,34 +101,34 @@ if [ ! -f "$RESEARCHER" ]; then
   echo "FAIL: $RESEARCHER not found"
   fail=1
 else
-  step5="$(awk '/^## Step 5: Write Output Files/{f=1} f&&/^## Step 6/{exit} f' "$RESEARCHER")"
+  step5="$(awk '/^## Which file you write/{f=1;print;next} f&&/^## /{exit} f' "$RESEARCHER")"
   if [ -z "$step5" ]; then
-    echo "FAIL: no '## Step 5: Write Output Files' section in $RESEARCHER"
+    echo "FAIL: no '## Which file you write' section in $RESEARCHER"
     fail=1
   else
     unconditional="$(echo "$step5" | grep -nE '\*\*(STACK|FEATURES|PITFALLS)\.md\*\*[[:space:]]*(—|-|--)[[:space:]]*Always' || true)"
     if [ -n "$unconditional" ]; then
-      echo "FAIL: Step 5 still writes files unconditionally:"
+      echo "FAIL: the write section still writes files unconditionally:"
       echo "$unconditional" | sed 's/^/      /'
       echo "      Four parallel dispatches share docs/milestones/<M>/research/ — an unconditional"
       echo "      write means last-writer-wins and three dispatches' work is discarded."
       fail=1
     elif ! echo "$step5" | grep -q 'assigned_axis'; then
-      echo "FAIL: Step 5 does not reference assigned_axis — nothing scopes which file this"
+      echo "FAIL: the write section does not reference assigned_axis — nothing scopes which file this"
       echo "      dispatch writes."
       fail=1
     else
-      echo "PASS: Step 5 writes only the file matching assigned_axis"
+      echo "PASS: the write section writes only the file matching assigned_axis"
     fi
   fi
 
   # The argument must also be declared, or callers have no way to pass it.
-  if ! awk '/^<input>/{f=1} f&&/^<\/input>/{exit} f' "$RESEARCHER" | grep -q 'assigned_axis'; then
-    echo "FAIL: $RESEARCHER has no <input> block declaring assigned_axis — an argument the"
+  if ! awk '/^## Inputs/{f=1;print;next} f&&/^## /{exit} f' "$RESEARCHER" | grep -q 'assigned_axis'; then
+    echo "FAIL: $RESEARCHER has no Inputs section declaring assigned_axis — an argument the"
     echo "      execution flow gates on but never documents cannot be dispatched."
     fail=1
   else
-    echo "PASS: <input> block declares assigned_axis"
+    echo "PASS: Inputs section declares assigned_axis"
   fi
 
   # Comparison/feasibility map 1:1 to a single dispatch and must stay ungated.

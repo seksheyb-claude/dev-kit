@@ -3,7 +3,7 @@ description: Plan the phase and diagram its wave/track dependency graph.
 argument-hint: "[NN] [branch]"
 gate: always
 ---
-Use the planner agent for phase <NN>, naming <branch> as the integration branch; without one it is
+Use the `dev-kit-core:planner` agent for phase <NN>, naming <branch> as the integration branch; without one it is
 `milestone/<M>`. Settle with me what it lists under "Your input needed", a phase split it recommends and any item
 it left unplanned. Record each decision per $(dev-kit-core-root)/references/context-template.md, and if one
 changes the plan, send it back to the planner. If nobody can answer one the plan depends on, end with

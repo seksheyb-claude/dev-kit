@@ -5,7 +5,7 @@ gate: always
 ---
 | Did step 6 write an AI eval contract for this phase? | Dispatch |
 | --- | --- |
-| No | One inline `Agent` call to `verifier`: "Verify phase <NN> on <branch>" |
+| No | One inline `Agent` call to `dev-kit-core:verifier`: "Verify phase <NN> on <branch>" |
 | Yes: `verifier` and `eval-auditor` | **Workflow script — mandatory.** `$(dev-kit-core-root)/references/workflows/verify-phase.workflow.mjs` |
 
 Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.

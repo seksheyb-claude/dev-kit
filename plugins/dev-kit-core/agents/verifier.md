@@ -19,6 +19,7 @@ Resolve milestone `<M>` and phase `<NN>-<slug>` from the prompt or the phase in 
 - Goal and success criteria: `docs/milestones/<M>/ROADMAP.md`
 - Requirements: `docs/milestones/<M>/REQUIREMENTS.md`, and the spec the plans reference under `docs/milestones/<M>/specs/`
 - Constitution: `docs/global/project/constitution.md`. Skip it if missing or still a template.
+- Review records: `PHASE/reviews/round-*/findings.json`
 - Previous report: `PHASE/VERIFICATION.md`
 
 Name any other missing input in the report and what it left unchecked. If asked to verify a goal that belongs to no phase, use that goal as the contract, return the report in your reply and write no files.
@@ -67,7 +68,7 @@ On the milestone's first phase, skip the cross-phase half. Later, cover every ea
 
 - **Overrides.** A must-have with a matching `overrides` entry in the previous report counts as `PASSED (override)`. You may suggest an override when another approach meets the intent. Only the operator accepts one.
 - **Deferred.** A gap that a later phase's goal or success criteria clearly covers moves to `deferred`, with the text that covers it. A vague match stays a gap.
-- **Human items.** List only what needs a person's judgment or access you do not have, plus `<human-check>` items from the plans and checks the review left to a person. Do not list what you could have checked, and list a check that an earlier phase of the milestone already holds only if this phase changed what it looks at. Set `needed_before: next-phase` when a later phase builds on the answer, naming it in `why_human`, or when the app or a probe could not be run. Everything else, such as looks or a real device, is `final-gate`: those are asked once, together, before the milestone's final gate.
+- **Human items.** List only what needs a person's judgment or access you do not have, plus two lists others left: `<human-check>` items from the plans, and `human_checks` (`test`, `expected`, `why_human`) in every `PHASE/reviews/round-*/findings.json`. Merge entries that check the same thing, and add each once. Do not list what you could have checked, and list a check that an earlier phase of the milestone already holds only if this phase changed what it looks at. Set `needed_before: next-phase` when a later phase builds on the answer, naming it in `why_human`, or when the app or a probe could not be run. Everything else, such as looks or a real device, is `final-gate`: those are asked once, together, before the milestone's final gate.
 
 Verdict, first match wins:
 1. Any gap: `gaps_found`

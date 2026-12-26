@@ -40,6 +40,11 @@ Shorter prompts, fewer repeated checks, and a pipeline sized to risk. Versions a
   - A check that needs a real phone, a real network or a person goes to verification and no longer holds the review.
   - The final gate's design review fixes only what blocks a main task. On a `small` phase with UI only `qa` joins the code review.
   - `graph: compare` alternates over phases that are not `small`.
+  - Checks only a person can do are asked once, before the final gate, unless a later phase depends on one.
+  - A roadmap has as few phases as the work allows. A package that an accepted design names is not asked about again.
+  - The planner plans the tests that verification checks for, and everyday code is built by `sonnet` at `medium`.
+  - When a phase passes, its requirements become `Complete`. `/dk:run` checks its pointer against the project's records.
+  - The design system step works without Claude Design. The constitution step asks about CI and the remote.
   - The ship, merge and docs steps work in cloud sessions, through GitHub's REST API.
 - The seven language and framework packs are over 90% shorter. Each skill now holds current version facts, traps and house rules. The version facts were checked on 26 December 2026, most of them against vendor documentation. Tutorials are gone.
 

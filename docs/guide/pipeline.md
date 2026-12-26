@@ -78,7 +78,7 @@ payments, data migration, secrets, new architecture and anything hard to undo.
 | Plan checks | none | the plan gate | the plan gate and the engineering lens |
 | Review | code review | code review | code review and security review |
 
-A phase with a UI also gets design and browser review. A diff on a critical sensitive path counts as `high`.
+A phase with a UI also gets a browser review and, from `normal` up, a design review. A diff on a critical sensitive path counts as `high`.
 
 ### 5. Discovery
 
@@ -115,8 +115,8 @@ entry in `docs/state/debug/knowledge-base.md`.
 
 Command: `/dk:review:cycle <NN> <branch>`. It reviews, fixes in one pass and re-checks, in 3 rounds at most.
 
-You get records under `reviews/` in the phase folder. `code-review-gate` always reviews. `design-reviewer`
-and `qa` join when the phase shipped UI. `security-auditor` joins on `high`. An open P0 or P1 after round 3
+You get records under `reviews/` in the phase folder. `code-review-gate` always reviews. `qa` joins when
+the phase shipped UI, and `design-reviewer` too from `normal` up. `security-auditor` joins on `high`. An open P0 or P1 after round 3
 stops the run and asks you. P3, P4 and older problems are listed, not fixed.
 
 ### 11. Verify

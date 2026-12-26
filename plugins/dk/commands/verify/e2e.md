@@ -9,7 +9,7 @@ Decide first, from the phase's diff and its tests: does a primary user flow that
 
 | Automation surfaces | Dispatch |
 | --- | --- |
-| Exactly 1 | One inline `Agent` call to `gate-automation` for phase <NN> on <branch> (default `milestone/<M>`) |
+| Exactly 1 | One inline `Agent` call to `dev-kit-core:gate-automation` for phase <NN> on <branch> (default `milestone/<M>`) |
 | **2 (Playwright and Maestro)** | **Workflow script — mandatory.** `$(dev-kit-core-root)/references/workflows/e2e-split.workflow.mjs` |
 
 Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.

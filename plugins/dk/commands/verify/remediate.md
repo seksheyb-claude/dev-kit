@@ -8,7 +8,7 @@ If any gap in the verification report has `cycles: 2` or more, stop with `gaps_f
 
 The verifier wrote a gap plan beside the phase's other plans, with one `<task>` per gap or shared cause. Add a task in the same format for each eval BLOCKER, each gap that verify:e2e added and each human item I reported as failed; if there is no gap plan, create one at the next free plan number. Commit the report and the plan first, because build worktrees only see committed files.
 
-Run the sprint-execution skill on that plan and nothing else, on `milestone/<M>`, and take **keep** at the finishing-a-development-branch menu. Then dispatch `verifier` again for the phase as an inline `Agent` call, and `eval-auditor` after it if an eval BLOCKER was built.
+Run the sprint-execution skill on that plan and nothing else, on `milestone/<M>`, and take **keep** at the finishing-a-development-branch menu. Then dispatch `dev-kit-core:verifier` again for the phase as an inline `Agent` call, and `dev-kit-data-ai:eval-auditor` after it if an eval BLOCKER was built.
 
 Model and effort: agent defaults, adjusted for this phase's risk per $(dev-kit-core-root)/references/model-routing.md.
 

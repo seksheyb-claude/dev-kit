@@ -95,7 +95,7 @@ through one small PR.
 | `premortem` | `on`, `off` | A pre-mortem of the spec |
 | `product-loop` | `on`, `off` | A check of assumptions against usage data |
 | `followups` | `on`, `off` | Turning repeated work into a skill, and a failure rehearsal |
-| `graph` | `on`, `off`, `compare` | The code graph. `compare` alternates phases to measure its effect |
+| `graph` | `on`, `off`, `compare` | The code graph. `compare` alternates it over the phases that are not `small`, to measure its effect. A `small` phase never uses it |
 
 If an answer is missing, the matching step asks you. A missing `graph` counts as `off`. A command that you
 type yourself always runs. The code graph needs the `graphify` program, which the skill installs.

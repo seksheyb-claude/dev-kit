@@ -41,6 +41,7 @@ SITEMAPS=(
   "plugins/dev-kit-core/references/doc-sitemap.md"
   "plugins/dev-kit-data-ai/references/doc-sitemap.md"
   "docs/SITEMAP.md"
+  "plugins/dk/templates/SITEMAP.md"
 )
 
 SPECIFY_FILE="plugins/dev-kit-core/skills/specify/SKILL.md"
@@ -73,13 +74,12 @@ for sm in "${SITEMAPS[@]}"; do
     sm_fail=1
   fi
 
-  # The requirements tier keeps BACKLOG.md and TODOS.md — and nothing else.
-  # (The PRD row's deletion is what makes this a two-entry tier; assert the whole
-  # set, so a re-added third entry is caught even if it is not named "PRD".)
+  # The requirements tier keeps BACKLOG.md, TODOS.md and the story bank's INDEX.md, and nothing
+  # else. Assert the whole set, so a re-added entry is caught even if it is not named "PRD".
   tier_entries="$(awk '/^\xe2\x94\x82   \xe2\x94\x9c\xe2\x94\x80\xe2\x94\x80 requirements\//{f=1;next} f&&!/^\xe2\x94\x82   \xe2\x94\x82/{exit} f' "$sm" \
                   | grep -oE '[A-Za-z-]+\.md' | sort | tr '\n' ' ')"
-  if [ "$tier_entries" != "BACKLOG.md TODOS.md " ]; then
-    echo "FAIL: $sm's docs/global/requirements/ tier is '${tier_entries}', expected 'BACKLOG.md TODOS.md '"
+  if [ "$tier_entries" != "BACKLOG.md INDEX.md TODOS.md " ]; then
+    echo "FAIL: $sm's docs/global/requirements/ tier is '${tier_entries}', expected 'BACKLOG.md INDEX.md TODOS.md '"
     sm_fail=1
   fi
 
@@ -91,7 +91,7 @@ for sm in "${SITEMAPS[@]}"; do
 done
 
 echo
-echo "== Check 2: the two plugin sitemap copies stay byte-identical =="
+echo "== Check 2: the sitemap copies stay identical (the plugin copies carry one extra header line) =="
 if cmp -s "${SITEMAPS[0]}" "${SITEMAPS[1]}"; then
   echo "PASS: the dev-kit-core and dev-kit-data-ai sitemap copies match"
 else
@@ -100,6 +100,15 @@ else
 fi
 
 echo
+for sm in "${SITEMAPS[@]:2}"; do
+  if tail -n +2 "${SITEMAPS[0]}" | cmp -s - "$sm"; then
+    echo "PASS: $sm matches the plugin copies"
+  else
+    echo "FAIL: $sm has diverged from ${SITEMAPS[0]}"
+    fail=1
+  fi
+done
+
 echo "== Check 3: no asset names docs/global/requirements/PRD.md as a live path =="
 # Every surviving mention outside the sitemaps must be a NEGATION — the asset
 # saying the path is retired — not an instruction to read or write it. The

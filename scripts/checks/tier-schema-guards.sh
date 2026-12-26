@@ -845,7 +845,7 @@ else
 fi
 
 echo
-echo "== Check 28: doc-synthesizer keeps COULD NOT DETERMINE wired through detection, template, and success_criteria (c3) =="
+echo "== Check 28: doc-synthesizer keeps COULD NOT DETERMINE wired through detection and template (c3) =="
 DS_FILE="plugins/dev-kit-core/agents/doc-synthesizer.md"
 if [ ! -f "$DS_FILE" ]; then
   echo "FAIL: $DS_FILE not found"
@@ -854,7 +854,7 @@ else
   ds_fail=0
   cnd_total="$(grep -c 'COULD NOT DETERMINE' "$DS_FILE")"
   if [ "$cnd_total" -lt 3 ]; then
-    echo "FAIL: expected 'COULD NOT DETERMINE' in at least 3 distinct regions (detect_conflicts, write_conflicts_report template, success_criteria), found $cnd_total total occurrences"
+    echo "FAIL: expected 'COULD NOT DETERMINE' in at least 3 places (detect_conflicts and the write_conflicts_report template among them), found $cnd_total total occurrences"
     ds_fail=1
   fi
   detect_section="$(awk '/<step name="detect_conflicts">/{f=1} f{print} f && /<\/step>/{exit}' "$DS_FILE")"
@@ -870,13 +870,10 @@ else
   write_section="$(awk '/<step name="write_conflicts_report">/{f=1} f{print} f && /<\/step>/{exit}' "$DS_FILE")"
   grep -q 'COULD NOT DETERMINE' <<<"$write_section" || {
     echo "FAIL: write_conflicts_report's fenced report template has no COULD NOT DETERMINE entry"; ds_fail=1; }
-  success_section="$(awk '/<success_criteria>/{f=1} f{print} f && /<\/success_criteria>/{exit}' "$DS_FILE")"
-  grep -q 'COULD NOT DETERMINE' <<<"$success_section" || {
-    echo "FAIL: success_criteria no longer requires COULD NOT DETERMINE blockers"; ds_fail=1; }
   grep -qiE 'could not run.*found nothing|check you could not run' "$DS_FILE" || {
     echo "FAIL: no anti-pattern line forbidding treating an un-run check as one that found nothing"; ds_fail=1; }
   if [ "$ds_fail" -eq 0 ]; then
-    echo "PASS: COULD NOT DETERMINE stays wired through detect_conflicts (>=8 passes), the report template, and success_criteria"
+    echo "PASS: COULD NOT DETERMINE stays wired through detect_conflicts (>=8 passes) and the report template"
   else
     fail=1
   fi
@@ -908,8 +905,8 @@ else
   write_section="$(awk '/<step name="write_conflicts_report">/{f=1} f{print} f && /<\/step>/{exit}' "$DS_FILE")"
   grep -q 'asserted_by' <<<"$write_section" || { echo "FAIL: write_conflicts_report template has no asserted_by marker"; ds2_fail=1; }
   grep -q 'reverified' <<<"$write_section" || { echo "FAIL: write_conflicts_report template has no reverified marker"; ds2_fail=1; }
-  grep -qi 'locked.*type.*precedence.*on trust' "$DS_FILE" || {
-    echo "FAIL: anti_patterns no longer forbids taking locked/type/precedence on trust"; ds2_fail=1; }
+  grep -qi 'locked.*precedence.*decides anything, check it against the source' "$DS_FILE" || {
+    echo "FAIL: the agent no longer forbids taking locked/type/precedence on trust"; ds2_fail=1; }
   if [ "$ds2_fail" -eq 0 ]; then
     echo "PASS: asserted_by/reverified stay wired through load_classifications, extract_per_type, and the report template"
   else

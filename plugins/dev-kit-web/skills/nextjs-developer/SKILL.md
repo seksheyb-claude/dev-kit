@@ -6,7 +6,7 @@ license: MIT
 
 # Next.js
 
-Read the installed version in `package.json` first. From 16.2 the matching docs ship in `node_modules/next/dist/docs/`; prefer them to memory. To upgrade to 16, run `npx @next/codemod@canary upgrade latest`, plus `next-async-request-api` if the code still reads request APIs synchronously.
+Read the installed version in `package.json` first. If `node_modules/next/dist/docs/` exists, it holds the docs for that version; prefer them to memory. To upgrade to 16, run `npx @next/codemod@canary upgrade latest`, plus `next-async-request-api` if the code still reads request APIs synchronously.
 
 ## Changed in 16
 

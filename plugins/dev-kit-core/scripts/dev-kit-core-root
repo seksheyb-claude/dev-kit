@@ -3,7 +3,7 @@
 #
 # WHY THIS EXISTS
 # ---------------
-# Claude Code puts every enabled plugin's `bin/` on the Bash tool's PATH, so an *executable*
+# A start-up hook puts this plugin's `scripts/` on the Bash tool's PATH, so an *executable*
 # that a plugin ships is reachable from anywhere as a bare command. A plain *file* — a
 # reference doc, a workflow script handed to `Workflow({ scriptPath })` — is not: it needs a
 # real filesystem path, and the install path is version-stamped
@@ -35,7 +35,7 @@ dir=$(cd -P -- "$(dirname -- "$self")/.." 2>/dev/null && pwd) || {
   exit 2
 }
 
-# Sanity: the root must actually look like this plugin, not some other bin/ that shadowed us.
+# Sanity: the root must actually look like this plugin, not some other folder that shadowed us.
 if [ ! -d "$dir/references" ]; then
   echo "dev-kit-core-root: $dir does not look like the dev-kit-core plugin root (no references/)" >&2
   exit 2

@@ -20,7 +20,7 @@
 set -u
 
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
-DK_BIN="$ROOT/plugins/dk/bin"
+DK_BIN="$ROOT/plugins/dk/scripts"
 PLUGIN_CONFIG="$DK_BIN/complexity.config.json"
 
 WORK="$(mktemp -d)"

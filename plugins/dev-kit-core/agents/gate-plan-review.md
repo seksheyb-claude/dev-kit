@@ -34,7 +34,7 @@ Let `PHASE` be the plan's own directory and `<plan-basename>` be the plan file's
 ## What you do
 
 0. **Deterministic complexity check (runs first, before the review engine).** The scorer ships in the
-   `dk` plugin's `bin/`, which Claude Code puts on the Bash tool's `PATH` whenever that plugin is
+   `dk` plugin's `scripts/`, which a start-up hook puts on the Bash tool's `PATH` whenever that plugin is
    enabled — so it is a bare command from any cwd, on any project, with nothing vendored into the
    repo. Run it:
    ```bash
@@ -62,10 +62,10 @@ Let `PHASE` be the plan's own directory and `<plan-basename>` be the plan file's
      surface the stderr message as a HIGH blocker, and set `next_action: "fix complexity config/calibration and re-run scorer"`.
 
    **No scorer on `PATH`** — `command -v complexity-score.mjs` comes back empty, or the run exits
-   `127`. That means the `dk` plugin is not enabled in this session; it does **not** mean the project
+   `127`. Either the `dk` plugin is not enabled or this session started without it; it does **not** mean the project
    needs anything installed into it, and it is never fixed by copying the scorer into `.claude/bin/`.
    Do not fail the gate on that alone; fall back to a manual signal check, and tell the operator to
-   enable the `dk` plugin (`/plugin`) — not to vendor a copy:
+   check that the `dk` plugin is enabled (`/plugin`) and start a new session — not to vendor a copy:
    1. Read the plan's `## Parallel Execution Map` and every track's `complexity:` block yourself.
    2. Sanity-check each track's declared `Model`/`Effort` against its stated signals using the
       canonical axes in `@references/complexity-signals.md` (the same vocabulary `bugfix-wave`

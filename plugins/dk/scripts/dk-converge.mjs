@@ -12,7 +12,7 @@
  * until the router hard-died mid-run: the scorer only warns, the router did not warn at all, and a
  * missing `routing-engine.mjs` warned least of all.
  *
- * The vendoring is gone (Claude Code puts every enabled plugin's `bin/` on the Bash tool's PATH, so
+ * The vendoring is gone (a start-up hook puts each enabled plugin's `scripts/` on the Bash tool's PATH, so
  * there was never anything to copy — see dev-kit-core's references/plugin-paths.md). This tool is
  * how projects scaffolded before that fix get there, and how they stay honest afterwards.
  *
@@ -129,9 +129,9 @@ function shippedVersions(pluginRelPath) {
 //   'current' — dk still vendors this; the copy must be byte-identical to the plugin's
 // `set` groups files that must move together (an import closure).
 const MANAGED = [
-  { project: '.claude/bin/complexity-score.mjs',  plugin: 'bin/complexity-score.mjs',  end: 'absent',  set: 'scorer', kind: 'code' },
-  { project: '.claude/bin/routing-engine.mjs',    plugin: 'bin/routing-engine.mjs',    end: 'absent',  set: 'scorer', kind: 'code' },
-  { project: '.claude/bin/complexity.config.json', plugin: 'bin/complexity.config.json', end: 'absent', set: 'config', kind: 'config' },
+  { project: '.claude/bin/complexity-score.mjs',  plugin: 'scripts/complexity-score.mjs',  end: 'absent',  set: 'scorer', kind: 'code' },
+  { project: '.claude/bin/routing-engine.mjs',    plugin: 'scripts/routing-engine.mjs',    end: 'absent',  set: 'scorer', kind: 'code' },
+  { project: '.claude/bin/complexity.config.json', plugin: 'scripts/complexity.config.json', end: 'absent', set: 'config', kind: 'config' },
   { project: '.claude/hooks/dk-context.js',       plugin: 'hooks/dk-context.js',       end: 'current', set: 'hooks',  kind: 'code' },
   { project: '.claude/hooks/lib/dk-common.js',    plugin: 'hooks/lib/dk-common.js',    end: 'current', set: 'hooks',  kind: 'code' },
 ];

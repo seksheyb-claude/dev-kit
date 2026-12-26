@@ -18,7 +18,7 @@ what the pipeline produces; this doc is how it produces it.
   enforces a 12-line ceiling on every step command's body.
 - **`dk` is the cross-session sequencer** — the orchestration layer that walks the 16
   stages, survives a `/clear`, and governs manual/auto/sleep driving modes. It is
-  additive, never load-bearing: every one of its 55 commands runs standalone, cold, out of
+  additive, never load-bearing: every one of its 57 commands runs standalone, cold, out of
   order, with no state files present. Only `/dk:run` and `/dk:status` are permitted to read
   pipeline state at all.
 
@@ -47,7 +47,7 @@ judgment's inputs.
   the deterministic scorer rather than calling the router fresh.
 
 **No agent has a model pin — every agent, gate-feeding or not, is scored from its
-dispatch descriptor's real signals.** `plugins/dk/bin/complexity.config.json`'s `agents`
+dispatch descriptor's real signals.** `plugins/dk/scripts/complexity.config.json`'s `agents`
 block carries no `model` entry for any agent, and no agent-definition frontmatter does
 either. What a fixed **never-downgrade list** — `code-review-gate`, `security-auditor`,
 `penetration-tester`, `compliance-auditor`, `gate-automation`, `gate-plan-review`,

@@ -31,8 +31,8 @@ interpolate a plugin path. That reason still holds. It does **not** generalize t
 ## Copy no executables into `.claude/bin/`
 
 Earlier versions copied the complexity scorer and its config there. That was a workaround for a path
-convention that turned out to already exist: Claude Code puts every enabled plugin's `bin/` on the
-Bash tool's `PATH`, so `complexity-score.mjs` and `model-route.mjs` are bare commands from any cwd
+convention that turned out to already exist: a start-up hook puts each enabled plugin's `scripts/` on
+the Bash tool's `PATH`, so `complexity-score.mjs` and `model-route.mjs` are bare commands from any cwd
 in any project, with nothing vendored and nothing to go stale. See `dev-kit-core`'s
 `references/plugin-paths.md`.
 

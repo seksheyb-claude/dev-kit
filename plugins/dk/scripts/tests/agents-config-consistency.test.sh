@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # agents-config-consistency.test.sh — guards the "no model pinning" contract, on both
-# sides where a pin could live: plugins/dk/bin/complexity.config.json's "agents" block,
+# sides where a pin could live: plugins/dk/scripts/complexity.config.json's "agents" block,
 # and the agent .md files' own frontmatter. Also checks the effortFloor entries that DO
 # remain against agent-model-tiers.md's never-downgrade list.
 #
@@ -21,8 +21,8 @@
 set -u
 
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
-CONFIG="$ROOT/plugins/dk/bin/complexity.config.json"
-ROUTING_ENGINE="$ROOT/plugins/dk/bin/routing-engine.mjs"
+CONFIG="$ROOT/plugins/dk/scripts/complexity.config.json"
+ROUTING_ENGINE="$ROOT/plugins/dk/scripts/routing-engine.mjs"
 CORE_AGENTS_DIR="$ROOT/plugins/dev-kit-core/agents"
 DATA_AI_AGENTS_DIR="$ROOT/plugins/dev-kit-data-ai/agents"
 

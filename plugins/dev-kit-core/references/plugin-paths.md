@@ -10,18 +10,20 @@ one of the three forms below.
 
 | Form | Why it fails |
 |---|---|
-| `node plugins/dk/bin/model-route.mjs` | Repo-relative. `plugins/` exists in the dev-kit repo and nowhere else. Works when you test from inside dev-kit, which is exactly why it survived. |
-| `${CLAUDE_PLUGIN_ROOT}/…` from another plugin | Resolves to the **referencing** plugin's root. A `dev-kit-core` agent cannot name `dk/bin/` with it. |
-| `~/.claude/plugins/cache/dev-kit/dk/1.0.0/bin/…` | The install path is version-stamped and replaced on every update. Hardcoding it goes stale silently. |
+| `node plugins/dk/scripts/model-route.mjs` | Repo-relative. `plugins/` exists in the dev-kit repo and nowhere else. Works when you test from inside dev-kit, which is exactly why it survived. |
+| `${CLAUDE_PLUGIN_ROOT}/…` from another plugin | Resolves to the **referencing** plugin's root. A `dev-kit-core` agent cannot name `dk/scripts/` with it. |
+| `~/.claude/plugins/cache/dev-kit/dk/1.0.0/scripts/…` | The install path is version-stamped and replaced on every update. Hardcoding it goes stale silently. |
 | `node .claude/bin/complexity-score.mjs` | A copy vendored into the consuming project. Stale by construction, and the copy overrides the plugin's own — the failure mode that motivated this file. See `dk`'s `bootstrap/converge` command. |
 
 `node <name>` is worth calling out on its own: `node` resolves its script argument against the
-**cwd**, never `PATH`. `node model-route.mjs` fails everywhere the cwd is not the plugin's `bin/`.
+**cwd**, never `PATH`. `node model-route.mjs` fails everywhere the cwd is not the plugin's `scripts/`.
 Drop the `node`.
 
 ## Form 1 — executables: invoke as a bare command
 
-Claude Code adds every enabled plugin's `bin/` directory to the Bash tool's `PATH`. Files there are
+`dk` and `dev-kit-core` each have a `SessionStart` hook that appends their `scripts/` directory to the
+Bash tool's `PATH`, through `$CLAUDE_ENV_FILE`. The folder is not named `bin/` because claude.ai and
+Cowork do not install a plugin that has a top-level `bin/`. Files there are
 invokable as bare commands in any Bash tool call, from any cwd, from any plugin's agent, skill or
 command, with no interpolation and nothing vendored into the project.
 
@@ -33,14 +35,14 @@ complexity-score.mjs "$plan_path" --gate --json
 This is the default form. Prefer it for anything that can be an executable.
 
 What it costs: the file must carry a `#!` line and the executable bit, and it must keep its exact
-name — the name *is* the interface. `plugins/dk/bin/tests/plugin-path-resolution.test.sh` asserts
+name — the name *is* the interface. `plugins/dk/scripts/tests/plugin-path-resolution.test.sh` asserts
 both for every executable the corpus invokes.
 
-What it requires: the plugin that ships the executable must be **enabled**. `model-route.mjs` and
-`complexity-score.mjs` both live in `dk`, so a `dev-kit-core` asset that calls them needs `dk`
-enabled — which every `/dk:*` pipeline step already does by construction. A missing executable
-surfaces as exit `127` / an empty `command -v`, and the correct remedy is always *enable the
-plugin*, never *copy the file into the repo*.
+What it requires: the plugin that ships the executable must be **enabled**, and its start-up hook
+must have run in this session. `model-route.mjs` and `complexity-score.mjs` both live in `dk`, so a
+`dev-kit-core` asset that calls them needs `dk` enabled — which every `/dk:*` pipeline step already
+does by construction. A missing command surfaces as exit `127` / an empty `command -v`. The remedy is
+to check that the plugin is enabled and start a new session, never to copy the file into the repo.
 
 ## Form 2 — non-executable files: resolve the plugin root first
 
@@ -76,5 +78,5 @@ dev-kit-core:writing-plans          <- a skill, invoked by id, never by SKILL.md
 ## Where a repo-relative `plugins/…` path is still correct
 
 Prose that documents dev-kit's own source layout — `README.md`, `docs/`, "the shipped config lives
-at `plugins/dk/bin/complexity.config.json`" — is describing the repository, not telling an agent
+at `plugins/dk/scripts/complexity.config.json`" — is describing the repository, not telling an agent
 what to run. Those stay. The test above only scans **invocation** and **scriptPath** sites.

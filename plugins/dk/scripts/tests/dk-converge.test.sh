@@ -23,7 +23,7 @@ set -u
 
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
 DK="$ROOT/plugins/dk"
-CONVERGE="$DK/bin/dk-converge.mjs"
+CONVERGE="$DK/scripts/dk-converge.mjs"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -37,12 +37,12 @@ check() { if [ "$2" = "0" ]; then pass "$1"; else fail "$1${3:+ ($3)}"; fi; }
 # 1. init.md vendors nothing into .claude/bin/. The copy list is the thing that was wrong in both
 #    directions; the fix was to delete it, so assert it stays deleted.
 # ---------------------------------------------------------------------------
-# The old copy list read `${CLAUDE_PLUGIN_ROOT}/bin/<file>` — that is the affirmative instruction
+# The old copy list read `${CLAUDE_PLUGIN_ROOT}/scripts/<file>` — that is the affirmative instruction
 # this asserts is gone. Matching on the phrase ".claude/bin" instead would catch the *prohibition*
 # ("copy nothing into .claude/bin/") as readily as the instruction, and would have to be loosened
 # every time the wording changed until it asserted nothing.
-COPY_SRC="$(grep -n 'CLAUDE_PLUGIN_ROOT}/bin/' "$DK/commands/bootstrap/init.md" 2>/dev/null || true)"
-check "init.md names no plugin bin/ file as a copy source" \
+COPY_SRC="$(grep -n 'CLAUDE_PLUGIN_ROOT}/scripts/' "$DK/commands/bootstrap/init.md" 2>/dev/null || true)"
+check "init.md names no plugin scripts/ file as a copy source" \
   "$([ -z "$COPY_SRC" ] && echo 0 || echo 1)" "$COPY_SRC"
 
 grep -qE 'Copy nothing into `\.claude/bin/`' "$DK/commands/bootstrap/init.md"
@@ -117,10 +117,10 @@ EOF
 }
 
 # Sanity first: the walker must actually find edges, or the assertions above are vacuous.
-[ -n "$(closure_of 'bin/complexity-score.mjs')" ]
+[ -n "$(closure_of 'scripts/complexity-score.mjs')" ]
 check "import walker finds at least one local import from the scorer (guards a vacuous pass)" "$?"
 
-assert_closure_covered 'bin/complexity-score.mjs' 'scorer'
+assert_closure_covered 'scripts/complexity-score.mjs' 'scorer'
 assert_closure_covered 'hooks/dk-context.js'      'hooks'
 
 # ---------------------------------------------------------------------------
@@ -131,7 +131,7 @@ assert_closure_covered 'hooks/dk-context.js'      'hooks'
 STALE_ENTRY="$(node -e '
   const fs = require("fs"), path = require("path"), crypto = require("crypto");
   const dk = process.argv[1];
-  const m = JSON.parse(fs.readFileSync(path.join(dk, "bin/known-versions.json"), "utf8")).files;
+  const m = JSON.parse(fs.readFileSync(path.join(dk, "scripts/known-versions.json"), "utf8")).files;
   for (const [rel, hashes] of Object.entries(m)) {
     const abs = path.join(dk, rel);
     if (!fs.existsSync(abs)) { console.log(`${rel}: listed but not shipped`); continue; }
@@ -147,16 +147,16 @@ check "known-versions.json lists only historical hashes, and every path it names
 # ---------------------------------------------------------------------------
 mk_hooks() { mkdir -p "$1/.claude/hooks/lib"; cp "$DK/hooks/dk-context.js" "$1/.claude/hooks/"; cp "$DK/hooks/lib/dk-common.js" "$1/.claude/hooks/lib/"; }
 
-# (a) converged project — absent bin artifacts are the DESIRED state, not a gap
+# (a) converged project — absent vendored artifacts are the DESIRED state, not a gap
 mkdir -p "$WORK/ok"; mk_hooks "$WORK/ok"
 OUT="$("$CONVERGE" --check --project "$WORK/ok" 2>&1)"; RC=$?
 check "converged project exits 0" "$RC" "$OUT"
 printf '%s' "$OUT" | grep -q 'ABSENT-OK'
-check "an absent bin artifact reports ABSENT-OK, not a gap to fill" "$?" "$OUT"
+check "an absent vendored artifact reports ABSENT-OK, not a gap to fill" "$?" "$OUT"
 
 # (b) a 1.0.0-vendored project — removable set, plus a project-local file that must survive
 mkdir -p "$WORK/vend/.claude/bin"; mk_hooks "$WORK/vend"
-cp "$DK/bin/complexity-score.mjs" "$DK/bin/routing-engine.mjs" "$WORK/vend/.claude/bin/"
+cp "$DK/scripts/complexity-score.mjs" "$DK/scripts/routing-engine.mjs" "$WORK/vend/.claude/bin/"
 echo '// the project own tool' > "$WORK/vend/.claude/bin/track-metrics.mjs"
 "$CONVERGE" --check --project "$WORK/vend" >/dev/null 2>&1
 check "vendored plugin artifacts report drift (exit 1)" "$([ $? = 1 ] && echo 0 || echo 1)"
@@ -190,14 +190,14 @@ check "--apply wrote NOTHING: foreign scorer and calibration data both untouched
 
 # (d) calibration is never written, even into a project that has none
 mkdir -p "$WORK/nocal/.claude/bin"; mk_hooks "$WORK/nocal"
-cp "$DK/bin/complexity-score.mjs" "$DK/bin/routing-engine.mjs" "$WORK/nocal/.claude/bin/"
+cp "$DK/scripts/complexity-score.mjs" "$DK/scripts/routing-engine.mjs" "$WORK/nocal/.claude/bin/"
 "$CONVERGE" --apply --project "$WORK/nocal" >/dev/null 2>&1
 [ ! -e "$WORK/nocal/complexity-calibration.json" ] && [ ! -e "$WORK/nocal/.claude/bin/complexity-calibration.json" ] && [ ! -e "$WORK/nocal/.claude/complexity-calibration.json" ]
 check "--apply never creates complexity-calibration.json" "$?"
 
 # The path dk-converge treats as calibration must be the path the scorer actually reads, or the
 # read-only guarantee is aimed at the wrong file. Assert the two agree rather than trusting both.
-grep -q "join(process.cwd(), 'complexity-calibration.json')" "$DK/bin/complexity-score.mjs"
+grep -q "join(process.cwd(), 'complexity-calibration.json')" "$DK/scripts/complexity-score.mjs"
 check "complexity-score.mjs reads calibration from the project root" "$?"
 grep -q "^  'complexity-calibration.json'," "$CONVERGE"
 check "dk-converge treats that same project-root path as read-only" "$?"
@@ -219,7 +219,7 @@ node -e '
   const c = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
   c.sensitivePaths.critical = ["**/billing/**"];
   fs.writeFileSync(process.argv[2], JSON.stringify(c, null, 2));
-' "$DK/bin/complexity.config.json" "$WORK/tuned/.claude/bin/complexity.config.json"
+' "$DK/scripts/complexity.config.json" "$WORK/tuned/.claude/bin/complexity.config.json"
 TUNED_BEFORE="$(sha256sum "$WORK/tuned/.claude/bin/complexity.config.json" | cut -d' ' -f1)"
 OUT="$("$CONVERGE" --apply --project "$WORK/tuned" 2>&1)"; RC=$?
 check "a locally-tuned config exits 3 (needs a decision)" "$([ "$RC" = 3 ] && echo 0 || echo 1)" "$OUT"
@@ -230,7 +230,7 @@ check "--apply did not rewrite the tuned config" "$?"
 
 # (f) a config byte-identical to a shipped version is REMOVED, not refreshed
 mkdir -p "$WORK/pinned/.claude/bin"; mk_hooks "$WORK/pinned"
-cp "$DK/bin/complexity.config.json" "$WORK/pinned/.claude/bin/"
+cp "$DK/scripts/complexity.config.json" "$WORK/pinned/.claude/bin/"
 "$CONVERGE" --apply --project "$WORK/pinned" >/dev/null 2>&1
 [ ! -e "$WORK/pinned/.claude/bin/complexity.config.json" ]
 check "a config carrying no project content is removed, not refreshed" "$?"

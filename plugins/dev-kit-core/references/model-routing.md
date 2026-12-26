@@ -234,12 +234,13 @@ Every dispatch site in the corpus points at one of these three procedures — pi
 count and surface, never by improvising a fourth path.
 
 **How to invoke the router.** `model-route.mjs` is a **bare command** — no `node`, no path.
-It ships in the `dk` plugin's `bin/`, which Claude Code puts on the Bash tool's `PATH`
+It ships in the `dk` plugin's `scripts/`, which a start-up hook puts on the Bash tool's `PATH`
 whenever that plugin is enabled, so it resolves from any cwd in any project with nothing
 vendored into the repo. `node model-route.mjs` does not work (`node` resolves its script
-argument against the cwd, not `PATH`), and neither does `plugins/dk/bin/model-route.mjs`
+argument against the cwd, not `PATH`), and neither does `plugins/dk/scripts/model-route.mjs`
 (that path exists only inside the dev-kit repo). If the command is absent — exit `127`, or
-an empty `command -v model-route.mjs` — the `dk` plugin is not enabled; enable it. Never
+an empty `command -v model-route.mjs` — check that the `dk` plugin is enabled and start a new
+session. Never
 copy the router into a project's `.claude/bin/`. Full convention: `@references/plugin-paths.md`.
 
 **Surface A — exactly 1 unit → inline `Agent` call.**

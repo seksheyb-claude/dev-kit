@@ -58,7 +58,7 @@ shipped no such file, and the documented fallback was a manual signal check — 
 re-reading the same prose the planner used, which cannot produce a different answer than the one
 already written down. Model and effort per track were effectively chosen, not computed.
 
-**Now.** Shipped at `plugins/dk/bin/complexity-score.mjs` (+ `complexity.config.json`), installed
+**Now.** Shipped at `plugins/dk/scripts/complexity-score.mjs` (+ `complexity.config.json`), installed
 into `.claude/bin/` by `/dk:bootstrap:init`.
 
 **Two findings that changed the design from the original write-up of this item:**
@@ -99,7 +99,7 @@ back-filled signal block, and it makes both this score and the map's disjointnes
 `complexity-calibration.json` is read when present and hashed into the output, so **S3's read side
 already works** the moment a producer for it exists; absent, `calibrationHash` is `null`.
 
-**Verification.** `plugins/dk/bin/tests/complexity-score.test.sh` — 21 assertions, all passing:
+**Verification.** `plugins/dk/scripts/tests/complexity-score.test.sh` — 21 assertions, all passing:
 clean plan passes; trimmed enum fails naming the capability floor; critical-path track fails naming
 the effort floor; over-declaration warns without failing; missing signals fail; file-list divergence
 flagged; `inherit` not a mismatch; blast radius demonstrably raises a depended-on track's risk; and

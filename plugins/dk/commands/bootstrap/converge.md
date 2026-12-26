@@ -12,7 +12,7 @@ contract — read it, then run the read-only report first whatever `$ARGUMENTS` 
 dk-converge.mjs --check
 ```
 
-A bare command, off this plugin's `bin/` on the Bash tool's `PATH` — no path, no `node` prefix.
+A bare command, off this plugin's `scripts/` on the Bash tool's `PATH` — no path, no `node` prefix.
 
 Show the operator the report verbatim, then act on the exit code per that reference: `0` stop, `1`
 apply when `$ARGUMENTS` says so and otherwise ask, `3` surface and stop, `2` report the stderr line.

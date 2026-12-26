@@ -70,7 +70,7 @@ It also copies the status-line hook to `.claude/hooks/`, because a `statusLine`
 in `settings.json` cannot interpolate a plugin path and the plugin's own
 directory is replaced on every `dk` update. That hook is the only thing it
 vendors — executables like the plan gate's complexity scorer need no copy at all,
-since Claude Code puts every enabled plugin's `bin/` on the Bash tool's `PATH`.
+since a start-up hook puts each enabled plugin's `scripts/` on the Bash tool's `PATH`.
 Only `dev-kit-core` is enabled at this point — lane plugins come later, at stage 2.
 
 ```bash
@@ -158,7 +158,7 @@ start until it returns `gate_passed: true`.
 
 Before the independent review engine even runs, the gate runs a deterministic
 check: `complexity-score.mjs` — a bare command, resolved off the `dk` plugin's
-`bin/` on `PATH`, with nothing installed into the project — recomputes each
+`scripts/` on `PATH`, with nothing installed into the project — recomputes each
 track's model and effort tier from the
 `complexity:` signals the plan already declares (novelty, logic, ambiguity,
 sensitivity, blast radius, and so on) and compares that computed tier against

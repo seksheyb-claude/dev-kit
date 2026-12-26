@@ -14,7 +14,7 @@ different answers.
 
 ## Effort: floors only
 
-Effort floors live in the `agents` block of `plugins/dk/bin/complexity.config.json`. A floor
+Effort floors live in the `agents` block of `plugins/dk/scripts/complexity.config.json`. A floor
 raises a low score and never lowers a higher one. Scoring stops at `high`; only the operator
 can name `xhigh` or `max`.
 
@@ -32,7 +32,7 @@ release approved) is not cheaply caught downstream.
 | `high` | `security-auditor`, `penetration-tester` |
 | `medium` | `code-review-gate`, `compliance-auditor`, `gate-automation`, `gate-plan-review`, `gate-reverse-engineer`, `ui-checker`, `verifier`, `integration-checker`, `nyquist-auditor`, `design-reviewer`, `ui-auditor`, `eval-auditor`, `plan-reviewer` |
 
-`plugins/dk/bin/tests/agents-config-consistency.test.sh` guards this list against the
+`plugins/dk/scripts/tests/agents-config-consistency.test.sh` guards this list against the
 config, and fails on any model pin in either place. Change the config and this table
 together.
 

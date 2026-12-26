@@ -3,13 +3,14 @@
 #
 # Every script the corpus tells an agent to RUN has to resolve from a consuming project's cwd, not
 # just from inside the dev-kit repo. That distinction is the entire bug this file exists for:
-# `node plugins/dk/bin/model-route.mjs` works perfectly when you test it from the dev-kit checkout
+# `node plugins/dk/scripts/model-route.mjs` works perfectly when you test it from the dev-kit checkout
 # and fails in every project that installs the plugin, because `plugins/` exists in exactly one of
 # those two places. Three real projects went down before anyone noticed.
 #
 # So this test never runs from the repo. It builds a throwaway directory that looks like a consuming
-# project — no `plugins/`, no `.claude/bin/` — puts the plugin `bin/` dirs on PATH the way Claude
-# Code does, cds in, and asserts the corpus's invocation forms actually work there.
+# project — no `plugins/`, no `.claude/bin/` — runs each plugin's start-up hook exactly as hooks.json
+# declares it, sources the environment file it writes, and asserts the corpus's invocation forms work
+# there.
 #
 # The convention under test is documented in dev-kit-core/references/plugin-paths.md.
 #
@@ -18,8 +19,8 @@
 set -u
 
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
-DK_BIN="$ROOT/plugins/dk/bin"
-CORE_BIN="$ROOT/plugins/dev-kit-core/bin"
+DK_SCRIPTS="$ROOT/plugins/dk/scripts"
+CORE_SCRIPTS="$ROOT/plugins/dev-kit-core/scripts"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -36,17 +37,34 @@ check() { if [ "$2" = "0" ]; then pass "$1"; else fail "$1${3:+ ($3)}"; fi; }
 mkdir -p "$WORK/proj/src"
 cd "$WORK/proj" || exit 2
 
-# Exactly what Claude Code does with an enabled plugin's bin/.
-export PATH="$DK_BIN:$CORE_BIN:$PATH"
+# What Claude Code does with an enabled plugin: run its SessionStart command with CLAUDE_PLUGIN_ROOT
+# set, then source CLAUDE_ENV_FILE before each Bash command. The plugin folders are not on PATH here.
+export CLAUDE_ENV_FILE="$WORK/session-env"
+PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vE '/plugins/(.*/)?(dk|dev-kit-core)(/|$)' | paste -sd: -)"
+for plugin in dk dev-kit-core; do
+  hook="$(node -e '
+    const h = require(process.argv[1]).hooks.SessionStart.flatMap((e) => e.hooks);
+    process.stdout.write(h.find((x) => /session-start-path/.test(x.command)).command);
+  ' "$ROOT/plugins/$plugin/hooks/hooks.json")"
+  CLAUDE_PLUGIN_ROOT="$ROOT/plugins/$plugin" sh -c "$hook" </dev/null
+  check "$plugin's start-up hook runs from a project with no .dk-state" "$?"
+done
+. "$CLAUDE_ENV_FILE"
 
 # ---------------------------------------------------------------------------
 # 1. Every executable the corpus invokes as a bare command resolves here.
 # ---------------------------------------------------------------------------
-EXECUTABLES="model-route.mjs complexity-score.mjs dk-converge.mjs dev-kit-core-root"
+EXECUTABLES="model-route.mjs complexity-score.mjs dk-converge.mjs dk-vault.mjs dev-kit-core-root"
 
 for exe in $EXECUTABLES; do
   command -v "$exe" >/dev/null 2>&1
   check "bare command resolves from a consuming-project cwd: $exe" "$?"
+done
+
+# A script with a shebang is a command the corpus may call, so none may be left out of the list.
+for f in "$DK_SCRIPTS"/* "$CORE_SCRIPTS"/*; do
+  [ -f "$f" ] && [ -x "$f" ] || continue
+  case " $EXECUTABLES " in *" ${f##*/} "*) ;; *) fail "executable missing from the list: ${f##*/}" ;; esac
 done
 
 # ---------------------------------------------------------------------------
@@ -106,9 +124,9 @@ cd "$ROOT" || exit 2
 # documents that name these paths in order to forbid vendoring them, so they are the files allowed
 # to contain them. Everything else that names a `.claude/bin/` script is instructing someone to run
 # one, which is the thing being forbidden.
-BAD_NODE="$(grep -rn 'node plugins/[a-z-]*/bin/' --include='*.md' plugins/ 2>/dev/null \
+BAD_NODE="$(grep -rn 'node plugins/[a-z-]*/scripts/' --include='*.md' plugins/ 2>/dev/null \
   | grep -v 'plugin-paths.md' || true)"
-check "no command/agent/skill markdown invokes 'node plugins/<plugin>/bin/…'" \
+check "no command/agent/skill markdown invokes 'node plugins/<plugin>/scripts/…'" \
   "$([ -z "$BAD_NODE" ] && echo 0 || echo 1)" "$BAD_NODE"
 
 BAD_VENDOR="$(grep -rn '\.claude/bin/[a-z-]*\.mjs' --include='*.md' plugins/ 2>/dev/null \

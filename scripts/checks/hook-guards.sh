@@ -81,6 +81,8 @@ echo "== Check 4: every hook self-scopes on .dk-state (invariant 1) =="
 unscoped=0
 for f in $(hook_files); do
   base="$(basename "$f")"
+  # Exception: it puts the scripts on PATH, which /dk:bootstrap:init needs before .dk-state exists.
+  [ "$base" = "dk-session-start-path.sh" ] && continue
   if ! grep -qE 'dk_guard|\bguard\(' "$f" 2>/dev/null; then
     # dk-context.js is the documented exception: in --statusline mode it renders
     # for any project, and only its --monitor half is guarded.

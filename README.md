@@ -1,7 +1,7 @@
 # dev-kit
 
 A Claude Code marketplace of **`dev-kit-core`, 7 stack-lane plugins, and `dk`, the
-orchestration layer**: 141 skills, 41 agents, and 55 pipeline commands that walk a project
+orchestration layer**: 144 skills, 41 agents, and 57 pipeline commands that walk a project
 from idea to shipped milestone through a 16-stage pipeline with blocking gates, parallel
 agent waves, and deterministic model routing. It merges six upstream libraries
 (superpowers, spec-kit, gstack, get-shit-done, claude-skills,
@@ -25,13 +25,13 @@ sitting on. dev-kit adds six things on top, each of which you can verify in this
   `/dk:requirements:specify` writes the spec, and `/dk:verify:phase` verifies the phase goal
   independently of whoever built it.
 - **Deterministic model routing.** Every dispatch is described by a signal descriptor and
-  scored by [`plugins/dk/bin/model-route.mjs`](plugins/dk/bin/model-route.mjs): two 0–12
+  scored by [`plugins/dk/scripts/model-route.mjs`](plugins/dk/scripts/model-route.mjs): two 0–12
   sums, capability → model and risk → effort. The LLM declares the signals; code alone
   converts them to a decision, so the same descriptor always yields the same
   `{model, effort}`. Mechanical work lands on haiku at low effort; judgment work lands on
   the higher tier arithmetically, rather than on whichever model you launched.
 - **No agent is special-cased — none, anywhere, including the gate agents.** No agent
-  definition's frontmatter, no entry in `plugins/dk/bin/complexity.config.json`, and no
+  definition's frontmatter, no entry in `plugins/dk/scripts/complexity.config.json`, and no
   workflow script carries a hardcoded model for any agent. `code-review-gate`,
   `security-auditor`, `advisor-researcher` and every other agent get their model from the
   same signal score. The 15 gate/review agents do keep an effort floor: `high` for
@@ -42,7 +42,7 @@ sitting on. dev-kit adds six things on top, each of which you can verify in this
   agents in a single wave. Independent work happens side by side, not sequentially in one
   context window.
 - **Lane-scoped context.** Install `dev-kit-core` everywhere and add lanes per project, so
-  a Spring + React project loads 86 skills, not all 141. The skill listing stays small
+  a Spring + React project loads 89 skills, not all 144. The skill listing stays small
   enough that the model still picks the right one.
 - **Resumable orchestration, adversarial review, and testing that closes the loop.**
   `/dk:run --sleep` runs unattended through session boundaries, resuming from `.dk-state`, a
@@ -83,7 +83,7 @@ and stops on anything needing a decision.
 
 | Plugin | Skills | Agents | Install when |
 |---|---|---|---|
-| **dev-kit-core** | 49 | 37 | Always — the pipeline spine, quality gates, and process skills every project needs regardless of stack |
+| **dev-kit-core** | 52 | 37 | Always — the pipeline spine, quality gates, and process skills every project needs regardless of stack |
 | **dev-kit-backend** | 26 | — | Server-side work (Java, Python, Node, Go, Rust, PHP, Ruby, .NET, SQL) |
 | **dev-kit-specialized** | 19 | — | Niche domains (embedded, games, Salesforce, blockchain, fintech, healthcare, legal, SEO) |
 | **dev-kit-infra** | 14 | — | Infra-heavy work (K8s, Terraform, Docker, cloud, SRE, PowerShell) |
@@ -92,7 +92,7 @@ and stops on anything needing a decision.
 | **dev-kit-product** | 5 | — | Product analytics and compliance (A/B, cohorts, growth, GDPR, HIPAA) |
 | **dev-kit-mobile** | 4 | — | Mobile (Flutter, React Native, Swift, Kotlin) |
 
-Plus **`dk`**: 55 commands and the RUNBOOK, installed at user level rather than per
+Plus **`dk`**: 57 commands and the RUNBOOK, installed at user level rather than per
 project. Lane presets: `LANE_A` web app → core + web + backend · `LANE_M` mobile → core +
 mobile + backend · `LANE_B` SaaS → core + web + backend + product · `LANE_C` AI → + data-ai.
 Every skill and agent is documented one by one in the

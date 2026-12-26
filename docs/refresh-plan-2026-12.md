@@ -114,6 +114,63 @@ The build step has no review agents of its own, and the ship step does not revie
 
 ---
 
+## Run 2, wave 2 contract — step cuts
+
+**Final step commands (37).** Removed names have no alias left behind.
+
+| Group | Commands | Absorbs |
+|---|---|---|
+| bootstrap | `init`, `constitution`, `intake`, `converge` | `baseline` goes into `intake` |
+| requirements | `specify`, `market`, `premortem`, `scope-gate` | `brainstorm` goes into `specify` |
+| arch | `design`, `gate` | `lanes` goes into `design` |
+| roadmap | `build` | |
+| design | `system` | `bind` |
+| discover | `phase` | `map`, `research`, `graph-update` |
+| spec | `phase` | |
+| plan | `write`, `review`, `gate` | |
+| build | `waves`, `adhoc` | `tracks`, `ui` |
+| debug | `run` | |
+| review | `cycle`, `once` | |
+| verify | `phase`, `human`, `remediate`, `e2e` | |
+| final | `gate` | |
+| ship | `pr`, `infra`, `deploy` | `auto` goes into `pr`; `safety`, `deploy-setup`, `docs:land`, `docs:merge` go into `deploy` |
+| docs | `update` | `sync`, `api`, `release`, `verify` |
+| close | `operate`, `product-loop`, `incident`, `followups`, `routines`, `milestone` | `retro` goes into `milestone`; `health` becomes a routine |
+
+Order at the end: `ship:infra` (if needed), `ship:pr`, `docs:update` on the open PR, `ship:deploy`, then close.
+
+**Milestone options.** The operator is asked once, at the start of a milestone, in `bootstrap:constitution`. The answers go in `docs/milestones/<M>/OPTIONS.md`:
+
+```
+market: on | off
+premortem: on | off
+product-loop: on | off
+followups: on | off
+graph: on | off | compare
+```
+
+The matching commands read that file. If the file or the line is missing, the command asks, as it does today. An operator who types a command by hand always gets it. `build:adhoc` needs no option; it runs when there are such tasks.
+
+**Sized by need**
+- `intake` runs only for a repo with existing code or documents. The full `cso` audit runs once per repo, not every milestone.
+- `roadmap:build` runs the four-axis research only for a new product, a new domain or an unproven technology. Otherwise the roadmapper works alone.
+- `discover:phase`: `small` skips it. `normal` runs the phase-researcher when the phase needs outside knowledge, such as a new library or API. `high` adds the mappers, the assumptions-analyzer, the pattern-mapper and one advisor per open decision. The mappers also run at `normal` when the repo is large and this part has not been mapped.
+
+**Model and effort**
+- Each agent file sets its default `model` and `effort` in frontmatter, from the operator's table: finding or moving information is `haiku` / `low`; clear steps are `sonnet` / `medium`; deciding, planning and judging are `opus` / `medium`.
+- `references/model-routing.md` holds one short table that adjusts the defaults by phase risk. `small` lowers effort one step, `high` raises it one step. Nothing goes above `high`. The security agents, `verifier` and `code-review-gate` are never lowered.
+- An operator's named model or effort wins over everything.
+- Commands and skills replace the "Model routing (mandatory, before dispatch)" paragraph with one line: `Model and effort: agent defaults, adjusted for this phase's risk per references/model-routing.md.` Workflow scripts keep `args.routing`; the caller passes only the agents that differ from their default.
+- Build tracks keep the scorer and the signal block.
+
+**Measurement**
+- `dk-measure.mjs` in `plugins/dk/scripts/` records one line per phase in `docs/state/baselines/phase-metrics.jsonl`. `dk-measure.mjs phase <M> <NN>` runs at the end of `verify:phase` when the verdict is `passed`; `dk-measure.mjs report <M>` runs in `close:milestone`.
+- It records elapsed time, tokens, agents started, P0 and P1 found by review, gaps found by verification, files opened before the first edit, risk, and whether the graph was on.
+- `dk-measure.mjs graph <M> <NN>` prints `on` or `off` for a phase, from `OPTIONS.md`. `compare` alternates phases. The graph steps and the search hint follow it.
+- A value that cannot be measured is written as `null`, never as zero.
+
+---
+
 ## Run 3 — trim everything else
 
 Scope: every skill and agent over 1,000 words. At baseline that is 47 files over 1,500 words and 22 files from 1,000 to 1,500. Files already rewritten in runs 1 and 2 get a check only.

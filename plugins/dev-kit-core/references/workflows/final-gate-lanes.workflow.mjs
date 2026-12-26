@@ -139,8 +139,8 @@
  * -----------------------------------------------------------------------------
  * THE URL BARRIER — and why a missing URL is a skip, not a guess
  * -----------------------------------------------------------------------------
- * `agents/design-reviewer.md` rule 14: it owns the target URL for the duration of its run and
- * must be dispatched alone against it, because it commits source fixes mid-run — anything
+ * `agents/design-reviewer.md` full mode: it owns the target URL until it returns, so nothing else
+ * may drive it, because it commits source fixes mid-run — anything
  * auditing or attacking that instance concurrently is reading a moving target. So
  * `accessibility-tester` (read-only over the same URL) and `penetration-tester` (active
  * against it) run in a SECOND phase, after the wave's barrier.
@@ -274,11 +274,10 @@ const SECURITY_GATE_RETURN_KEYS = [
 // read as a coverage gap it is not.
 // ─────────────────────────────────────────────────────────────────────────────────────────
 
-// agents/design-reviewer.md: the Phase 6 regression baseline JSON (url, designScore,
-// aiSlopScore, categoryGrades, findings[{id,title,impact,category}]), the Phase 6/10 report
-// path `{output_dir}/{date}-{domain}.md`, the Phase 10 summary (fixes applied —
-// verified/best-effort/reverted — and deferred, per the Phase 8e classification), and the
-// Phase 6 "Carried-Forward Human-Review Items" section with its TWO required subsections.
+// agents/design-reviewer.md: the regression baseline JSON (url, designScore,
+// aiSlopScore, categoryGrades, findings[{id,title,impact,category}]), the report path
+// `<output>/{date}-{domain}.md`, the fix summary (verified/best-effort/reverted and deferred),
+// and the "Carried-Forward Human-Review Items" section with its TWO required subsections.
 // `targetUrl` is required because this script's second phase consumes it and nothing else:
 // in diff-aware mode the agent detects the running app itself, so only its result knows which
 // instance was actually audited.
@@ -288,7 +287,7 @@ const DESIGN_REVIEW_SCHEMA = {
   properties: {
     reportPath: {
       type: "string",
-      description: "The report written at {output_dir}/{date}-{domain}.md (Phase 6, updated in Phase 10).",
+      description: "The report written at {output_dir}/{date}-{domain}.md.",
     },
     targetUrl: {
       type: "string",
@@ -313,7 +312,7 @@ const DESIGN_REVIEW_SCHEMA = {
           impact: {
             type: "string",
             enum: ["high", "medium", "polish"],
-            description: "Phase 7 triage impact. Never a severity vocabulary from another lane.",
+            description: "Triage impact. Never a severity vocabulary from another lane.",
           },
           category: { type: "string", description: "One of the 10 audit checklist categories." },
         },
@@ -323,7 +322,7 @@ const DESIGN_REVIEW_SCHEMA = {
       type: "object",
       required: ["verified", "bestEffort", "reverted", "deferred"],
       description:
-        "The Phase 10 summary of the Phase 8 fix loop, using the Phase 8e classification verbatim. `deferred` is Phase 7's unfixable-from-source set plus anything reverted out.",
+        "The fix summary, using the verified / best-effort / reverted marks verbatim. `deferred` is what cannot be fixed from source plus anything not fixed or reverted.",
       properties: {
         verified: { type: "integer", minimum: 0 },
         bestEffort: { type: "integer", minimum: 0, description: "Fixed, but could not be fully verified." },
@@ -333,11 +332,11 @@ const DESIGN_REVIEW_SCHEMA = {
     },
     carriedForward: {
       type: "object",
-      required: ["flaggedByUiAuditor", "addedByThisPass"],
+      required: ["flaggedByPhaseReview", "addedByThisPass"],
       description:
-        "The Carried-Forward Human-Review Items section, kept as its two required subsections. They stay SEPARATE so an upstream ui-auditor under-flagging miss remains visible instead of being absorbed into one clean-looking list.",
+        "The Carried-Forward Human-Review Items section, kept as its two required subsections. They stay SEPARATE so an upstream under-flagging miss in a phase review remains visible instead of being absorbed into one clean-looking list.",
       properties: {
-        flaggedByUiAuditor: {
+        flaggedByPhaseReview: {
           type: "object",
           required: ["confirmed", "acceptable", "stillUndetermined"],
           properties: {
@@ -355,7 +354,7 @@ const DESIGN_REVIEW_SCHEMA = {
           type: "object",
           required: ["confirmed", "acceptable", "stillUndetermined"],
           description:
-            "Items this pass's own re-check surfaced that ui-auditor never flagged. Zero across all three is the explicit 're-check found no under-flagged candidates' answer, not silence.",
+            "Items this pass's own re-check surfaced that the phase reviews never flagged. Zero across all three is the explicit 're-check found no under-flagged candidates' answer, not silence.",
           properties: {
             confirmed: { type: "integer", minimum: 0 },
             acceptable: { type: "integer", minimum: 0 },
@@ -811,7 +810,7 @@ function designPrompt() {
     // detected.
     "Return the exact URL you audited as `targetUrl`. The accessibility and penetration lanes are held at a barrier behind you and will be dispatched against that URL and no other; if it comes back empty they are skipped entirely and this milestone gate loses both.",
     "You own that URL for the duration of your run — nothing else in this wave drives or attacks it.",
-    "Follow your own phases exactly and at full depth. You are non-interactive: never wait for a user.",
+    "Run your full mode at full depth. You are non-interactive: never wait for a user.",
   );
   return lines.join("\n");
 }
@@ -826,7 +825,7 @@ function devexPrompt() {
     "Inputs:",
     `- milestone: ${milestone}`,
     "",
-    // Mechanical, from agents/design-reviewer.md rule 14 — not a judgment call made here.
+    // Mechanical, from the URL ownership rule in agents/design-reviewer.md — not a judgment call made here.
     "Run your Step 0 target discovery over the DEVELOPER-FACING surface (README, CLAUDE.md, package manifest, CLI, docs site). A design review is running concurrently against the app URL and is committing source fixes as it goes, so do not drive that instance — anything reading it right now is reading a moving target.",
     "STRICTLY READ-ONLY, as your own skill requires: change no source, config, docs or dependencies, and commit nothing.",
     "You are non-interactive: never wait for a user. Where Step 0 would ask for a missing URL, mark the affected dimensions COULD NOT DETERMINE with `N/A` scores instead of asking or guessing.",
@@ -1012,11 +1011,11 @@ if (!security) {
 if (lanes.ui && !design) {
   deadLanes.push({ lane: "design-reviewer", reason: "no result returned (agent failed, was skipped, or its output failed schema validation)" });
   log(
-    "COVERAGE GAP: design-reviewer returned nothing. NOT covered for this milestone: the cross-page consistency pass, AI-slop detection, interaction feel, the design and AI-slop scores, the fix loop, and every carried-forward `## Needs Human Review` item the per-phase ui-auditor runs deferred to this pass. It also released no app URL, so the URL-consumer lanes below are skipped. Re-dispatch this lane (try the plugin-qualified type `dev-kit-core:design-reviewer` if the bare name failed to resolve).",
+    "COVERAGE GAP: design-reviewer returned nothing. NOT covered for this milestone: the cross-page consistency pass, AI-slop detection, interaction feel, the design and AI-slop scores, the fix loop, and every carried-forward `## Needs Human Review` item the phase reviews deferred to this pass. It also released no app URL, so the URL-consumer lanes below are skipped. Re-dispatch this lane (try the plugin-qualified type `dev-kit-core:design-reviewer` if the bare name failed to resolve).",
   );
 } else if (design) {
   const cf = design.carriedForward || {};
-  const flagged = cf.flaggedByUiAuditor || {};
+  const flagged = cf.flaggedByPhaseReview || {};
   const added = cf.addedByThisPass || {};
   const undetermined = (flagged.stillUndetermined || 0) + (added.stillUndetermined || 0);
   if (undetermined > 0) {

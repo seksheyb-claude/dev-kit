@@ -12,13 +12,13 @@
  *   phaseDir     string   REQUIRED. The phase directory (`PHASE/`), passed on as a path.
  *   round        integer  REQUIRED, 1..3. The first review is round 1.
  *   roster       array    REQUIRED, 1+ entries of { lens, inputs?, scope? }.
- *     lens                "code-review-gate" | "ui-auditor" | "qa" | "security-auditor"
+ *     lens                "code-review-gate" | "design-reviewer" | "qa" | "security-auditor"
  *     inputs              code-review-gate { branch, diffBase, priorRoundsGlob }  diffBase is a
  *                                          commit SHA; a re-check gets previousSha in its place
  *                         qa               { appUrl }
  *                         security-auditor { threatModelPath }  every plan file of the phase, as an
  *                                          array; a plain string is accepted for one plan
- *                         ui-auditor       { uiSpecPath }
+ *                         design-reviewer  { uiSpecPath }
  *     scope               "full" | "recheck". Default: full in round 1, recheck afterwards. Use
  *                         "full" after round 1 for a lens in the previous `fullReviewLenses`.
  *   previousSha  string   REQUIRED when any entry has scope "recheck": the previous round's
@@ -29,7 +29,7 @@
  *                         from its agent file's defaults (references/model-routing.md).
  *
  * ROUND 1 ROSTER, checked before dispatch
- *   code-review-gate always; ui-auditor and qa exactly when the phase shipped UI;
+ *   code-review-gate always; design-reviewer and qa exactly when the phase shipped UI;
  *   security-auditor exactly when risk is high. Later rounds take the previous `activeLenses`.
  *
  * VERDICT (`nextStep`)
@@ -44,8 +44,8 @@
  * ZERO JUDGMENT: risk, roster, inputs, routing and triage are the caller's. The totals are not
  * deduplicated across lenses, so they serve as a stop signal and not as a worklist.
  *
- * `qa` always gets `report_only: true`, with no argument to change it: in full mode it writes and
- * commits, which would change the tree the others are reading. No lens needs worktree isolation,
+ * `qa` and `design-reviewer` always get `report_only: true`, with no argument to change it: in full
+ * mode they write and commit, which would change the tree the others are reading. No lens needs worktree isolation,
  * because each writes only its own report.
  *
  * Agents resolve by bare lens name. If that fails in an install, use "dev-kit-core:<lens>".
@@ -63,7 +63,7 @@ const PHASE_TITLE = "Find";
 const MAX_ROUNDS = 3;
 const RISKS = ["small", "normal", "high"];
 const SCOPES = ["full", "recheck"];
-const LENSES = ["code-review-gate", "ui-auditor", "qa", "security-auditor"];
+const LENSES = ["code-review-gate", "design-reviewer", "qa", "security-auditor"];
 
 // The only copy of the mapping: buildPrompt() sends it verbatim.
 const SEVERITY_MAPPING = {
@@ -75,7 +75,7 @@ const SEVERITY_MAPPING = {
     "Critical -> P0, High -> P1, Medium -> P2, Low -> P3.",
     "`indeterminate` = flows you could not exercise; at least 1 when you could not run the app or had no browser.",
   ],
-  "ui-auditor": [
+  "design-reviewer": [
     "BLOCKER -> P1, WARNING -> P2, BELOW BAR -> P3.",
     "`indeterminate` = pillars you could not score at all. Items marked `needs_human_review` go in `needsHumanReview` only: the milestone design review settles them.",
   ],
@@ -127,7 +127,7 @@ const LENS_SCHEMAS = {
     openThreats: { type: "integer" },
     couldNotVerify: { type: "integer", description: "Threats that could not be verified. Not cleared." },
   }),
-  "ui-auditor": lensSchema({
+  "design-reviewer": lensSchema({
     findings: { type: "integer" },
     needsHumanReview: { type: "integer", description: "Items left for the milestone design review." },
   }),
@@ -164,7 +164,7 @@ if (roster.some((entry) => entry.scope === "recheck") && !previousSha) {
 }
 if (round === 1) {
   const expected = ["code-review-gate"];
-  if (shippedUi) expected.push("ui-auditor", "qa");
+  if (shippedUi) expected.push("design-reviewer", "qa");
   if (risk === "high") expected.push("security-auditor");
   const absent = expected.filter((lens) => !names.includes(lens));
   const extra = names.filter((lens) => !expected.includes(lens));
@@ -192,7 +192,7 @@ const PROMPT_INPUTS = {
   ],
   qa: (i) => [...(i.appUrl ? [`- app URL: ${i.appUrl}`] : []), "- report_only: true"],
   "security-auditor": (i) => (i.threatModelPath?.length ? [`- threat model, one register per plan: ${[].concat(i.threatModelPath).join(", ")}`] : []),
-  "ui-auditor": (i) => (i.uiSpecPath ? [`- UI spec: ${i.uiSpecPath}`] : []),
+  "design-reviewer": (i) => [...(i.uiSpecPath ? [`- UI spec: ${i.uiSpecPath}`] : []), "- report_only: true"],
 };
 
 // Inputs, scope and the shared counting rules only. `agents/<lens>.md` owns the procedure.

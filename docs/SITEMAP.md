@@ -95,7 +95,7 @@ docs/
 │       │   ├── REVIEW.md                # code-review gate verdict
 │       │   ├── round-<R>/findings.md · round-<R>/findings.json · round-<R>/fixes.json
 │       │   ├── UI-REVIEW.md · EVAL-REVIEW.md
-│       │   ├── screenshots/             # ui-auditor capture dir (git-safe, .gitignore'd)
+│       │   ├── screenshots/             # design-reviewer capture dir (git-safe, .gitignore'd)
 │       │   └── SECURITY.md              # per-phase audit; project threat model: global/project/
 │       └── reports/
 │           ├── deploy/<date>-pr<number>.md

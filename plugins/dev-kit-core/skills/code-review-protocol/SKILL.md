@@ -34,11 +34,13 @@ this one.
 | Reviewer | Round 1 |
 |---|---|
 | `code-review-gate`, round mode | always |
-| `ui-auditor` and `qa` | when the phase shipped UI |
+| `design-reviewer` and `qa` | when the phase shipped UI |
 | `security-auditor` | when risk is `high` |
 
-`qa` runs with `report_only`. Its full mode installs a test framework, fixes and commits, which would
-change the tree under the other reviewers. Settle the framework before round 1.
+`qa` and `design-reviewer` run with `report_only`. Their full modes fix and commit, which would change
+the tree under the other reviewers. Settle the test framework before round 1. After each round, check
+that HEAD is still the frozen commit and no source file changed; if not, a reviewer wrote to the tree:
+undo it with the operator's consent and run the round again.
 
 Model and effort: agent defaults, adjusted for this phase's risk per ${CLAUDE_PLUGIN_ROOT}/references/model-routing.md.
 
@@ -53,7 +55,7 @@ Workflow({
     risk: "normal", shippedUi: false,
     roster: [
       { lens: "code-review-gate", inputs: { branch: "<branch>", diffBase: "<full sha>", priorRoundsGlob: "PHASE/reviews/round-*/findings.json" } }
-      // { lens: "ui-auditor", inputs: { uiSpecPath } }, { lens: "qa", inputs: { appUrl } },
+      // { lens: "design-reviewer", inputs: { uiSpecPath } }, { lens: "qa", inputs: { appUrl } },
       // { lens: "security-auditor", inputs: { threatModelPath: ["PHASE/<NN>-*-PLAN.md", ...] } }   // every plan of the phase
     ]
   }

@@ -36,7 +36,7 @@ Before optimizing, establish clear metrics and baseline performance.
 
 ### Prompt Version: v1.0.0
 ### Date: YYYY-MM-DD
-### Model: claude-opus-4-5-20251101
+### Model: claude-opus-5-6
 
 ### Task Definition
 [What should the prompt accomplish?]

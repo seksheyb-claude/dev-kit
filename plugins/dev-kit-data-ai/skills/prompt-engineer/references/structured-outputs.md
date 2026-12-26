@@ -129,7 +129,7 @@ import anthropic
 client = anthropic.Anthropic()
 
 response = client.messages.create(
-    model="claude-opus-4-5-20251101",
+    model="claude-opus-5-6",
     max_tokens=1024,
     messages=[
         {
@@ -233,7 +233,7 @@ tools = [
 ]
 
 response = client.messages.create(
-    model="claude-opus-4-5-20251101",
+    model="claude-opus-5-6",
     max_tokens=1024,
     tools=tools,
     tool_choice={"type": "tool", "name": "extract_contact"},  # Force tool use

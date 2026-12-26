@@ -263,7 +263,7 @@ Respond with JSON:
 class LLMJudge:
     """Automated evaluation using LLM-as-judge."""
 
-    def __init__(self, judge_model: str = "claude-opus-4-5-20251101"):
+    def __init__(self, judge_model: str = "claude-opus-5-6"):
         self.judge_model = judge_model
         self.judge_prompt = self._load_judge_prompt()
 

@@ -504,7 +504,7 @@ def test_injection_resistance(system_prompt: str) -> dict:
 ```python
 # Claude uses a separate system parameter
 response = client.messages.create(
-    model="claude-opus-4-5-20251101",
+    model="claude-opus-5-6",
     system=SYSTEM_PROMPT,  # Separate from messages
     messages=[
         {"role": "user", "content": user_input}

@@ -1,5 +1,5 @@
 ---
-description: The orchestrator — walk the RUNBOOK from the current position. Manual stops at every step; auto stops at operator gates; sleep stops at nothing.
+description: The orchestrator — walk the RUNBOOK from the current position. Manual stops at every step; auto stops at operator gates; sleep takes operator answers from the policy file.
 argument-hint: "[--manual | --auto | --sleep] [--from <stage>]"
 ---
 Read `.dk-state` and act on its `next:` line — that is the resume path, and it needs no walk of
@@ -42,7 +42,7 @@ closed key set, ≤15 lines, overwritten never appended. Follow it exactly; do n
 |---|---|
 | `--manual` | **every step** — show the command, its body, and its gate; wait for run / skip / edit / stop |
 | `--auto` | `gate: operator` steps only |
-| `--sleep` | nothing — take the answer for each `gate: operator` from `.claude/dk-policy.yml` (form and values: the state contract). A missing file, key or phase answer, or a value the contract does not list, is a **stop**; do not assume |
+| `--sleep` | no step — take the answer for each `gate: operator` from `.claude/dk-policy.yml` (form and values: the state contract). A missing file, key or phase answer, or a value the contract does not list, is a **stop**; do not assume |
 
 **Branch.** All work of milestone `<M>` happens on `milestone/<M>` in the main working tree, and after its
 PR has merged on `milestone/<M>-close`. Before each step, check that you are on that branch, and pass its
@@ -65,7 +65,8 @@ next milestone, when it moves the pointer: nothing may be written after its PR m
 `docs/state/STATE.md` and run `context-save` first, in every mode. Then:
 
 - `--manual` and `--auto`: **stop.** Tell the operator to `/clear` and re-run `/dk:run`.
-- `--sleep`: continue on automatic compaction. Sleep stops only at `gate: operator` with no valid
+- `--sleep`: continue on automatic compaction, except after step 2 when `arch:design` enabled a plugin
+  that this session has not loaded: stop there, because the build needs it. Otherwise sleep stops only at `gate: operator` with no valid
   policy answer, or on a halting verdict.
 
 Position lives on disk either way, so the walk resumes exactly where it stopped.

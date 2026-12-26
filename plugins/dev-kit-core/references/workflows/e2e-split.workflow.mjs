@@ -194,7 +194,7 @@ const SURFACE_REPORT_SCHEMA = {
     },
     gate_passed: {
       type: "boolean",
-      description: "This surface's own verdict, per the agent's SCHEMAS rules.",
+      description: "This surface's own verdict, per the agent's own rules for authoring-report.json.",
     },
     indeterminate_reasons: {
       type: "array",
